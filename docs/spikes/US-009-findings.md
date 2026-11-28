@@ -230,8 +230,8 @@ and PDF writing; sealing includes network and relay rate-limiter wait.
 
 | Photos | Contract + certificate pages | Preview bytes | Render | Stamp | pyHanko seal | Node seal | Chromium peak aggregate RSS |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 10 | 10 + 1 | 884,776 | 2.194 s | 0.281 s | 2.482 s | 1.342 s | 503.6 MiB |
-| 30 | 22 + 1 | 1,727,616 | 4.779 s | 0.295 s | 2.495 s | 1.317 s | 673.6 MiB |
+| 10 | 10 + 1 | 878,311 | 2.228 s | 0.520 s | 2.503 s | 1.339 s | 506.7 MiB |
+| 30 | 23 + 1 | 1,725,058 | 4.121 s | 0.261 s | 2.553 s | 1.338 s | 681.2 MiB |
 
 Images are synthetic 1600×1200 JPEGs (quality 78); thumbnails are 480×360
 (quality 72). They are relatively compressible, not representative of every
@@ -257,10 +257,10 @@ out-of-page and overlapping rectangles. Example (one page shown):
   "schemaVersion": 1,
   "origin": "bottom-left",
   "unit": "pt",
-  "template": "v2-spike-pagination-1",
-  "fixture": "synthetic-30-normal-fr",
-  "previewSha256": "6bab77aac910e7df4c0adb77d9638730bb549615ee16035b691577b3afd24526",
-  "snapshotSha256": "403d4d0712fd20be7dc105f90f161af951c90f79d8ba1d3b7f4ceac2b81c5bca",
+  "template": "v2-spike-layout-2",
+  "fixture": "synthetic-30-maximum-fr",
+  "previewSha256": "a7f6321ced903bad82df88a6a8a4b82fb7efe53ad5c646ef1e1aba5739711e5c",
+  "snapshotSha256": "d2be3d463d9ad5297e244b1ffc3a57a5f2f112c8a8643751d807ed47059ffe2c",
   "pages": [
     {
       "page": 1,
@@ -292,7 +292,7 @@ numbering excludes the appended evidence page.
 **Recommend pyHanko for the first US-043 implementation**, pending #32's reader
 checks. It produced valid timestamped signatures here and has established
 signature validation tooling; its separate bounded CLI fits ADR-0023. The
-roughly two-second seal time includes two TSA requests and is small relative
+roughly 2.5-second seal time includes two TSA requests and is small relative
 to the handover. Keep Python/runtime versioning and subprocess timeout/cleanup
 in the API implementation's explicit work.
 
@@ -377,10 +377,10 @@ signing dependency.
 
 Representative final 30-photo sealed SHA-256 values:
 
-- pyHanko: `aac1cf51c6882f9c8bd66c50fa282af9a7fceee0e7cb5ff902081df36723fd29`.
-- Node: `24e18b4a41d44beb6dfb0f371b8c65cff1041162f558c5d3d7581b566dfcd183`.
+- pyHanko: `b44d7f2cc222cff753f9f861abf87acda661cbfe02ee5c5f528451ce39be0eaa`.
+- Node: `fa285c7964ff78cd2345eca7a35ecf4b25cb53064c8638a7fab6253475fe4732`.
 
-They share stamped input SHA-256 `5701a4401ffbc76f67f0ac09db95c63af21322166db8608182782b6dff1e0e30`.
+They share stamped input SHA-256 `f4e7c7af759a1ca6907d2c82233de48daea23edae1bd9a52df2e38c6d671b71c`.
 Hashes change on reproduction because certificates and timestamps are fresh.
 The conductor may attach only synthetic PDF/JSON/PNG artifacts to the PR;
 never the `.p12`, passphrase, private key or virtual environment. Root

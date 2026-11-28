@@ -222,7 +222,7 @@ timeout 300 pnpm check
 
 The spike's Vitest tests exercise manifest/hash/geometry refusal, repeated-page
 stamping/certificate output, and real loopback capture validation/storage without
-Chromium, Python, private certificates or network access. Run `browser:test`
+Chromium, Python, private certificates or network access. Run `browser:test`,
 `render:test` and the documented PDF commands explicitly for actual integration evidence.
 Do not infer live sealing from unit tests. Nothing merges automatically.
 
