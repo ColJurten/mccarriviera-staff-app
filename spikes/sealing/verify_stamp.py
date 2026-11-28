@@ -9,6 +9,7 @@ from PIL import Image, ImageChops
 
 
 def verify(out):
+    pymupdf.TOOLS.mupdf_warnings(reset=True)
     manifest=json.loads((out/'geometry.json').read_text())
     assert hashlib.sha256((out/'preview.pdf').read_bytes()).hexdigest()==manifest['previewSha256']
     preview=pymupdf.open(out/'preview.pdf')
@@ -32,6 +33,9 @@ def verify(out):
     evidence=json.loads((out/'stamp.json').read_text())
     for key in ('previewSha256','drawingSha256','snapshotSha256'):
         assert evidence[key] in text.replace('\n',''), f'Certificate missing {key}'
+    stamped[-1].get_pixmap()  # Load and draw the embedded font, not only its ToUnicode map.
+    warnings = pymupdf.TOOLS.mupdf_warnings(reset=True)
+    assert not warnings, f'Rasterisation warnings (possible font fallback): {warnings}'
     result={'contractPages':len(preview),'certificatePages':1,'allDepartureCropsIdentical':True,'allReturnCropsUnchanged':True,'allOtherPixelsUnchanged':True,'dpi':72}
     (out/'stamp.verify.json').write_text(json.dumps(result,indent=2)+'\n')
     preview[0].get_pixmap().save(out/'page-1-preview.png')

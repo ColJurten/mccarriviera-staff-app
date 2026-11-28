@@ -188,7 +188,7 @@ the manual reader/device checks in #32.
   LibPDF's [upstream](https://github.com/LibPDF-js/core) was unarchived and active
   on the check date; the npm release is pinned in the lockfile. This is the
   standalone library, not the retired signing service.
-- OpenSSL CMS and RFC 3161 verification, with pypdf 6.7.3 / asn1crypto for
+- OpenSSL CMS and RFC 3161 verification, with pypdf 6.7.3 / asn1crypto 1.5.1 for
   extraction; MuPDF 1.27.1 raster comparisons. A fresh RSA-3072 self-signed
   synthetic `.p12` was generated with the existing helper **outside** the checkout.
   No certificate, passphrase or private key is committed or included in artifacts.
@@ -230,8 +230,8 @@ and PDF writing; sealing includes network and relay rate-limiter wait.
 
 | Photos | Contract + certificate pages | Preview bytes | Render | Stamp | pyHanko seal | Node seal | Chromium peak aggregate RSS |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 10 | 10 + 1 | 878,311 | 2.228 s | 0.520 s | 2.503 s | 1.339 s | 506.7 MiB |
-| 30 | 23 + 1 | 1,725,058 | 4.121 s | 0.261 s | 2.553 s | 1.338 s | 681.2 MiB |
+| 10 | 10 + 1 | 878,311 | 5.380 s | 1.018 s | 2.496 s | 1.316 s | 504.3 MiB |
+| 30 | 23 + 1 | 1,725,058 | 7.594 s | 0.820 s | 2.505 s | 1.643 s | 677.9 MiB |
 
 Images are synthetic 1600×1200 JPEGs (quality 78); thumbnails are 480×360
 (quality 72). They are relatively compressible, not representative of every
@@ -257,10 +257,10 @@ out-of-page and overlapping rectangles. Example (one page shown):
   "schemaVersion": 1,
   "origin": "bottom-left",
   "unit": "pt",
+  "previewSha256": "3cd94ec31d6c8f619d6acaaa3d8b8527040553d5a2076c4eb3faf3a0b862cbc5",
+  "snapshotSha256": "d2be3d463d9ad5297e244b1ffc3a57a5f2f112c8a8643751d807ed47059ffe2c",
   "template": "v2-spike-layout-2",
   "fixture": "synthetic-30-maximum-fr",
-  "previewSha256": "a7f6321ced903bad82df88a6a8a4b82fb7efe53ad5c646ef1e1aba5739711e5c",
-  "snapshotSha256": "d2be3d463d9ad5297e244b1ffc3a57a5f2f112c8a8643751d807ed47059ffe2c",
   "pages": [
     {
       "page": 1,
@@ -288,6 +288,58 @@ The Node stamping API scales the image to fit the departure interior with a
 numbering excludes the appended evidence page.
 
 ## Recommendation and risks
+
+**Certificate glyph coverage:** review reproduced a real failure with the
+original standard Helvetica: `Łukasz Wójcik`, `Đorđe Petrović` and Cyrillic names
+could not be encoded as WinAnsi. The spike now embeds a subset of pinned
+**Inter 4.0** through `@pdf-lib/fontkit` 1.1.1. The unmodified public font and its
+OFL licence are bundled under `spikes/sealing/assets/`, so stamping and unit
+tests need no external font download. Tests extract the complete Ł/Đ/Cyrillic
+names from the resulting PDF with an independent reader, check wide-name
+wrapping by measured font width and verify that unsupported characters fail
+with an explicit code-point error. Inter is not a universal script fallback;
+US-043 must choose coverage/fallbacks for the languages actually supported,
+instead of substituting missing-glyph boxes or transliterating a signer's name.
+The first Inter OTF/CFF subset trial extracted correctly but MuPDF reported an
+unreadable embedded font and fell back during rasterization. The final bundled
+TTF subset renders without warnings. `verify:stamp` now rasterizes the
+certificate and rejects MuPDF warnings as well as checking extracted hashes;
+text extraction alone would have missed that failed trial.
+
+**Maximum-field page-1 headroom:** the old `scrollHeight` value was floored at
+the container height and did not measure spare space. The renderer now uses
+actual child bounds; `render.json` records `contentHeight`, `remainingHeight`
+(CSS px) and `remainingMm`. With the pinned fonts/Chromium and current text:
+
+| Language | Body height | Actual content height | Remaining CSS px | Remaining mm |
+| --- | --- | --- | --- | --- |
+| FR | 784.953 | 772.797 | 12.156 | 3.216 |
+| EN | 784.953 | 783.016 | 1.938 | 0.513 |
+
+The spike requires **remainingHeight >= 0**, not a production safety margin.
+A regression moves the last child beyond the body and proves that the metric
+goes negative and rendering validation rejects it. The English case has only
+about **0.5 mm** left. A font build or Chromium change can tip it into rejection;
+L-01/L-02 changes to the declarations/acceptance may need a taller signature
+text area, consuming that space. US-040 must set a deliberate margin and rerun
+maximum-field tests after approved texts/font/browser changes. Current success
+does not make this 7.3 pt layout robust to those changes. Readability and the
+legal-text review remain #32 / L-02 checks, not waived requirements.
+
+**Transport evidence:** both signing libraries called the loopback HTTP relay;
+the relay called FreeTSA over HTTPS and forwarded genuine RFC 3161 tokens.
+Their own direct HTTPS/TLS, redirect and proxy paths were **not tested**.
+US-043 must either test the selected library's direct TSA client with the real
+network/error conditions, or deliberately retain and test a bounded,
+rate-limiting relay. Valid tokens do not prove that untested transport path.
+
+**Preview retention:** pdf-lib 1.17.1 writes a fully rewritten stamped PDF,
+not an incremental update; the original preview bytes are not its prefix.
+The preview hash printed on the certificate can therefore only be checked
+against the separately archived preview required by ADR-0023, not recovered
+from the sealed file alone. US-043 can investigate incremental stamping as an
+option that retains that prefix; this spike keeps the preview and its hash
+unchanged and does not claim to prove incremental stamping.
 
 **Recommend pyHanko for the first US-043 implementation**, pending #32's reader
 checks. It produced valid timestamped signatures here and has established
@@ -351,7 +403,9 @@ memory, but downloaded PDFs are outside the application's control.
 - Inspect the normal and maximum-field PDFs: page-1 labels/values, continued
   photos/damage, two terms pages, image quality, empty return boxes, all
   departure drawings and the appended unnumbered evidence page. Review the
-  maximum-field layout, including the fixed 7.3 pt text, before template feature acceptance.
+  maximum-field layout, including fixed 7.3 pt text and the approximately 0.5 mm
+  English headroom, before template feature acceptance. Check the certificate
+  specimen with Latin extensions and Cyrillic names as well.
 - Adobe Reader: both originals show an intact seal and an embedded timestamp;
   inspect separately the untrusted company identity and TSA trust. Both
   tampered copies must report modification. Record reader/version and result.
@@ -377,10 +431,10 @@ signing dependency.
 
 Representative final 30-photo sealed SHA-256 values:
 
-- pyHanko: `b44d7f2cc222cff753f9f861abf87acda661cbfe02ee5c5f528451ce39be0eaa`.
-- Node: `fa285c7964ff78cd2345eca7a35ecf4b25cb53064c8638a7fab6253475fe4732`.
+- pyHanko: `882f37c4c98469a5402a3037205bcdc295f016b36d4f101441022b942c0e4722`.
+- Node: `e9b6f254c6e5b3f99cd447e5426a9c2b68dc4fd425956c9c448739ea8be83682`.
 
-They share stamped input SHA-256 `f4e7c7af759a1ca6907d2c82233de48daea23edae1bd9a52df2e38c6d671b71c`.
+They share stamped input SHA-256 `56dbf1791f5e3e4a9d65b1a500aa75a388fe237c6b0f85a56003967e640a5ab9`.
 Hashes change on reproduction because certificates and timestamps are fresh.
 The conductor may attach only synthetic PDF/JSON/PNG artifacts to the PR;
 never the `.p12`, passphrase, private key or virtual environment. Root

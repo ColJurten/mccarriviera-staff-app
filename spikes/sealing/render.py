@@ -58,8 +58,14 @@ INSPECT = r'''() => {
     return {page:i+1, width:210*72/25.4, height:297*72/25.4, departure:drawing[0], return:drawing[1]};
   });
   const contract = document.querySelector('.pb-contract');
+  const frame = contract.getBoundingClientRect();
+  const contentBottom = Math.max(frame.top,
+    ...[...contract.children].map(child => child.getBoundingClientRect().bottom));
+  const remainingHeight = frame.bottom - contentBottom;
+  if (remainingHeight < 0) errors.push({page:1,what:'contract headroom',type:'bounds'});
   return {errors, boxes, contractPages:document.querySelectorAll('.pb-contract').length,
-    page1:{availableHeight:contract.clientHeight, contentHeight:contract.scrollHeight,
+    page1:{availableHeight:frame.height, contentHeight:contentBottom-frame.top,
+      remainingHeight, remainingMm:remainingHeight*25.4/96,
       valueFontPt:parseFloat(getComputedStyle(contract.querySelector('td')).fontSize)*.75},
     thumbnails:document.querySelectorAll('.pb-inspection img, .pb-prior_damage img').length,
     fullPhotos:document.querySelectorAll('.annex figure').length,

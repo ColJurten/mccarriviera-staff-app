@@ -149,8 +149,15 @@ that page, fixed 7.3 pt values, unchanged field limits and unchanged legal text.
 `pnpm --filter @mccarriviera/sealing-spike render:test` runs the explicit Python /
 Chromium regression: complete maximum values/pricing/legal text, all 30 photos,
 ten new damages, one contract page and FR/EN box parity. A deliberately enlarged
-text case proves overflow detection still rejects bad layouts. It needs the
-spike's Python/browser/font setup; it is separate from service-free unit checks.
+text case proves overflow detection still rejects bad layouts. Actual child
+bounds give remaining page-1 space in CSS pixels and millimetres; a moved-child
+case proves negative headroom is rejected. The four tests require nonnegative
+headroom, not a production safety margin: EN currently has only 0.51 mm left.
+They need the spike's Python/browser/font setup; it is separate from service-free unit checks.
+The eight service-free spike tests include Ł/Đ/Cyrillic certificate extraction,
+measured-width wrapping and explicit unsupported-glyph rejection with a bundled,
+licensed Inter TTF. `verify:stamp` also rasterizes that font with MuPDF and rejects
+warnings, so text extraction cannot mask a broken font or fallback.
 The [Part 2 findings](spikes/US-009-findings.md#part-2--stamping-sealing-and-browser-pad-ticket-31)
 record the rework and manual readability/reader/device checks for #32. Production
 porting remains US-040; story checkboxes stay pending.

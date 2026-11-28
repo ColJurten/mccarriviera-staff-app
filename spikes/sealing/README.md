@@ -11,7 +11,10 @@ sections and both pricing columns remain on page 1. Value text is a fixed
 **7.3 pt**, matching the reference pricing text, with wrapping, tighter spacing
 and wider value cells. There is no automatic fit-to-page scaling, truncation,
 changed field limit or changed legal wording. The reference files and accepted
-ADRs remain untouched; #32 still checks human readability.
+ADRs remain untouched; #32 still checks human readability. Measured maximum-field
+page-1 headroom is only 3.22 mm FR / 0.51 mm EN; US-040 must choose a safety
+margin after legal-text approval and rerun the maximum cases after font/browser
+changes.
 
 ## Setup (from the repository root)
 
@@ -31,6 +34,13 @@ The fonts go to `~/.local/share/fonts/us009`; override with `SPIKE_FONTS_DIR`
 (an absolute path outside the checkout). Inter 4.0 and the Lora source revision
 and download digests are pinned in `setup_fonts.py`. They retain their upstream
 OFL licences. No external font service is contacted during rendering.
+
+Certificate stamping uses the bundled, licensed Inter 4.0 TTF in
+[`assets/`](assets/README.md), through pinned `@pdf-lib/fontkit`. It needs no
+system fonts or download. Latin extensions and Cyrillic are covered by tests;
+unsupported code points fail explicitly rather than being replaced. This is
+not a universal script fallback. Python verification dependencies, including
+the directly imported `asn1crypto` 1.5.1, are pinned in `requirements.txt`.
 
 On a Linux machine with administrative package access:
 
@@ -70,6 +80,9 @@ snapshot SHA-256, template and fixture identifiers. DOM measurements happen
 with print styles after fonts and images settle; the small Chromium A4 rounding
 is converted to the actual PDF media box. Out-of-bounds text, overflowing cells,
 missing photos/damage and page-count/box mismatches fail the command.
+`render.json` also records page-1 actual child-bound `contentHeight`,
+`remainingHeight` in CSS pixels and `remainingMm`. The spike requires a
+nonnegative remainder, not a production safety margin.
 
 The spike reuses `docs/contract-template/build.py`, template, catalogues and
 terms without changing those files. The page-1 overlay reuses the actual cells,
@@ -79,7 +92,8 @@ prior damage onto continuation pages before this **one** PDF render. The
 footer height is fixed for FR/EN box parity. `render:test` creates actual 30-photo
 maximum-field FR/EN PDFs and checks complete page-1 values/legal text/pricing,
 all photos/damage, one contract page and all-page box parity. It also verifies
-that intentionally oversized text still triggers overflow detection. This is
+that intentionally oversized text still triggers overflow detection and moving
+the last child past the body produces negative headroom and rejection. This is
 not the US-040 port.
 
 ## Stamp without Chromium, then compare all pages
@@ -97,11 +111,17 @@ timeout 120 pnpm --filter @mccarriviera/sealing-spike verify:stamp -- output/30-
 `verify:stamp` uses MuPDF at 72 dpi: every departure crop must match, every
 return crop and every pixel outside the departure rectangles must match the
 preview, exactly one certificate must be appended, and its three evidence
-hashes must match. The certificate records synthetic identity/staff/device,
+hashes must match. It also rasterizes the certificate's embedded font and rejects
+MuPDF warnings that could conceal font fallback. The certificate records
+synthetic identity/staff/device,
 server times, mode, contract/revision, terms, preview ID and hashes. It uses the
 name printed in the synthetic snapshot. The sealed-file hash is saved outside
 the PDF to avoid a circular hash. The procedural default drawing has no human
 stroke evidence; the browser step below records PNG and points separately.
+
+Stamping fully rewrites the PDF: preview bytes are not a prefix of the stamped
+file. Keep the original preview to check its certificate hash, as ADR-0023
+requires. Incremental stamping is an option for US-043 to investigate.
 
 ## Generate an external synthetic certificate
 
@@ -130,6 +150,9 @@ bytes to that service, with a 20-second request timeout and at least 1.1 seconds
 between requests (including an initial 1.1-second wait). Run sealing commands
 sequentially; do not run multiple harnesses on the same IP. pyHanko asks twice (size estimate, then signature); Node asks
 once. No synthetic TSA, local timestamp or untimestamped fallback is used.
+The libraries' own direct HTTPS/TLS, proxy and redirect paths are untested;
+US-043 must exercise its chosen direct client or deliberately retain and test
+the relay.
 
 `sealed-pyhanko.pdf` and `sealed-node.pdf` have separate JSON records containing
 the identical input hash, sealing time including network, request count and
@@ -220,8 +243,9 @@ successful measurements.
 timeout 300 pnpm check
 ```
 
-The spike's Vitest tests exercise manifest/hash/geometry refusal, repeated-page
-stamping/certificate output, and real loopback capture validation/storage without
+The spike's eight Vitest tests exercise manifest/hash/geometry refusal,
+repeated-page stamping, Unicode certificate extraction and width bounds,
+unsupported-glyph refusal, and real loopback capture validation/storage without
 Chromium, Python, private certificates or network access. Run `browser:test`,
 `render:test` and the documented PDF commands explicitly for actual integration evidence.
 Do not infer live sealing from unit tests. Nothing merges automatically.

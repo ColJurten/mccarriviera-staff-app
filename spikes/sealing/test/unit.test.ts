@@ -7,6 +7,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PDFDocument, PDFDict, PDFName } from 'pdf-lib';
+import { PDF } from '@libpdf/core';
 import { hash, saveJson, validateGeometry } from '../src/common.js';
 import { stamp } from '../src/stamp.js';
 import { serve, validateCapture } from '../src/serve.js';
@@ -69,6 +70,51 @@ test('stamps every saved preview page and appends exactly one evidence page with
     expect(
       page.node.Resources()?.lookup(PDFName.of('XObject'), PDFDict).keys(),
     ).toHaveLength(1);
+});
+test('embeds Unicode certificate names and wraps wide text without losing characters', async () => {
+  const { dir, manifest } = await specimen();
+  const data = {
+    renter: { first_name: 'Łukasz Đorđe Виктория', last_name: 'W'.repeat(80) },
+    departure: { agent: 'Đorđe Łucja Ольга Петрова' },
+  };
+  const snapshot = JSON.stringify(data);
+  manifest.snapshotSha256 = hash(snapshot);
+  await writeFile(join(dir, 'snapshot.json'), snapshot);
+  await saveJson(join(dir, 'geometry.json'), manifest);
+  const evidence = await stamp(dir);
+  const doc = await PDF.load(await readFile(join(dir, 'stamped.pdf')));
+  const certificate = doc.getPage(2)!.extractText();
+  const text = certificate.text.replace(/\s/g, '');
+  expect(text).toContain(evidence.signer.replace(/\s/g, ''));
+  expect(text).toContain(data.departure.agent.replace(/\s/g, ''));
+  expect(text).toContain(evidence.previewSha256);
+  for (const line of certificate.lines) {
+    expect(line.bbox.x).toBeGreaterThanOrEqual(35.9);
+    expect(line.bbox.x + line.bbox.width).toBeLessThanOrEqual(
+      certificate.width - 35.9,
+    );
+    expect(line.bbox.y).toBeGreaterThan(25);
+  }
+  const bytes = await readFile(
+    new URL('../assets/Inter-Regular.ttf', import.meta.url),
+  );
+  expect(hash(bytes)).toBe(
+    '64f8be6e55c37e32ef03da99714bf3aa58b8f2099bfe4f759a7578e3b8291123',
+  );
+});
+test('reports unsupported certificate glyphs instead of substituting a missing-glyph box', async () => {
+  const { dir, manifest } = await specimen();
+  const snapshot = JSON.stringify({
+    renter: { first_name: '漢', last_name: 'Synthetic' },
+  });
+  manifest.snapshotSha256 = hash(snapshot);
+  await writeFile(join(dir, 'snapshot.json'), snapshot);
+  await saveJson(join(dir, 'geometry.json'), manifest);
+  await expect(stamp(dir)).rejects.toThrow('Certificate font lacks U+6F22');
+  await expect(readFile(join(dir, 'stamped.pdf'))).rejects.toHaveProperty(
+    'code',
+    'ENOENT',
+  );
 });
 test('rejects changed preview, snapshot, bounds, order, origin and overlapping boxes', async () => {
   const { dir, bytes, manifest } = await specimen();

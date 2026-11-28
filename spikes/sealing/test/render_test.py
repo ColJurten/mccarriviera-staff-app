@@ -35,8 +35,11 @@ class MaximumFieldRendering(unittest.TestCase):
             with self.subTest(language=lang), pymupdf.open(out / 'preview.pdf') as document:
                 self.assertFalse(metrics['validation']['errors'])
                 self.assertEqual(metrics['validation']['contractPages'], 1)
-                self.assertLessEqual(metrics['validation']['page1']['contentHeight'],
-                                     metrics['validation']['page1']['availableHeight'] + 1)
+                # Real child bounds, not scrollHeight's minimum of clientHeight.
+                self.assertGreaterEqual(metrics['validation']['page1']['remainingHeight'], 0)
+                self.assertAlmostEqual(metrics['validation']['page1']['availableHeight'] -
+                                       metrics['validation']['page1']['contentHeight'],
+                                       metrics['validation']['page1']['remainingHeight'])
                 self.assertGreaterEqual(metrics['validation']['page1']['valueFontPt'], 7.29)
                 self.assertEqual(len(document), len(geometry['pages']))
                 self.assertEqual(metrics['validation']['thumbnails'], 30)
@@ -79,6 +82,25 @@ class MaximumFieldRendering(unittest.TestCase):
                 page.evaluate('document.fonts.ready')
                 page.add_style_tag(content='.pb-contract .kv td {font-size:18pt !important}')
                 self.assertTrue(page.evaluate(INSPECT)['errors'])
+            finally:
+                browser.close()
+
+    def test_headroom_tracks_a_child_moving_past_the_body(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            try:
+                page = browser.new_page()
+                page.emulate_media(media='print')
+                page.goto((self.cases['en'][0] / 'preview.html').as_uri())
+                page.evaluate('document.fonts.ready')
+                before = page.evaluate(INSPECT)['page1']
+                self.assertGreater(before['remainingHeight'], 0)
+                delta = before['remainingHeight'] + 10
+                page.evaluate("amount => document.querySelector('.pb-contract').lastElementChild.style.transform = `translateY(${amount}px)`", delta)
+                after = page.evaluate(INSPECT)
+                self.assertAlmostEqual(after['page1']['remainingHeight'], -10, delta=.05)
+                self.assertAlmostEqual(before['remainingHeight'] - after['page1']['remainingHeight'], delta, delta=.05)
+                self.assertTrue(after['errors'])
             finally:
                 browser.close()
 

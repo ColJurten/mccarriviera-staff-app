@@ -1,7 +1,35 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, type PDFFont, rgb } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
 import { hash, json, saveJson, validateGeometry } from './common.js';
+
+// Preserve every code point and fit actual font widths, including wide names.
+function certificateLines(
+  text: string,
+  font: PDFFont,
+  width: number,
+  size: number,
+) {
+  const supported = new Set(font.getCharacterSet());
+  const lines: string[] = [];
+  let line = '';
+  for (const character of text) {
+    if (!supported.has(character.codePointAt(0)!)) {
+      throw new Error(
+        `Certificate font lacks U+${character.codePointAt(0)!.toString(16).toUpperCase()}`,
+      );
+    }
+    if (font.widthOfTextAtSize(line + character, size) > width) {
+      if (!line) throw new Error('Certificate character exceeds line width');
+      lines.push(line);
+      line = '';
+    }
+    line += character;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
 
 export async function stamp(
   out: string,
@@ -64,7 +92,11 @@ export async function stamp(
     snapshotSha256: hash(snapshot),
   };
   const page = document.addPage([595.2756, 841.8898]);
-  const font = await document.embedFont(StandardFonts.Helvetica);
+  document.registerFontkit(fontkit);
+  const font = await document.embedFont(
+    await readFile(new URL('../assets/Inter-Regular.ttf', import.meta.url)),
+    { subset: true },
+  );
   page.drawText('Signature certificate - SYNTHETIC SPECIMEN', {
     x: 36,
     y: 800,
@@ -81,9 +113,15 @@ export async function stamp(
       color: rgb(0.35, 0.3, 0.2),
     });
     y -= 13;
-    // Split long hashes without removing characters; certificate is deliberately unnumbered.
-    for (let i = 0; i < value.toString().length; i += 90) {
-      page.drawText(value.toString().slice(i, i + 90), {
+    // The certificate is unnumbered; never transliterate or clip names/hashes.
+    for (const line of certificateLines(
+      value.toString(),
+      font,
+      page.getWidth() - 72,
+      9,
+    )) {
+      if (y < 60) throw new Error('Certificate evidence exceeds its page');
+      page.drawText(line, {
         x: 36,
         y,
         size: 9,
