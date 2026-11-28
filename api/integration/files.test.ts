@@ -234,6 +234,112 @@ test('upload → verify → transactional file → row-ID download; replay canno
   });
 });
 
+// Tester (ticket #8): route-issued links, not only the storage helper, must be
+// short-lived, type-bound, ID-addressed, and read-only for evidence buckets.
+test('route-issued links expire within 5 minutes and evidence links cannot write or delete', async () => {
+  const issued = await f.inject({
+    method: 'POST',
+    url: '/api/uploads',
+    headers: headers(),
+    payload: {
+      kind: 'damage_photo',
+      contentType: 'image/jpeg',
+      size: jpeg.length,
+    },
+  });
+  expect(issued.statusCode).toBe(201);
+  const link = issued.json() as {
+    id: string;
+    url: string;
+    contentType: string;
+    expiresIn: number;
+  };
+  expect(link.expiresIn).toBeLessThanOrEqual(300);
+  expect(link.contentType).toBe('image/jpeg');
+  const put = new URL(link.url);
+  expect(put.pathname).toBe(`/incoming/${link.id}`);
+  expect(Number(put.searchParams.get('X-Amz-Expires'))).toBeGreaterThan(0);
+  expect(Number(put.searchParams.get('X-Amz-Expires'))).toBeLessThanOrEqual(
+    300,
+  );
+  expect(put.searchParams.get('X-Amz-SignedHeaders')).toContain('content-type');
+  const uploaded = await fetch(link.url, {
+    method: 'PUT',
+    headers: { 'content-type': 'image/jpeg' },
+    body: new Uint8Array(jpeg),
+    signal: AbortSignal.timeout(5000),
+  });
+  expect(uploaded.status).toBe(200);
+  await uploaded.arrayBuffer();
+  expect((await confirm(link.id)).statusCode).toBe(200);
+  const recordId = randomUUID();
+  const input: FileUpload = {
+    uploadId: link.id,
+    expectedKind: 'damage_photo',
+    recordId,
+    finalKey: `damages/${randomUUID()}/${recordId}.jpg`,
+  };
+  const filed = await withActor(f.runtime, f.staffId, async (trx) => {
+    const result = await createUploadFiler(f.runtime, f.storage)(
+      trx,
+      f.staffId,
+      [input],
+    );
+    await insertPhoto(trx, recordId, input.finalKey, result.files[0]!.sha256);
+    return result;
+  });
+  expect(await filed.cleanup()).toEqual({ pending: 0 });
+  const response = await f.inject({
+    url: `/api/photos/${recordId}/download`,
+    headers: headers(),
+  });
+  expect(response.statusCode).toBe(200);
+  const download = response.json() as { url: string; expiresIn: number };
+  expect(download.expiresIn).toBeLessThanOrEqual(300);
+  const get = new URL(download.url);
+  expect(get.pathname).toBe(`/condition-photos/${input.finalKey}`);
+  expect(Number(get.searchParams.get('X-Amz-Expires'))).toBeGreaterThan(0);
+  expect(Number(get.searchParams.get('X-Amz-Expires'))).toBeLessThanOrEqual(
+    300,
+  );
+  expect(get.searchParams.get('response-cache-control')).toContain('no-store');
+  // The GET signature must not authorize writing or deleting the evidence.
+  const overwrite = await fetch(download.url, {
+    method: 'PUT',
+    headers: { 'content-type': 'image/jpeg' },
+    body: new Uint8Array(Buffer.from([255, 216, 255, 1, 2, 3, 4, 5, 6, 7])),
+    signal: AbortSignal.timeout(5000),
+  });
+  expect(overwrite.status).toBe(403);
+  await overwrite.arrayBuffer();
+  const remove = await fetch(download.url, {
+    method: 'DELETE',
+    signal: AbortSignal.timeout(5000),
+  });
+  expect(remove.status).toBe(403);
+  await remove.arrayBuffer();
+  expect(
+    (
+      await f.storage.inspectFiled(
+        'condition-photos',
+        input.finalKey,
+        PHOTO_MAX_BYTES,
+      )
+    ).sha256,
+  ).toBe(digest(jpeg));
+  // The upload link is for incoming/{id} only: it cannot address a final key.
+  const redirected = new URL(link.url);
+  redirected.pathname = `/condition-photos/${input.finalKey}`;
+  const forged = await fetch(redirected, {
+    method: 'PUT',
+    headers: { 'content-type': 'image/jpeg' },
+    body: new Uint8Array(jpeg),
+    signal: AbortSignal.timeout(5000),
+  });
+  expect(forged.status).toBe(403);
+  await forged.arrayBuffer();
+});
+
 test('client documents file and download by ID, vehicle documents use their own bucket', async () => {
   const link = await verified('client_document', pdf, 'application/pdf');
   const input = item(link.id, 'client_document');
