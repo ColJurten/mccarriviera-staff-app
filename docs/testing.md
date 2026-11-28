@@ -134,6 +134,34 @@ Verify the repeated departure signature never appears beside values it does not
 cover. Keep the existing documentation template assets intact until their
 implementation story. See [ADR-0010](adr/0010-contract-pdf-generation.md).
 
+US-009 part 2 (ticket #31) adds the disposable
+[sealing harness](../spikes/sealing/README.md). Root `pnpm check` includes its
+service-free Vitest checks; actual Chromium/Python/OpenSSL/TSA integration is
+explicitly run through the harness commands. `render` exports hash-bound PDF
+geometry and fails on overflow; `verify:stamp` compares every contract page at
+72 dpi; `verify` independently checks both libraries with OpenSSL; `tamper`
+changes exactly one signed byte. `benchmark` records the 10/30-photo cases and
+sampled aggregate Chromium RSS. No spike dependencies enter the API image.
+
+The original maximum-field reference layout failed on page 1. The spike-local
+static print style now passes in FR/EN with all contract fields and pricing on
+that page, fixed 7.3 pt values, unchanged field limits and unchanged legal text.
+`pnpm --filter @mccarriviera/sealing-spike render:test` runs the explicit Python /
+Chromium regression: complete maximum values/pricing/legal text, all 30 photos,
+ten new damages, one contract page and FR/EN box parity. A deliberately enlarged
+text case proves overflow detection still rejects bad layouts. Actual child
+bounds give remaining page-1 space in CSS pixels and millimetres; a moved-child
+case proves negative headroom is rejected. The four tests require nonnegative
+headroom, not a production safety margin: EN currently has only 0.51 mm left.
+They need the spike's Python/browser/font setup; it is separate from service-free unit checks.
+The eight service-free spike tests include Ł/Đ/Cyrillic certificate extraction,
+measured-width wrapping and explicit unsupported-glyph rejection with a bundled,
+licensed Inter TTF. `verify:stamp` also rasterizes that font with MuPDF and rejects
+warnings, so text extraction cannot mask a broken font or fallback.
+The [Part 2 findings](spikes/US-009-findings.md#part-2--stamping-sealing-and-browser-pad-ticket-31)
+record the rework and manual readability/reader/device checks for #32. Production
+porting remains US-040; story checkboxes stay pending.
+
 ## End-to-end tests in a headless browser
 
 With the web app, build its production bundle and test main flows against a
@@ -143,6 +171,12 @@ French UI and both contract languages, session enforcement and browser data
 cleanup. Use isolated synthetic accounts and reset services between runs.
 Add this build and suite to PR CI when implemented; see
 [ADR-0021](adr/0021-web-app.md).
+
+The same spike's explicit `browser:test` command starts its own loopback
+endpoint and tests the standalone canvas at 1440/390 px, DPR 2, mouse and
+emulated touch, clearing, resize and duplicate-confirm suppression. PNGs and
+normalized points must match the stored capture. This is Chromium automation;
+physical finger/trackpad and supported-browser usability belong to #32.
 
 ## Browser checklist (web phase)
 
