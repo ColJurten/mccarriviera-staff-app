@@ -99,15 +99,17 @@ describe('compose.local.yml (US-004, ADR-0019, ADR-0022, ADR-0023)', () => {
     );
   });
 
-  test('creates only the four local app buckets and grants the API key access to each', () => {
+  test('creates only the six local app buckets and grants the API key access to each', () => {
     const init = read('deploy/garage/init.sh');
     const adr = read('docs/adr/0014-file-storage.md');
     const buckets = init.match(/for bucket in (.+); do/)![1]!.split(' ');
     const expected = [
       'condition-photos',
       'client-documents',
+      'vehicle-documents',
       'signatures',
       'contract-pdfs',
+      'incoming',
     ];
     expect(buckets).toEqual(expected);
     for (const bucket of expected) {

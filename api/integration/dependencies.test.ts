@@ -5,6 +5,7 @@ import { createDatabase } from '../src/db.js';
 import { createStorage } from '../src/storage.js';
 import { readConfig } from '../src/config.js';
 import {
+  GetBucketLifecycleConfigurationCommand,
   HeadBucketCommand,
   ListBucketsCommand,
   S3Client,
@@ -60,8 +61,10 @@ it('probes migrated PostgreSQL 17 and private Garage buckets with real drivers',
       const buckets = [
         'condition-photos',
         'client-documents',
+        'vehicle-documents',
         'signatures',
         'contract-pdfs',
+        'incoming',
       ];
       const inventory = await apiKey.send(new ListBucketsCommand({}), {
         abortSignal: AbortSignal.timeout(3000),
@@ -69,6 +72,17 @@ it('probes migrated PostgreSQL 17 and private Garage buckets with real drivers',
       expect(inventory.Buckets?.map((bucket) => bucket.Name).sort()).toEqual(
         [...buckets].sort(),
       );
+      const lifecycle = await apiKey.send(
+        new GetBucketLifecycleConfigurationCommand({ Bucket: 'incoming' }),
+        { abortSignal: AbortSignal.timeout(3000) },
+      );
+      expect(lifecycle.Rules).toEqual([
+        {
+          ID: 'expire-incoming',
+          Status: 'Enabled',
+          Expiration: { Days: 1 },
+        },
+      ]);
       for (const bucket of buckets) {
         await apiKey.send(new HeadBucketCommand({ Bucket: bucket }), {
           abortSignal: AbortSignal.timeout(3000),
