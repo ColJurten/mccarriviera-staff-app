@@ -57,6 +57,7 @@ it('creates protected local secrets outside the checkout without printing them, 
       'S3_ACCESS_KEY_ID',
       'S3_ENDPOINT',
       'S3_HEALTH_BUCKET',
+      'S3_PUBLIC_ENDPOINT',
       'S3_REGION',
       'S3_SECRET_ACCESS_KEY',
     ]);

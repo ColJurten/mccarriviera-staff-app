@@ -1,6 +1,18 @@
 import { isIP } from 'node:net';
 import { z } from 'zod';
 
+function storageEndpoint(value: string) {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return (
+    ['http:', 'https:'].includes(url.protocol) &&
+    !url.username &&
+    !url.password &&
+    !url.search &&
+    !url.hash
+  );
+}
+
 const httpsOriginSchema = z
   .url()
   .refine(
@@ -18,11 +30,18 @@ const configSchema = z.object({
         URL.canParse(url) &&
         ['postgres:', 'postgresql:'].includes(new URL(url).protocol),
     ),
-  S3_ENDPOINT: z.url(),
+  S3_ENDPOINT: z.url().refine(storageEndpoint),
+  S3_PUBLIC_ENDPOINT: z.url().refine(storageEndpoint).optional(),
   S3_REGION: z.string().min(1),
   S3_ACCESS_KEY_ID: z.string().min(1),
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   S3_HEALTH_BUCKET: z.string().min(1),
+  S3_INCOMING_BUCKET: z.string().min(1).default('incoming'),
+  S3_CONDITION_PHOTOS_BUCKET: z.string().min(1).default('condition-photos'),
+  S3_CLIENT_DOCUMENTS_BUCKET: z.string().min(1).default('client-documents'),
+  S3_VEHICLE_DOCUMENTS_BUCKET: z.string().min(1).default('vehicle-documents'),
+  S3_SIGNATURES_BUCKET: z.string().min(1).default('signatures'),
+  S3_CONTRACT_PDFS_BUCKET: z.string().min(1).default('contract-pdfs'),
   AUTH_SECRET: z
     .string()
     .min(32)

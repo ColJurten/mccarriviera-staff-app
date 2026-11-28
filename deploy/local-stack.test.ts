@@ -99,15 +99,17 @@ describe('compose.local.yml (US-004, ADR-0019, ADR-0022, ADR-0023)', () => {
     );
   });
 
-  test('creates only the four local app buckets and grants the API key access to each', () => {
+  test('creates only the six local app buckets and grants the API key access to each', () => {
     const init = read('deploy/garage/init.sh');
     const adr = read('docs/adr/0014-file-storage.md');
     const buckets = init.match(/for bucket in (.+); do/)![1]!.split(' ');
     const expected = [
       'condition-photos',
       'client-documents',
+      'vehicle-documents',
       'signatures',
       'contract-pdfs',
+      'incoming',
     ];
     expect(buckets).toEqual(expected);
     for (const bucket of expected) {
@@ -244,10 +246,17 @@ describe('.env.example', () => {
       'POSTGRES_PASSWORD',
       'POSTGRES_USER',
       'S3_ACCESS_KEY_ID',
+      'S3_CLIENT_DOCUMENTS_BUCKET',
+      'S3_CONDITION_PHOTOS_BUCKET',
+      'S3_CONTRACT_PDFS_BUCKET',
       'S3_ENDPOINT',
       'S3_HEALTH_BUCKET',
+      'S3_INCOMING_BUCKET',
+      'S3_PUBLIC_ENDPOINT',
       'S3_REGION',
       'S3_SECRET_ACCESS_KEY',
+      'S3_SIGNATURES_BUCKET',
+      'S3_VEHICLE_DOCUMENTS_BUCKET',
       'TRUSTED_PROXY_IP',
     ]);
   });

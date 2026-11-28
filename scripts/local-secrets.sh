@@ -29,6 +29,7 @@ GARAGE_RPC_SECRET=$(random)
 S3_ACCESS_KEY_ID=GK$(openssl rand -hex 12)
 S3_SECRET_ACCESS_KEY=$(random)
 S3_ENDPOINT=http://localhost:3900
+S3_PUBLIC_ENDPOINT=http://localhost:3900
 S3_REGION=garage
 S3_HEALTH_BUCKET=condition-photos
 API_PORT=3001

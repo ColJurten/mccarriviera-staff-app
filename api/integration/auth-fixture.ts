@@ -9,6 +9,9 @@ import { createStaffAdmin } from '../src/staff-admin.js';
 import { buildApp } from '../src/app.js';
 import { requireSession } from '../src/route-policy.js';
 import { publicSession } from '../src/session.js';
+import { createStorage } from '../src/storage.js';
+import { createUploads } from '../src/uploads.js';
+import { createFileDownloads } from '../src/file-downloads.js';
 
 export async function authFixture(trustedProxyIp?: string) {
   if (process.env.DB_DISPOSABLE !== '1' || !process.env.MIGRATION_DATABASE_URL)
@@ -17,6 +20,8 @@ export async function authFixture(trustedProxyIp?: string) {
   const owner = createDatabase(process.env.MIGRATION_DATABASE_URL, 10000);
   const runtime = createDatabase(config.DATABASE_URL, 10000);
   const auth = createAuthentication(runtime.db, config);
+  const storage = createStorage(config);
+  const uploads = createUploads(runtime.db, storage);
   const admin = createStaffAdmin(owner.db, config);
   const actorId = randomUUID();
   await withActor(owner.db, actorId, (trx) =>
@@ -49,6 +54,7 @@ export async function authFixture(trustedProxyIp?: string) {
       storage: async () => {},
       timeoutMs: 1000,
       auth,
+      files: { uploads, downloads: createFileDownloads(runtime.db, storage) },
       trustedProxyIp,
     },
     {
@@ -120,6 +126,8 @@ export async function authFixture(trustedProxyIp?: string) {
     owner: owner.db,
     runtime: runtime.db,
     auth,
+    storage,
+    uploads,
     admin,
     app,
     routes,
@@ -208,6 +216,7 @@ export async function authFixture(trustedProxyIp?: string) {
     },
     async close() {
       await app.close();
+      storage.close();
       await Promise.all([owner.close(), runtime.close()]);
     },
   };

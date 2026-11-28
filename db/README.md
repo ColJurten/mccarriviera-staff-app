@@ -1,7 +1,7 @@
 # Database migrations
 
-US-006 part 1; ADR-0006/0007/0011/0019/0022/0023/0024. Ordered dbmate
-migrations create the 18 business tables on PostgreSQL 17. All have UUID primary keys,
+US-006 parts 1 and 2; ADR-0006/0007/0011/0014/0019/0022/0023/0024. Ordered dbmate
+migrations create the 19 business tables on PostgreSQL 17. All have UUID primary keys,
 `created_at` and a `created_by` foreign key to `staff_profiles`.
 
 Load the external local configuration as described in [deploy](../deploy/README.md).
@@ -147,3 +147,32 @@ tables. No database-wide privileged event trigger is needed. Keep file bytes
 in storage: audit JSON contains paths/IDs, hashes and metadata only. Audit
 personal-value anonymisation stays with US-094. Parameterized history queries
 for contracts, vehicles, clients and staff accounts are in the runbook.
+
+## Temporary uploads (ticket #8; US-006, ADR-0007/0014/0019)
+
+`20261128000000_uploads.sql` adds the nineteenth business table, `uploads`.
+It records the five photo/document kinds, positive bounded declared size/type,
+a unique UUID key in `incoming`, server-owned creation time/uploader, verified
+size/type/SHA-256/time, rejection time, and the time/table/UUID of its single
+consumer. Checks require complete metadata groups, an exact declaration match,
+mutually exclusive rejection/verification, and a consumer table matching the
+kind. A consuming row can use at most one upload. The polymorphic identity
+allows future vehicle documents without adding that table in this ticket.
+
+The runtime role can insert initial declarations and read rows, but cannot
+UPDATE, DELETE, TRUNCATE or insert verification/use fields. `lock_upload` locks
+only the current actor's row without granting UPDATE rights. `verify_upload`,
+`reject_upload` and `use_upload` are narrowly scoped SECURITY DEFINER functions
+with fixed search paths, actor checks and row locks. Verification and rejection
+are terminal choices; verification and use each succeed once. Use additionally
+requires the expected kind, appropriate consumer identity, ownership and age
+strictly below 24 hours using database time. Use and audit events roll back
+with the feature's transaction. These SQL helpers accept metadata only from the
+trusted API; checking storage bytes belongs to that API.
+
+The migration attaches `business_mutation_audit`, so inserts, verification,
+rejection and use get full before/after snapshots with current-actor attribution.
+No bytes, signed URLs or file names are stored. Creation attribution is stamped
+from the transaction actor. Database tests cover constraints, denied grants,
+missing actors, concurrent single confirmation/use, ownership/kind/expiry,
+rollback and exact audit snapshots; the catalog audit discovers uploads too.

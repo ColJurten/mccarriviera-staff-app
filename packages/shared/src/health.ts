@@ -15,6 +15,14 @@ export const errorResponseSchema = z.strictObject({
     'invalid_credentials',
     'invalid_factor',
     'rate_limited',
+    'files_unavailable',
+    'upload_unavailable',
+    'upload_missing',
+    'upload_rejected',
+    'upload_changed',
+    'upload_not_committed',
+    'invalid_file_key',
   ]),
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
+export type ErrorCode = z.infer<typeof errorResponseSchema>['error'];

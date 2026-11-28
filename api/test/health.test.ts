@@ -186,6 +186,10 @@ describe('health contract', () => {
         '/api/auth/web/verify',
         '/api/auth/session',
         '/api/auth/sign-out',
+        '/api/uploads',
+        '/api/uploads/{id}/confirm',
+        '/api/photos/{id}/download',
+        '/api/client-documents/{id}/download',
       ]);
       expect(spec.paths?.['/api/health']?.get?.responses).toHaveProperty('503');
       expect(spec).toEqual(

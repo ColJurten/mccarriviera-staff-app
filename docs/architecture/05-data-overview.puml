@@ -1,7 +1,7 @@
 @startuml 05-data-overview
-' UML class diagram, overview: 18 business tables plus auth storage. Fields, and the links of a departure
+' UML class diagram, overview: 19 business tables plus auth storage. Fields, and the links of a departure
 ' inspection to the reference set and the open damage, are on the detail diagrams (06 to 08).
-' US-006 physical schema; all 18 tables have UUID id, created_at timestamptz and created_by UUID FK.
+' US-006 physical schema; all 19 tables have UUID id, created_at timestamptz and created_by UUID FK.
 !include style.iuml
 hide circle
 hide empty members
@@ -32,6 +32,7 @@ package "Contracts and evidence" #FBFAF6 {
 }
 
 package "Shared" #F8F9FB {
+  class Upload as "Temporary upload\n(uploads, F-31)"
   class TermsVersion as "Terms version\n(general terms and the\nRetour authorisation, FR / EN)"
   class StaffProfile as "Staff profile" {
     id, created_by : uuid
@@ -112,6 +113,9 @@ Vehicle "1" *-- "0..*" MaintenanceRecord
 MaintenanceRecord "0..1" -- "0..*" Damage : repairs >
 
 Client "1" *-- "0..*" ClientDocument
+StaffProfile "1" -- "0..*" Upload : uploader >
+Upload "0..1" ..> "0..1" Photo : consumed by >
+Upload "0..1" ..> "0..1" ClientDocument : consumed by >
 
 Vehicle "1" -- "0..*" Contract
 Contract "1" *-- "1..*" ContractRevision

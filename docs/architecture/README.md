@@ -1,6 +1,6 @@
 # Architecture diagrams
 
-UML diagrams of the planned app (the web app first, then the iPhone app), back end and database, drawn from the [decisions](../adr/README.md) and [stories](../stories/README.md). First version: 2026-10-09. The class diagrams 07 and 08 were updated on 2026-11-02 with the fields of [contract template v1](../contract-template/field-map.md). On 2026-11-03 the system, build, front-end, back-end and sequence diagrams were redrawn for the developer's own API at Scaleway ([ADR-0019](../adr/0019-backend-own-api-postgres-s3.md)) and for signing with Documenso ([ADR-0020](../adr/0020-signatures-with-documenso.md)); later the same day, the web app ([ADR-0021](../adr/0021-web-app.md)) and the « En attente de signature » state (F-18) were added. On 2026-11-10 the diagrams were updated for signing in the app, sealed by the API ([ADR-0023](../adr/0023-signatures-in-the-app-sealed-by-the-api.md)), for the vehicle-condition changes ([ADR-0024](../adr/0024-vehicle-condition-four-angles-estimates.md)) and for the stored Retour signature: Documenso is gone, and there are now 18 tables. On 2026-11-14 the web app became the first release ([ADR-0025](../adr/0025-web-app-first.md)), and two tables were decided (`uploads`, `vehicle_documents`). The diagrams don't show this yet, and the SVGs of diagrams 01 to 04 and 09 to 13 haven't been regenerated since their sources changed on 2026-11-10: a ticket updates the sources and regenerates every SVG and the PDF.
+UML diagrams of the planned app (the web app first, then the iPhone app), back end and database, drawn from the [decisions](../adr/README.md) and [stories](../stories/README.md). First version: 2026-10-09. The class diagrams 07 and 08 were updated on 2026-11-02 with the fields of [contract template v1](../contract-template/field-map.md). On 2026-11-03 the system, build, front-end, back-end and sequence diagrams were redrawn for the developer's own API at Scaleway ([ADR-0019](../adr/0019-backend-own-api-postgres-s3.md)) and for signing with Documenso ([ADR-0020](../adr/0020-signatures-with-documenso.md)); later the same day, the web app ([ADR-0021](../adr/0021-web-app.md)) and the « En attente de signature » state (F-18) were added. On 2026-11-10 the diagrams were updated for signing in the app, sealed by the API ([ADR-0023](../adr/0023-signatures-in-the-app-sealed-by-the-api.md)), for the vehicle-condition changes ([ADR-0024](../adr/0024-vehicle-condition-four-angles-estimates.md)) and for the stored Retour signature: Documenso is gone, and there are now 18 tables. On 2026-11-14 the web app became the first release ([ADR-0025](../adr/0025-web-app-first.md)), and two tables were decided (`uploads`, `vehicle_documents`). Ticket #8 adds `uploads` to diagrams 05/08 and the physical business table count is 19; `vehicle_documents` remains with #37. Other planned changes remain separate: and the SVGs of diagrams 01 to 04 and 09 to 13 haven't been regenerated since their sources changed on 2026-11-10: a ticket updates the sources and regenerates every SVG and the PDF.
 
 - **To read them:** [`architecture.pdf`](architecture.pdf), 15 A4 pages. Each diagram comes with a few key points and the ADRs and stories it is based on. The last two pages compare the hosting options of [F-11](../discovery/open-questions.md); option C was chosen on 2026-11-03.
 - **To change them:** edit the PlantUML sources (`NN-*.puml`) and regenerate. The SVG files in [`svg/`](svg/) and the PDF are generated; never edit them by hand.
@@ -11,10 +11,10 @@ UML diagrams of the planned app (the web app first, then the iPhone app), back e
 | 02 | [Build, release and development](svg/02-build-and-release.svg) · [source](02-build-and-release.puml) | Deployment | From the developer's PC to the staff phones and the servers: GitHub, EAS, Apple signing, homelab staging, Scaleway production |
 | 03 | [Front end](svg/03-app-components.svg) · [source](03-app-components.puml) | Component | The Expo app, for the web first, then iOS: screens (with their stories), data layer, PDF preview and signature pad, device services |
 | 04 | [Back end](svg/04-backend-components.svg) · [source](04-backend-components.puml) | Component | The production server (Caddy, the API with its PDF renderer and signing), the managed Postgres with its SQL functions, the buckets, the backup job |
-| 05 | [Database overview](svg/05-data-overview.svg) · [source](05-data-overview.puml) | Class | The 18 business tables, seven auth tables and their relationships |
+| 05 | [Database overview](svg/05-data-overview.svg) · [source](05-data-overview.puml) | Class | The 19 business tables, seven auth tables and their relationships |
 | 06 | [Fleet, photos, damage, maintenance](svg/06-data-fleet.svg) · [source](06-data-fleet.puml) | Class | Fields of `vehicles`, `condition_baselines`, `photos`, `damages`, `maintenance_records` |
 | 07 | [Clients, contracts and their terms](svg/07-data-contracts.svg) · [source](07-data-contracts.puml) | Class | Fields of `clients`, `client_documents`, `contracts`, `contract_drivers`, `contract_revisions`, `terms_versions` |
-| 08 | [What each handover records](svg/08-data-evidence.svg) · [source](08-data-evidence.puml) | Class | Fields of `inspections`, `signatures`, `stored_signatures`, `contract_documents` |
+| 08 | [What each handover records](svg/08-data-evidence.svg) · [source](08-data-evidence.puml) | Class | Fields of `inspections`, `signatures`, `stored_signatures`, `contract_documents`, `uploads` |
 | 09 | [Contract lifecycle](svg/09-contract-states.svg) · [source](09-contract-states.puml) | State machine | Draft, active (on rental, Retour in progress), closed, void |
 | 10 | [Vehicle lifecycle](svg/10-vehicle-states.svg) · [source](10-vehicle-states.puml) | State machine | Available, rented, maintenance, archived |
 | 11 | [Départ](svg/11-sequence-depart.svg) · [source](11-sequence-depart.puml) | Sequence | US-050 to US-058 and US-044, from choosing the car to sharing the sealed PDF |
@@ -78,7 +78,7 @@ not implemented by this schema slice.
 
 Diagram 05 also includes Better Auth identity, credential, session, verification,
 factor, restricted-flow and limiter storage. Business-table creation metadata
-still applies to the 18 business tables; auth records use the library's schema.
+still applies to the 19 business tables; auth records use the library's schema.
 Profiles retain their optional unique auth link and gain `active`. Native
 sessions need a factor at every new sign-in and roll to 30 days idle, capped at
 90 days from original authentication. Complete web sessions need a factor at every
@@ -93,3 +93,8 @@ The native and web flows share one enrollment; completing it invalidates other
 pending enrollment contexts. Failed passwords have an HMAC-keyed account budget
 shared across transports as well as per-IP limits; only the configured immediate
 Caddy peer may supply client IPs. Runtime cannot change profile activation.
+
+
+Ticket #8 (US-006, ADR-0014/0019/0007) adds the audited upload ledger,
+verification/use metadata and polymorphic consumer links. Uploaded bytes remain
+in private storage; record IDs, paths, sizes and hashes are the database evidence.
