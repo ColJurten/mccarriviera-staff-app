@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { timestampRelay } from '../src/tsa.js';
 import { afterEach, expect, test } from 'vitest';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -12,6 +14,7 @@ const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFUlEQVR4nGOU0Yj5z4AHMOGTpI4CANMUAafDmGwrAAAAAElFTkSuQmCC',
   'base64',
 );
+const spike = fileURLToPath(new URL('..', import.meta.url));
 const directories: string[] = [];
 afterEach(async () => {
   await Promise.all(
@@ -218,3 +221,21 @@ test('RFC3161 relay forwards exact bytes, spaces requests and rejects upstream f
     await new Promise<void>((resolve) => upstream.close(() => resolve()));
   }
 }, 10000);
+
+test('never tracks signing certificates and ignores any left in the spike', () => {
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: spike, encoding: 'utf8' });
+  const tracked = git('ls-files', '--full-name', ':/').split('\n');
+  expect(
+    tracked.filter((path) => /\.(p12|pfx|key|pem)$|passphrase/i.test(path)),
+  ).toEqual([]);
+  for (const path of [
+    'cert.p12',
+    'output/cert.p12',
+    'signing-passphrase.key',
+    'output/freetsa-root.pem',
+    'output/30-fr/sealed-node.pdf',
+  ]) {
+    expect(git('check-ignore', path).trim()).toBe(path);
+  }
+});
