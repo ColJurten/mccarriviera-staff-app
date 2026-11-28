@@ -246,10 +246,17 @@ describe('.env.example', () => {
       'POSTGRES_PASSWORD',
       'POSTGRES_USER',
       'S3_ACCESS_KEY_ID',
+      'S3_CLIENT_DOCUMENTS_BUCKET',
+      'S3_CONDITION_PHOTOS_BUCKET',
+      'S3_CONTRACT_PDFS_BUCKET',
       'S3_ENDPOINT',
       'S3_HEALTH_BUCKET',
+      'S3_INCOMING_BUCKET',
+      'S3_PUBLIC_ENDPOINT',
       'S3_REGION',
       'S3_SECRET_ACCESS_KEY',
+      'S3_SIGNATURES_BUCKET',
+      'S3_VEHICLE_DOCUMENTS_BUCKET',
       'TRUSTED_PROXY_IP',
     ]);
   });

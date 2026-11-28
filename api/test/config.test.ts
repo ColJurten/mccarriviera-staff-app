@@ -22,6 +22,17 @@ it('requires a server secret and exact HTTPS auth origins', () => {
     'https://app.example.com',
     'https://staging.example.com',
   ]);
+  expect(readConfig(env).S3_INCOMING_BUCKET).toBe('incoming');
+  expect(
+    readConfig({
+      ...env,
+      S3_PUBLIC_ENDPOINT: 'https://storage.example.com',
+      S3_CLIENT_DOCUMENTS_BUCKET: 'mcr-test-client-documents',
+    }),
+  ).toMatchObject({
+    S3_PUBLIC_ENDPOINT: 'https://storage.example.com',
+    S3_CLIENT_DOCUMENTS_BUCKET: 'mcr-test-client-documents',
+  });
   expect(readConfig(env).TRUSTED_PROXY_IP).toBeUndefined();
   expect(
     readConfig({ ...env, TRUSTED_PROXY_IP: '' }).TRUSTED_PROXY_IP,
@@ -40,6 +51,11 @@ it('requires a server secret and exact HTTPS auth origins', () => {
       ' 192.0.2.1',
       'fe80::1%eth0',
     ].map((TRUSTED_PROXY_IP) => ({ TRUSTED_PROXY_IP })),
+    { S3_ENDPOINT: 'synthetic-private-invalid-endpoint' },
+    { S3_ENDPOINT: 'ftp://storage.example.com' },
+    { S3_PUBLIC_ENDPOINT: 'https://storage.example.com?token=synthetic' },
+    { S3_PUBLIC_ENDPOINT: 'https://synthetic:synthetic@storage.example.com' },
+    { S3_INCOMING_BUCKET: '' },
     { AUTH_SECRET: '' },
     { AUTH_SECRET: 'fake-auth-secret-do-not-use' },
     { AUTH_BASE_URL: 'http://app.example.com' },

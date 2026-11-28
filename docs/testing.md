@@ -47,7 +47,7 @@ pnpm db:check
 
 The integration suite requires separate owner (`MIGRATION_DATABASE_URL`) and
 restricted runtime (`DATABASE_URL`) connections and fails when configuration
-is absent. It verifies the 18-table catalog, types, limits, status sets, unique
+is absent. It verifies the 19-table catalog, types, limits, status sets, unique
 active contracts, evidence ownership, owner-level immutability guards and runtime
 column grants. Eight independent owner connections exercise the private numbering helpers
 for concurrent reservations and same-contract retries; runtime calls are denied. Tests also cover confirmation, rollback,
@@ -79,7 +79,7 @@ address normalization. Health and OpenAPI generation remain service-free.
 `pnpm --filter @mccarriviera/api test:integration` requires the external local
 environment and migrated services from [deploy/README.md](../deploy/README.md).
 It queries the real PostgreSQL version and business schema with the restricted role, checks authenticated
-access to exactly the four local app buckets and rejects anonymous/invalid
+access to exactly the six local app buckets and rejects anonymous/invalid
 storage credentials for each. Missing prerequisites fail the suite.
 `pnpm db:check` regenerates types into a temporary directory and detects drift.
 
@@ -110,7 +110,7 @@ For the local-stack smoke check, follow the disposable CI commands in
 health. Verify the external certificate independently with
 `bash scripts/local-signing-certificate.sh --check`. On fresh volumes, inspect
 PostgreSQL's database/role inventory and Garage's administrative bucket/key
-inventory: one app database, its owner and restricted runtime roles, four private
+inventory: one app database, its owner and restricted runtime roles, six private
 app buckets and one API key. Repeat initialization and startup on existing
 volumes, stop each API dependency and confirm HTTP 503, then restart and confirm
 recovery. Container checks require Docker access; record unavailable checks
@@ -225,3 +225,27 @@ Native/web MFA and failed-password/unknown-account limiter cases also assert
 that auth-only operations create no business audit rows or system profiles.
 They intentionally carry no staff actor, as confirmed on 2026-11-18; business
 writes and every staff command still require one.
+
+## Private file integration (US-006 part 2, ticket #8)
+
+The API suite uses real authenticated sessions, PostgreSQL and Garage for
+presigned PUT → confirmation → filing → row-ID GET, both download row types and
+all three filing buckets. Synthetic JPEG, PNG and PDF prefixes exercise type
+recognition; no customer files are used. Shared schemas check every kind/type
+combination and exact byte boundaries. Garage cases cover wrong types, magic
+mismatch, actual/declarative size violations, Content-Type binding, backdated
+expired links, wrong owner, unconfirmed/rejected/used/old uploads, concurrent
+use and rollback. A replacement during copying is simulated at the storage
+boundary while actual reads/copies still use Garage; the final SHA check must
+refuse it. Replaying the original PUT after filing leaves final bytes unchanged.
+
+Cleanup tests check pre-commit refusal, rollback/orphan retention, failed-delete
+retry accounting and no key reuse. File methods, including generated HEADs,
+are checked with active, anonymous, enrollment-only, expired, revoked and
+inactive-profile sessions. Logs are checked for absence of signed URLs, query
+strings, file names and tokens. The dependency test reads back exactly six
+private buckets and the one-day incoming lifecycle rule. Run API integration
+and database integration sequentially because migration reversal checks change
+shared schema. Scaleway no-delete/versioning controls and physical lifecycle
+expiry require staging verification in #44; Garage cannot enforce those policies.
+No browser/iPhone feature acceptance applies to this backend slice.

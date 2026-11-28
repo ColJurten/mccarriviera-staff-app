@@ -264,3 +264,23 @@ of recreating them; ensure neither inherits `mcr` or administrator privileges.
 Load the external configuration, run `pnpm db:migrate` and restart the API.
 `DB_DISPOSABLE=1 pnpm db:seed` and `DB_DISPOSABLE=1 pnpm test --filter db` are
 only for isolated synthetic local databases. CI runs both with PostgreSQL 17.
+
+## Browser file links
+
+`S3_ENDPOINT` stays internal to the API; `S3_PUBLIC_ENDPOINT` is used when
+signing links and must be reachable by the browser. Compose defaults the latter
+to `http://localhost:3900`; deployed links use HTTPS. Never replace the host in
+an already signed link. The API's `S3_*_BUCKET` settings map logical bucket names
+to the private staging/production names above; local names are defaults.
+
+The initializer temporarily grants its local API key Garage owner permission
+only to configure CORS, then revokes it (including on failure). It configures
+CORS for exact `AUTH_TRUSTED_ORIGINS`: PUT
+and the Content-Type header in incoming, and GET/HEAD in final buckets. CORS
+adds no public access or write link; signatures and authorization still apply.
+Repeat initialization after changing local origins. On Scaleway, configure the
+same exact-origin rules during #44 provisioning; do not use wildcard origins
+or grant browser PUTs to final buckets. The frontend's HTTPS development proxy
+must also make local storage reachable over HTTPS when the browser blocks mixed
+content. Browser/device upload screens and hosted resource changes remain with
+their feature/deployment tickets.

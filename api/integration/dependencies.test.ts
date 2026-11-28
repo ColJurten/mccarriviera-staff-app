@@ -6,6 +6,7 @@ import { createStorage } from '../src/storage.js';
 import { readConfig } from '../src/config.js';
 import {
   GetBucketLifecycleConfigurationCommand,
+  GetBucketAclCommand,
   HeadBucketCommand,
   ListBucketsCommand,
   S3Client,
@@ -84,6 +85,17 @@ it('probes migrated PostgreSQL 17 and private Garage buckets with real drivers',
         },
       ]);
       for (const bucket of buckets) {
+        const acl = await apiKey.send(
+          new GetBucketAclCommand({ Bucket: bucket }),
+          {
+            abortSignal: AbortSignal.timeout(3000),
+          },
+        );
+        expect(acl.Grants?.map((grant) => grant.Permission).sort()).toEqual([
+          'READ',
+          'READ_ACP',
+          'WRITE',
+        ]);
         await apiKey.send(new HeadBucketCommand({ Bucket: bucket }), {
           abortSignal: AbortSignal.timeout(3000),
         });

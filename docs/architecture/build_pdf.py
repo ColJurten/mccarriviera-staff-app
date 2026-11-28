@@ -107,6 +107,7 @@ PAGES = [
         "layout": "below",
         "notation": True,
         "notes": [
+            "Ticket #8 adds the audited uploads ledger: incoming-only PUT links, verified file bytes, one use within 24 hours, and cleanup after the consumer transaction commits (ADR-0014). Vehicle documents remain with #37.",
             "Working table names from US-006. Once the migrations exist they are the reference, and these diagrams follow them.",
             "US-010/012/015 add seven auth tables and profile activation. Better Auth stores identities, hashed passwords, Postgres sessions and encrypted factors; pending native/web flows cannot access business routes; both modes require MFA, with native sessions capped at 90 days. Auth records use library metadata; business creation attribution stays unchanged.",
             "A contract is a header plus numbered revisions. Revision 1 is the Départ as signed; each amendment adds a revision with a full snapshot, recorded in the app and not printed (F-22).",
@@ -325,7 +326,7 @@ def cover_page(total):
     glance = [
         ("Front end", "One iOS app in Expo · React Native · TypeScript, built in the cloud with EAS (no Mac needed). Installed on the two staff iPhones by Ad Hoc distribution. Online only: no business data is kept on the phones."),
         ("Back end", "The developer's own API (TypeScript, Fastify) at Scaleway, Paris: logins, a check on every request, 5-minute links to private files, PDF rendering. Staging on his homelab."),
-        ("Database", "Managed PostgreSQL: 18 business tables and seven auth tables. Status changes through SQL functions only; signed data insert-only; audit generation awaits US-007."),
+        ("Database", "Managed PostgreSQL: 19 business tables and seven auth tables. Status changes through SQL functions only; signed data insert-only; audit triggers record business writes (US-007)."),
         ("Signatures", "A pad in the app: the client draws once, the API stamps it on every page and seals the PDF with the company's certificate and a timestamp. Optional stored Retour signature (F-28)."),
         ("Contract PDF", "Rendered by the API with Chromium, in the language chosen in the preview. Archived with its SHA-256."),
         ("Operations", "Nightly encrypted backup to a second EU provider, Sentry EU without personal data, deployments by CI."),

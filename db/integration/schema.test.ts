@@ -36,7 +36,7 @@ const signature = randomUUID();
 const audit = randomUUID();
 const digest = 'a'.repeat(64);
 const tables =
-  'staff_profiles vehicles condition_baselines photos damages maintenance_records clients client_documents contracts contract_revisions contract_drivers inspections signatures stored_signatures contract_documents terms_versions audit_events contract_number_counters'.split(
+  'staff_profiles vehicles condition_baselines photos damages maintenance_records clients client_documents contracts contract_revisions contract_drivers inspections signatures stored_signatures contract_documents terms_versions audit_events contract_number_counters uploads'.split(
     ' ',
   );
 
@@ -247,7 +247,7 @@ describe('US-006 database catalog and constraints', () => {
       '42501',
     );
   });
-  test('has 18 UUID tables, creation attribution, typed money and instants, no forbidden card fields', async () => {
+  test('has 19 UUID tables, creation attribution, typed money and instants, no forbidden card fields', async () => {
     const columns = (
       await owner.query(
         "SELECT table_name,column_name,data_type,numeric_precision,numeric_scale,character_maximum_length FROM information_schema.columns WHERE table_schema='public'",

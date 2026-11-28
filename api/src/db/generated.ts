@@ -482,6 +482,24 @@ export interface TermsVersions {
   version_label: string;
 }
 
+export interface Uploads {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  declared_size: number;
+  declared_type: string;
+  id: Generated<string>;
+  incoming_key: string;
+  kind: string;
+  rejected_at: Timestamp | null;
+  sha256: string | null;
+  used_at: Timestamp | null;
+  used_by_id: string | null;
+  used_by_table: string | null;
+  verified_at: Timestamp | null;
+  verified_size: number | null;
+  verified_type: string | null;
+}
+
 export interface Vehicles {
   colour: string | null;
   created_at: Generated<Timestamp>;
@@ -523,5 +541,6 @@ export interface DB {
   staff_profiles: StaffProfiles;
   stored_signatures: StoredSignatures;
   terms_versions: TermsVersions;
+  uploads: Uploads;
   vehicles: Vehicles;
 }

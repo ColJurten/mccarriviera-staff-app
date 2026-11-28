@@ -159,3 +159,78 @@ only action and target profile ID; credentials and factor material never enter
 audit JSON. Profile triggers also record INSERT/UPDATE snapshots. Writer failure
 rolls back credentials, activation and session/flow revocation together. See
 [the runbook](../docs/runbook.md) for commands and history queries.
+
+## Private file storage (ticket #8, US-006; ADR-0007/0014/0019)
+
+All file routes require an active staff session, with the same native/web
+transport and Origin checks as other business routes. Staff have the single
+full-access role of ADR-0012. No request accepts a bucket, storage key, file name
+or a caller-selected expiry. Link responses have `Cache-Control: private,
+no-store, no-cache, max-age=0, must-revalidate`; signed GETs also override the
+object's cache policy and expiry so the browser does not retain the file.
+
+| Method/path                              | Input                         | Result                                                                                                    |
+| ---------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| POST `/api/uploads`                      | `{ kind, contentType, size }` | 201 `{ id, url, contentType, expiresIn: 300 }`; PUT to `incoming/{id}` with the exact Content-Type header |
+| POST `/api/uploads/:id/confirm`          | UUID; no body or query        | `{ id, size, contentType, sha256 }`; only the uploader                                                    |
+| GET `/api/photos/:id/download`           | Photo UUID; no query          | `{ url, expiresIn: 300 }` for the row's condition-photo key                                               |
+| GET `/api/client-documents/:id/download` | Document UUID; no query       | `{ url, expiresIn: 300 }` for the row's client-document key                                               |
+
+Photo kinds are `reference_photo`, `damage_photo` and `dashboard_photo`, all
+JPEG only. `client_document` and `vehicle_document` accept PDF, JPEG or PNG.
+The **recommended** photo cap is 5 MiB (5,242,880 bytes): the app should resize
+to about 300 KB, 1600 px on the long edge and JPEG quality about 0.7. Documents
+have a 10 MiB (10,485,760 byte) cap. Sizes must be positive integers. Signatures
+and PDFs have no upload-link route; signing writes them on the API.
+
+A signed PUT binds Content-Type but cannot enforce size or real type. On
+confirmation the API streams the object with a byte/time bound, recognizes its
+first bytes and computes SHA-256. Both real size and type must match the
+declaration. A mismatch commits a rejected marker, then deletes the temporary
+object and returns `400 upload_rejected`; deletion failure leaves it for
+lifecycle cleanup. Verification is single use. Missing/wrong-owner IDs return
+404; missing objects return `409 upload_missing`; already verified, rejected,
+used or 24-hour-old uploads return `409 upload_unavailable`. Dependency failures
+are sanitized as `500 internal_error`, with no raw storage error, URL, query
+string or name in logs. An absent file service returns `503 files_unavailable`.
+Unknown photo/document IDs return 404.
+
+`createUploadFiler(db, storage)` in `src/file-uploads.ts` is an internal module
+for #36/#37 and handover features. Call its returned function with the caller's
+`withActor` transaction, current staff ID, and an array of
+`{ uploadId, expectedKind, finalKey, recordId }`. Generate the final key and
+record UUID on the server, fresh for **every attempt**, including retries. The
+module validates ADR-0014's ID-only path for the expected kind, the record UUID
+and the extension matching the verified type. The module
+locks uploads in a stable order, checks owner, kind, state and the database's
+24-hour deadline, and serializes competing writes to the same destination.
+It refuses an existing key, including an orphan from a failed transaction.
+
+Filing replaces incoming object headers with the verified type and a private
+cache policy; caller-supplied encoding, disposition and metadata are discarded.
+Each copy is conditioned on the incoming ETag and its final snapshot is checked
+against the verified size, type and SHA-256 before use is marked. A concurrent
+incoming PUT therefore cannot change accepted evidence. The result's `files`
+are identified by upload/record ID and include bucket, storagePath, size, type
+and SHA-256 for the consumer rows; they are sorted by upload ID. Insert those
+rows in the same transaction and let any error roll the entire transaction
+back. The polymorphic consuming-record identity does not create the future
+`vehicle_documents` table or its routes.
+
+After the transaction **commits**, call the result's `cleanup()`. It checks
+committed use markers through the outer database connection before deleting
+incoming objects, and returns `{ pending }` for failed deletions, which can be
+retried or left to lifecycle expiry. Calling it before commit or after rollback
+fails with `upload_not_committed`. Never compensate for rollback by deleting a
+final copy: it stays as a harmless orphan, without a consumer row. The module
+has no evidence deletion operation. Replaying a still-live PUT only changes
+incoming; it cannot reach the filed key.
+
+`S3_ENDPOINT` is the API's internal endpoint. `S3_PUBLIC_ENDPOINT` optionally
+sets the browser-reachable signing endpoint (never rewrite a signed URL's host).
+Compose uses `http://garage:3900` internally and `http://localhost:3900` for
+links. On staging/production, use the public HTTPS S3 endpoint and override
+`S3_INCOMING_BUCKET`, `S3_CONDITION_PHOTOS_BUCKET`, `S3_CLIENT_DOCUMENTS_BUCKET`,
+`S3_VEHICLE_DOCUMENTS_BUCKET`, `S3_SIGNATURES_BUCKET` and
+`S3_CONTRACT_PDFS_BUCKET` with private environment-specific names. Their local
+defaults are the six logical bucket names. See [deployment policies](../deploy/README.md).

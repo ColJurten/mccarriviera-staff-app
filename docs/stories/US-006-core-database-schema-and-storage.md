@@ -37,7 +37,7 @@ As the developer, I want the tables, constraints, access rules and storage bucke
 
 ## Notes
 
-- Tables (working names): `staff_profiles`, `vehicles`, `condition_baselines`, `photos`, `damages`, `maintenance_records`, `clients`, `client_documents`, `vehicle_documents` (F-32), `uploads` (F-31), `contracts`, `contract_revisions`, `contract_drivers`, `inspections` (stage = departure | return), `signatures`, `stored_signatures`, `contract_documents` (generated PDFs, previews included), `terms_versions` (kind = general_terms | return_authorisation), `audit_events`, `contract_number_counters`: 20 tables. The first 18 are merged (ticket #6); `uploads` comes with the file storage ticket and `vehicle_documents` with the documents ticket.
+- Tables (working names): `staff_profiles`, `vehicles`, `condition_baselines`, `photos`, `damages`, `maintenance_records`, `clients`, `client_documents`, `vehicle_documents` (F-32), `uploads` (F-31), `contracts`, `contract_revisions`, `contract_drivers`, `inspections` (stage = departure | return), `signatures`, `stored_signatures`, `contract_documents` (generated PDFs, previews included), `terms_versions` (kind = general_terms | return_authorisation), `audit_events`, `contract_number_counters`: 20 tables. The first 18 are merged (ticket #6); ticket #8 implements `uploads`, and `vehicle_documents` remains with the documents ticket.
 - Vehicle statuses: `available`, `rented`, `maintenance`, `archived` (default for R-13). Contract statuses: `draft`, `awaiting_signature`, `active`, `closed`, `void` (F-18) ([ADR-0007](../adr/0007-contract-lifecycle-and-audit.md)).
 - Contract numbers: `MCR-YYYY-NNNN` (R-09, confirmed 2026-11-14: one number per rental), reserved when the preview to sign is created; a contract never signed keeps its number as `void` « Annulé avant signature » (F-18).
 - Client fields are listed in US-031 (default for R-03). Maintenance fields are in US-080 (default for R-14).
@@ -55,3 +55,16 @@ As the developer, I want the tables, constraints, access rules and storage bucke
   - `vehicle_documents`: vehicle, type, label, path, SHA-256 and size, as in `client_documents` (F-32);
   - in `photos` and `damages`: who withdrew the row and when, set only before the signature (R-10 Q5). A withdrawn damage isn't an open damage of the vehicle;
   - the numbering helpers aren't executable by the API's database role: they are called only from the preview and signing functions ([ADR-0007](../adr/0007-contract-lifecycle-and-audit.md)).
+
+## File storage implementation (ticket #8)
+
+The additive uploads migration, restricted lifecycle functions and audit trigger
+provide the temporary upload ledger. API upload/confirmation routes issue only
+incoming PUTs and verify actual bytes; the internal filing module composes use
+with consumer-row transactions and cleans up after commit. Photo and client
+document downloads resolve keys by row ID with five-minute, no-store GET links.
+Local Garage provisions six private buckets and one-day incoming expiration;
+Scaleway policy/versioning verification stays with #44. See api/README.md,
+db/README.md and deploy/README.md for the interfaces, byte limits, cleanup
+contract and hosted controls. Feature creation routes and vehicle_documents
+remain out of scope. Acceptance checkboxes remain for human review.

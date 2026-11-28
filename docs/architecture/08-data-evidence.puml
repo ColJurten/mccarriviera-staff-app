@@ -24,6 +24,40 @@ class TermsVersion <<table: terms_versions>> #F5F6F8 {
 class PricingLines <<datatype>> #F5F6F8 {
 }
 
+class StaffProfile <<table: staff_profiles>> #F5F6F8 {
+}
+class ClientDocument <<table: client_documents>> #F5F6F8 {
+}
+class Upload <<table: uploads>> {
+  id : uuid
+  created_at : timestamptz {server time}
+  created_by : uuid {uploader, server actor}
+  kind : reference_photo | damage_photo | dashboard_photo
+  kind : client_document | vehicle_document
+  declared_type : varchar(32)
+  declared_size : integer > 0 {5 MiB photo; 10 MiB document}
+  incoming_key : varchar(36) {unique; id as text}
+  verified_at : timestamptz [0..1]
+  verified_type : varchar(32) [0..1]
+  verified_size : integer [0..1]
+  sha256 : varchar(64) [0..1]
+  rejected_at : timestamptz [0..1]
+  used_at : timestamptz [0..1]
+  used_by_table : varchar(32) [0..1]
+  used_by_id : uuid [0..1]
+  --
+  {verified once; used once; expires for use after 24h}
+  {transitions only through SQL functions; audited}
+}
+Upload "0..*" --> "1" StaffProfile : uploader
+Upload "0..1" ..> "0..1" Photo : used_by_id
+Upload "0..1" ..> "0..1" ClientDocument : used_by_id
+note right of Upload
+vehicle_documents is a future consumer (#37).
+Incoming cleanup runs after the caller commits.
+No file bytes or signed URLs in rows/audit.
+end note
+
 class Inspection <<table: inspections>> {
   id : uuid
   contract_id : uuid

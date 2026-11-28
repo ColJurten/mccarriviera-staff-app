@@ -50,7 +50,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -152,7 +159,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -178,7 +192,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -204,7 +225,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -230,7 +258,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -256,7 +291,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -335,7 +377,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -361,7 +410,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -387,7 +443,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -413,7 +476,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -439,7 +509,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -547,7 +624,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -573,7 +657,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -599,7 +690,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -625,7 +723,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -651,7 +756,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -727,7 +839,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -753,7 +872,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -779,7 +905,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -805,7 +938,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -831,7 +971,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -906,7 +1053,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -932,7 +1086,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -958,7 +1119,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -984,7 +1152,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1010,7 +1185,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1099,7 +1281,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1125,7 +1314,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1151,7 +1347,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1177,7 +1380,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1203,7 +1413,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1269,7 +1486,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1295,7 +1519,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1321,7 +1552,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1347,7 +1585,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1373,7 +1618,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1436,7 +1688,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1462,7 +1721,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1488,7 +1754,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1514,7 +1787,14 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
@@ -1540,7 +1820,1100 @@
                         "internal_error",
                         "invalid_credentials",
                         "invalid_factor",
-                        "rate_limited"
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/uploads": {
+      "post": {
+        "operationId": "requestUpload",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": ["reference_photo"]
+                      },
+                      "contentType": {
+                        "type": "string",
+                        "enum": ["image/jpeg"]
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 5242880
+                      }
+                    },
+                    "required": ["kind", "contentType", "size"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": ["damage_photo"]
+                      },
+                      "contentType": {
+                        "type": "string",
+                        "enum": ["image/jpeg"]
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 5242880
+                      }
+                    },
+                    "required": ["kind", "contentType", "size"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": ["dashboard_photo"]
+                      },
+                      "contentType": {
+                        "type": "string",
+                        "enum": ["image/jpeg"]
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 5242880
+                      }
+                    },
+                    "required": ["kind", "contentType", "size"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": ["client_document"]
+                      },
+                      "contentType": {
+                        "type": "string",
+                        "enum": ["image/jpeg", "image/png", "application/pdf"]
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 10485760
+                      }
+                    },
+                    "required": ["kind", "contentType", "size"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": ["vehicle_document"]
+                      },
+                      "contentType": {
+                        "type": "string",
+                        "enum": ["image/jpeg", "image/png", "application/pdf"]
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 10485760
+                      }
+                    },
+                    "required": ["kind", "contentType", "size"],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "contentType": {
+                      "type": "string",
+                      "enum": ["image/jpeg", "image/png", "application/pdf"]
+                    },
+                    "expiresIn": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 300
+                    }
+                  },
+                  "required": ["id", "url", "contentType", "expiresIn"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/uploads/{id}/confirm": {
+      "post": {
+        "operationId": "confirmUpload",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 10485760
+                    },
+                    "contentType": {
+                      "type": "string",
+                      "enum": ["image/jpeg", "image/png", "application/pdf"]
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    }
+                  },
+                  "required": ["id", "size", "contentType", "sha256"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photos/{id}/download": {
+      "get": {
+        "operationId": "downloadPhoto",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresIn": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 300
+                    }
+                  },
+                  "required": ["url", "expiresIn"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/client-documents/{id}/download": {
+      "get": {
+        "operationId": "downloadClientDocument",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresIn": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 300
+                    }
+                  },
+                  "required": ["url", "expiresIn"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key"
                       ]
                     }
                   },
