@@ -52,13 +52,50 @@ Published ports bind only to loopback. Keep these ports free. PostgreSQL
 connection privileges revoked. The API connects as restricted `mcr_runtime`,
 which inherits only `mcr_api`; migrations use the owner connection. Garage 2.1.0
 initializes a single-node layout, imports one externally generated API key and
-creates four private app buckets repeatably: `condition-photos`,
-`client-documents`, `signatures` and `contract-pdfs`. The API key gets read/write
-access to each. The later `vehicle-documents` and `incoming` buckets and upload
-flow of ADR-0014 remain US-006 work.
-Garage does not implement Scaleway bucket policies/versioning equivalently;
-evidence immutability and upload endpoints are US-006 work, tested against
-Scaleway on staging. Do not use this local stack for production evidence.
+creates six private app buckets repeatably. The API key has read/write access
+to all six. Garage also permits object deletion through its write grant. The
+initializer installs curl from the Alpine package repository at startup to
+sign the S3 lifecycle request, so it needs access to that repository.
+
+The initializer applies one enabled, bucket-wide expiration rule to
+`incoming` with `Days=1`. Garage rounds object timestamps up to the next
+UTC midnight and evaluates the rule in a daily scan. The one-day setting
+therefore does not promise physical deletion exactly 24 hours after upload.
+[Garage 2.1.0 lifecycle worker](https://git.deuxfleurs.fr/Deuxfleurs/garage/src/tag/v2.1.0/src/model/s3/lifecycle_worker.rs)
+
+## Scaleway storage (US-006, ADR-0014 and ADR-0019)
+
+Provision a separate private bucket set and API identity for staging and
+production in Paris, for example `mcr-staging-incoming` and
+`mcr-prod-incoming`. Scope each environment's API permissions to its own
+buckets. Keep bucket administration with a separate identity.
+
+| Bucket suffix       | API read | API write | API delete | Lifecycle and versioning                                |
+| ------------------- | -------- | --------- | ---------- | ------------------------------------------------------- |
+| `condition-photos`  | Yes      | Yes       | No         | Enable versioning                                       |
+| `client-documents`  | Yes      | Yes       | Yes        |                                                         |
+| `vehicle-documents` | Yes      | Yes       | Yes        |                                                         |
+| `signatures`        | Yes      | Yes       | No         | Enable versioning                                       |
+| `contract-pdfs`     | Yes      | Yes       | No         | Enable versioning                                       |
+| `incoming`          | Yes      | Yes       | Yes        | Expire all objects after one day. Leave versioning off. |
+
+Ensure the evidence bucket policies deny the API both object deletion
+and deletion of a specific version (`s3:DeleteObject` and
+`s3:DeleteObjectVersion`). The API must use a fresh key for every evidence
+write and issue app upload links only for `incoming`. Versioning preserves
+older bytes if a key is reused accidentally. A read without a version ID
+still returns the latest version. The upload flow enforces the 24-hour
+limit on using a temporary upload independently of the asynchronous
+lifecycle cleanup. [Scaleway versioning](https://www.scaleway.com/en/docs/object-storage/how-to/use-bucket-versioning/)
+and [lifecycle rules](https://www.scaleway.com/en/docs/object-storage/api-cli/lifecycle-rules-api/).
+
+Garage lacks Scaleway-style bucket policies and object versioning. Verify
+on staging with synthetic objects that anonymous access is denied, the API
+can read and write all six buckets, evidence object and version deletes
+are denied, deletion works in the other three buckets, evidence versioning
+is enabled, and the `incoming` rule expires objects. Provisioning and
+verification of these hosted policies belong to ticket #44.
+[Garage S3 compatibility](https://garagehq.deuxfleurs.fr/documentation/reference-manual/s3-compatibility/)
 
 ## Staff authentication configuration
 
