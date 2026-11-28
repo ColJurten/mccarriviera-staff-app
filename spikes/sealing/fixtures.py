@@ -26,7 +26,7 @@ def fixture(photos=30, maximum=False):
     data = json.loads((TEMPLATE / 'samples/specimen.json').read_text())
     data['_company'] = json.loads((TEMPLATE / 'config/company.json').read_text())
     dep, ret = data['departure'], data['return']
-    # 10-photo timing input uses five short damage records; stress input uses ten.
+    # 10-photo timing input uses four short damage records; stress input uses ten.
     count = 10 if photos == 30 else 4
     dep['reference_set']['photos'] = [
         {'id': f'ref-{angle}', 'angle': angle} for angle in (prototype.ANGLES if photos == 30 else ['front','rear','left','right'])]
@@ -74,4 +74,6 @@ def fixture(photos=30, maximum=False):
                 'rental', 'extra_days', 'extra_km', 'rental_total_ht', 'under_25', 'extra_driver',
                 'delivery', 'option_1', 'option_2', 'option_3', 'fuel', 'misc', 'damage',
                 'total_ht', 'vat', 'total_ttc', 'total_prepaid', 'balance')}
+            # Balance is signed numeric(10,2); the negative bound needs one more glyph.
+            c[k]['balance'] = -99999999.99
     return data

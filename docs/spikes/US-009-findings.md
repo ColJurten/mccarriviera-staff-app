@@ -170,11 +170,13 @@ merged (PR #45, `64fdcf2`). Disposable code and exact commands are in
 [`spikes/sealing/README.md`](../../spikes/sealing/README.md). No accepted ADR,
 production module, story checkbox, PR or board status was changed.
 
-**Stamping, both timestamped seals and browser capture worked. The maximum-field
-page-1 layout failed.** The normal-field specimens below prove the signing
-mechanics, not that template v2 supports the database's allowed field lengths.
-The maximum-field PDFs are rejected diagnostics and cannot be stamped by the
-harness. US-040 must resolve that layout gate before feature acceptance.
+**The maximum-field page-1 render, stamping, both timestamped seals and browser
+capture passed.** The initial reference-layout run failed with 217 FR / 240 EN
+page-1 diagnostics. Rework fixed that gate with a spike-local, static print style
+and wider value columns, keeping every contract section and pricing on page 1.
+The maximum-field specimens now export geometry and are the inputs to the
+stamping/sealing measurements below. This does not approve production code or
+the manual reader/device checks in #32.
 
 ## What was actually run
 
@@ -197,10 +199,10 @@ harness. US-040 must resolve that layout gate before feature acceptance.
 
 | Gate | Observed result |
 | --- | --- |
-| v2 Chromium render and continuations | Normal 30-photo FR: **22 contract pages**; EN terms-pending layout specimen: **21**. All 30 thumbnails/full-size images and ten new damage records with estimates were present. Prior damage continues before the unchanged French terms (two pages), then 15 photo-annex pages. A spike-local paginator splits inspection panels and prior damage; the prototype files/legal wording remain unchanged. |
-| Actual maximum fields on page 1 | **Failed:** 217 diagnostic violations in FR, 240 in EN, all on page 1. Counts include related container/descendant checks, not distinct defects. The long e-mail/name/document fields cross cells; the lower vehicle/pricing sections extend outside the body and are clipped. `--max-fields` exits 1, saves `rejected.pdf` / diagnostics and removes the stampable PDF/manifest. Screenshots were inspected. No field limit, font size or legal text was reduced. |
-| Geometry / language parity | Print media, decoded images and settled fonts precede measurement. All boxes fit and agree across every normal FR/EN page within **0.05 pt** after conversion to actual PDF media boxes. Chromium's A4 rounding is about 0.32 pt horizontally; the manifest records actual dimensions and scales DOM measurements accordingly. |
-| One drawing, every page, no rerender | **Passed:** the same transparent PNG is embedded once and drawn in every departure rectangle of the saved preview. No browser is used by stamping. MuPDF comparisons at 72 dpi found identical departure crops on all 22 pages, unchanged return crops and no changed pixels elsewhere. Exactly one unnumbered certificate page is appended; the preview SHA-256 is unchanged. |
+| v2 Chromium render and continuations | Maximum-field 30-photo FR: **23 contract pages**; EN terms-pending specimen: **22**. Normal-field baselines remain 22 / 21 pages. Every contract field and both pricing columns stay on page 1; the extra maximum-field page belongs to the inspection continuation. All 30 thumbnails/full-size photos and ten new damage records with estimates are present. Prior damage continues before the unchanged French terms (two pages), then 15 full-size photo pages. |
+| Actual maximum fields on page 1 | **Passed after rework:** zero overflow/bounds/text violations in FR and EN, one contract page, and a hash-bound manifest for every page. Fixed 7.3 pt field text, wrapping and revised column widths replace the initial dense layout. The Chromium regression checks the complete 254-character e-mail, 500-character note, all three 40-digit phones, full pricing (including negative numeric balance bound), and both unchanged legal paragraphs on page 1. No field limit or contractual wording was changed. |
+| Geometry / language parity | Print media, decoded images and settled fonts precede measurement. All boxes fit and agree across every normal/maximum FR/EN page within **0.05 pt** after conversion to actual PDF media boxes. Chromium's A4 rounding is about 0.32 pt horizontally; the manifest records actual dimensions and scales DOM measurements accordingly. |
+| One drawing, every page, no rerender | **Passed:** the same transparent PNG is embedded once and drawn in every departure rectangle of the saved preview. No browser is used by stamping. MuPDF comparisons at 72 dpi found identical departure crops on all 23 maximum-field pages, unchanged return crops and no changed pixels elsewhere. Exactly one unnumbered certificate page is appended; the preview SHA-256 is unchanged. |
 | Evidence certificate | Contract/revision, signer as printed in the synthetic snapshot, staff, server receipt/application times, device/OS/browser/build, test IP, mode, terms, preview ID and preview/drawing/snapshot hashes are printed. The procedural test drawing has no human stroke record. Browser captures separately store PNG/points and their hashes; production preview/current-revision and device attribution remain US-043/044 work. Sealed SHA-256 is stored externally to avoid a circular hash. |
 | pyHanko and Node seals | **Both passed on identical stamped inputs**, for 10 and 30 photos. Detached PAdES signatures include ESS certificate binding and a real FreeTSA RFC 3161 signature timestamp. Independent OpenSSL checks pass for document digest/signature, full-file byte coverage, certificate-hash binding, timestamp CMS signature, signature-value imprint and timestamp chain/purpose against the explicitly supplied FreeTSA root. MuPDF also found every page of both sealed outputs pixel-identical to the stamped input, including the certificate. This is not full PAdES conformance certification. |
 | TSA failure | With an explicitly unreachable test endpoint, both clients exit nonzero and leave **no sealed PDF**. No unsigned/local-time/untimestamped fallback exists. A transparent loopback relay forwards real RFC 3161 bytes with 20-second upstream timeouts and at least 1.1 s before the first request and between requests. Run one harness at a time per IP. pyHanko makes two requests (size estimate and final token); Node makes one. |
@@ -209,7 +211,8 @@ harness. US-040 must resolve that layout gate before feature acceptance.
 
 The maximum fixture uses the actual schema limits for the rendered text/numeric
 fields: e-mail 254, names/addresses/locations/licences 80, phones 40, plate 20,
-additional information 500, integer maxima and numeric(10,2) maxima, including
+additional information 500, integer maxima and numeric(10,2) bounds (negative
+balance included), including
 the additional driver's printed fields. Dates/card fields retain their defined
 formats. The schema also has address `line2`, which the current prototype
 neither reads nor prints: this is a separate code/documentation gap for US-040,
@@ -217,7 +220,7 @@ not fixed by silently adding or dropping a field here.
 
 ## Timings and memory
 
-One sequential run per normal-field case, fresh Chromium processes, warm OS,
+One sequential run per **maximum-field** case, fresh Chromium processes, warm OS,
 font and filesystem caches; first stamp/Node seal also includes cold module/JIT
 cost, the second shares that process. No concurrent render or container build
 was running in this final measurement. These are observations, not latency
@@ -238,8 +241,8 @@ processes at the peak); shared pages count per process. It excludes Python,
 Node, API and database memory and can miss shorter peaks. It cannot alone size
 a concurrent production server. Raw timings, process counts/samples, bytes,
 runtime/host and verification records are in generated `output/benchmark.json`.
-The maximum-field rejection is a separate run, not counted as a successful
-render benchmark. Mobile-data round-trip timing waits for the iPhone phase.
+The table uses successful maximum-field renders from layout version 2; the
+earlier rejected reference-layout runs are not successful benchmark evidence. Mobile-data round-trip timing waits for the iPhone phase.
 
 ## Exported box format
 
@@ -320,12 +323,19 @@ unverified identity are three separate results. Certificate/root rollover,
 renewal, revocation and long-term archival validation are not solved here;
 B-T is not B-LT/B-LTA. L-01/L-02/L-04 and English terms approval remain open.
 
-The page-1 failure is a release gate for US-040. Preserve ADR-0010's no-clipping
-requirement: resolve the layout with maximum-field tests before depending on
-it. If the chosen layout/allowed field limits cannot coexist, ask for an
-approved superseding layout/field-limit decision; this spike does not change
-either. **Stamping, sealing and timestamping succeeded, so no change to
-ADR-0023 is proposed by this experiment.**
+The initial page-1 failure is resolved for this spike, with an explicit static
+layout rather than data truncation or automatic fit-to-page scaling. Page-1
+value text is **7.3 pt**, matching the reference pricing text (the reference's
+other values were 8.2 pt); the existing 6.6 pt labels, legal text and signature
+positions are retained. `contract-layout.js` swaps the flight/day-count pair,
+gives long values more width and checks that every original label/value cell
+is retained. `contract.css` applies fixed wrapping, padding and spacing in both
+languages. Saved HTML reflects the measured layout. The new `render:test`
+regression also enlarges the text deliberately and confirms overflow detection
+still fails closed. Readability remains a specific #32 manual check; US-040
+must port and extend this spike's tests instead of treating the old reference
+CSS as proven. **No accepted ADR or field limit changed; no change to ADR-0023
+is proposed.**
 
 Other limits: this is a standalone canvas, not the production React Native
 screen; physical device usability is unproven; loopback-only serving cannot be
@@ -340,8 +350,8 @@ memory, but downloaded PDFs are outside the application's control.
 
 - Inspect the normal and maximum-field PDFs: page-1 labels/values, continued
   photos/damage, two terms pages, image quality, empty return boxes, all
-  departure drawings and the appended unnumbered evidence page. Confirm the
-  maximum-field rejection before any template feature is approved.
+  departure drawings and the appended unnumbered evidence page. Review the
+  maximum-field layout, including the fixed 7.3 pt text, before template feature acceptance.
 - Adobe Reader: both originals show an intact seal and an embedded timestamp;
   inspect separately the untrusted company identity and TSA trust. Both
   tampered copies must report modification. Record reader/version and result.
@@ -358,7 +368,7 @@ memory, but downloaded PDFs are outside the application's control.
 ## Reproduce and retain evidence
 
 Follow the [spike README](../../spikes/sealing/README.md): setup; render normal
-FR/EN and maximum-field rejections; stamp; verify every stamped page; create an
+FR/EN and maximum-field specimens; run `render:test`; stamp; verify every stamped page; create an
 external synthetic certificate; seal each library; verify each with the TSA
 root; mutate and verify each modified copy; run browser tests and benchmark.
 The commands produce review specimens without a deployed server. The local

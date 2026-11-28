@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
 from fixtures import HERE, TEMPLATE, FONT_DIR, fixture, prototype
 
-# No field/font shrinking: these rules only prevent flex children hiding overflow,
+# These rules prevent flex children hiding overflow,
 # give variable sections continuation pages, and reserve a constant footer height.
 CSS = '''
 .pb > *, .panel, .section { flex-shrink: 0; }
@@ -57,7 +57,11 @@ INSPECT = r'''() => {
     const drawing = [...pg.querySelectorAll('.sigblock .sigbox .img')].map(rect);
     return {page:i+1, width:210*72/25.4, height:297*72/25.4, departure:drawing[0], return:drawing[1]};
   });
-  return {errors, boxes, thumbnails:document.querySelectorAll('.pb-inspection img, .pb-prior_damage img').length,
+  const contract = document.querySelector('.pb-contract');
+  return {errors, boxes, contractPages:document.querySelectorAll('.pb-contract').length,
+    page1:{availableHeight:contract.clientHeight, contentHeight:contract.scrollHeight,
+      valueFontPt:parseFloat(getComputedStyle(contract.querySelector('td')).fontSize)*.75},
+    thumbnails:document.querySelectorAll('.pb-inspection img, .pb-prior_damage img').length,
     fullPhotos:document.querySelectorAll('.annex figure').length,
     damage:document.querySelectorAll('.new .dmg').length};
 }'''
@@ -66,7 +70,7 @@ INSPECT = r'''() => {
 def render(photos, maximum, lang, out):
     started = time.perf_counter()
     out.mkdir(parents=True, exist_ok=True)
-    for name in ('geometry.json','preview.pdf'):
+    for name in ('geometry.json','preview.pdf','rejected.pdf'):
         (out / name).unlink(missing_ok=True)
     data = fixture(photos, maximum)
     snapshot = json.dumps(data, ensure_ascii=False, sort_keys=True).encode()
@@ -85,7 +89,7 @@ def render(photos, maximum, lang, out):
                     for family, weight, file in [('Inter',400,'Inter-Regular.otf'), ('Inter',600,'Inter-SemiBold.otf'), ('Lora','400 700','Lora.ttf')])
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(TEMPLATE / 'template'), autoescape=True)
     html = env.get_template('contract.html.j2').render(t=t,co=data['_company'],doc=doc,pages=pages,v=view,
-        css=(TEMPLATE / 'template/contract.css').read_text()+fonts+CSS)
+        css=(TEMPLATE / 'template/contract.css').read_text()+fonts+CSS+(HERE / 'contract.css').read_text())
     path = out / 'preview.html'
     path.write_text(html)
     stop = threading.Event()
@@ -116,12 +120,14 @@ def render(photos, maximum, lang, out):
             pg.goto(path.as_uri())
             pg.evaluate('document.fonts.ready')
             pg.evaluate('Promise.all([...document.images].map(i => i.decode()))')
+            pg.evaluate((HERE / 'contract-layout.js').read_text())
             pg.evaluate((HERE / 'paginate.js').read_text())
             inspected = pg.evaluate(INSPECT)
             pg.screenshot(path=str(out / 'page-1.png'), full_page=False)
             # The diagnostic PDF is never a stampable preview when validation fails.
             target = out / ('rejected.pdf' if inspected['errors'] else 'preview.pdf')
             pg.pdf(path=str(target), prefer_css_page_size=True, print_background=True)
+            path.write_text(pg.content())  # Review HTML reflects measured layout and continuations.
             pg.close()
             browser.close()
     finally:
@@ -144,6 +150,7 @@ def render(photos, maximum, lang, out):
     for box in boxes:
         for name in ('departure','return'):
             assert all(abs(box[name][k]-boxes[0][name][k]) < .05 for k in box[name]), 'Inconsistent box positions'
+    assert inspected['contractPages'] == 1, 'Contract sections must stay on page 1'
     assert inspected['fullPhotos'] == photos, inspected
     assert inspected['thumbnails'] == photos, inspected
     assert memory['peakChromiumRssBytes'] > 0, 'Chromium memory sampler missed process tree'
@@ -164,7 +171,7 @@ def render(photos, maximum, lang, out):
     manifest = {'schemaVersion':1,'origin':'bottom-left','unit':'pt',
         'previewSha256':hashlib.sha256(target.read_bytes()).hexdigest(),
         'snapshotSha256':hashlib.sha256(snapshot).hexdigest(),
-        'template':'v2-spike-pagination-1','fixture':f'synthetic-{photos}-{"maximum" if maximum else "normal"}-{lang}', 'pages':boxes}
+        'template':'v2-spike-layout-2','fixture':f'synthetic-{photos}-{"maximum" if maximum else "normal"}-{lang}', 'pages':boxes}
     (out / 'geometry.json').write_text(json.dumps(manifest, indent=2))
     return metrics
 

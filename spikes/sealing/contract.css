@@ -1,0 +1,41 @@
+/* Static print style for page 1, including the schema-maximum specimen.
+   The 7.3 pt value text matches the prototype's pricing text. No data-dependent
+   scaling, line clamping or hidden fields: validation still rejects overflow. */
+.pb-contract {
+  gap: 0.5mm;
+}
+.pb-contract .kv td,
+.pb-contract .kv th {
+  height: auto;
+  padding: 0.1mm 0.6mm;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.pb-contract .kv td {
+  font-size: 7.3pt;
+}
+.pb-contract .pair {
+  display: inline;
+  white-space: normal;
+}
+.pb-contract .sv {
+  margin-right: 1mm;
+}
+.pb-contract .bar {
+  padding: 0.3mm 1mm;
+  letter-spacing: 0.06em;
+}
+.pb-contract .fin .stack {
+  gap: 0.5mm;
+}
+.pb-contract .fin .pricing td,
+.pb-contract .fin .pricing th {
+  height: auto;
+  padding: 0.1mm 0.5mm;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.pb-contract .fin .pricing td {
+  font-size: 7.3pt;
+  white-space: nowrap;
+}

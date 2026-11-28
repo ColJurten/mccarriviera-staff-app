@@ -143,11 +143,17 @@ geometry and fails on overflow; `verify:stamp` compares every contract page at
 changes exactly one signed byte. `benchmark` records the 10/30-photo cases and
 sampled aggregate Chromium RSS. No spike dependencies enter the API image.
 
-The maximum-field prototype **fails on page 1** in both languages; a rejected
-PDF and diagnostics are produced without a stampable manifest. This remains an
-open layout gate for US-040. Normal-field stamping/sealing evidence does not
-approve the maximum-field case. The [Part 2 findings](spikes/US-009-findings.md#part-2--stamping-sealing-and-browser-pad-ticket-31)
-record this failure and the manual #32 checks. Story checkboxes stay pending.
+The original maximum-field reference layout failed on page 1. The spike-local
+static print style now passes in FR/EN with all contract fields and pricing on
+that page, fixed 7.3 pt values, unchanged field limits and unchanged legal text.
+`pnpm --filter @mccarriviera/sealing-spike render:test` runs the explicit Python /
+Chromium regression: complete maximum values/pricing/legal text, all 30 photos,
+ten new damages, one contract page and FR/EN box parity. A deliberately enlarged
+text case proves overflow detection still rejects bad layouts. It needs the
+spike's Python/browser/font setup; it is separate from service-free unit checks.
+The [Part 2 findings](spikes/US-009-findings.md#part-2--stamping-sealing-and-browser-pad-ticket-31)
+record the rework and manual readability/reader/device checks for #32. Production
+porting remains US-040; story checkboxes stay pending.
 
 ## End-to-end tests in a headless browser
 

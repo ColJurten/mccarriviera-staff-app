@@ -5,11 +5,13 @@ This is a local experiment, excluded from the API image. No production module,
 API route, database or deployment is added. Use invented drawings and identities.
 See [Part 2 findings](../../docs/spikes/US-009-findings.md#part-2--stamping-sealing-and-browser-pad-ticket-31).
 
-**Observed failure:** the v2 prototype does not fit the actual schema maxima on
-page 1. The maximum-field command deliberately exits nonzero, saves `rejected.pdf`
-and `render.json`, and exports no stampable preview or geometry. Normal-field
-specimens prove stamping/sealing separately; they do not close that layout gate.
-No text, field limits or legal wording is shortened to make it pass.
+**Maximum-field rendering passes in FR and EN.** The original reference CSS
+failed; the spike now adds `contract.css` and `contract-layout.js`. All contract
+sections and both pricing columns remain on page 1. Value text is a fixed
+**7.3 pt**, matching the reference pricing text, with wrapping, tighter spacing
+and wider value cells. There is no automatic fit-to-page scaling, truncation,
+changed field limit or changed legal wording. The reference files and accepted
+ADRs remain untouched; #32 still checks human readability.
 
 ## Setup (from the repository root)
 
@@ -56,6 +58,7 @@ timeout 180 pnpm --filter @mccarriviera/sealing-spike render -- --photos 30 --ou
 timeout 180 pnpm --filter @mccarriviera/sealing-spike render -- --photos 30 --lang en --out output/30-en
 timeout 180 pnpm --filter @mccarriviera/sealing-spike render -- --photos 30 --max-fields --out output/30-max-fr
 timeout 180 pnpm --filter @mccarriviera/sealing-spike render -- --photos 30 --max-fields --lang en --out output/30-max-en
+timeout 300 pnpm --filter @mccarriviera/sealing-spike render:test
 ```
 
 Paths passed to spike commands are relative to `spikes/sealing/`. Output is
@@ -69,9 +72,15 @@ is converted to the actual PDF media box. Out-of-bounds text, overflowing cells,
 missing photos/damage and page-count/box mismatches fail the command.
 
 The spike reuses `docs/contract-template/build.py`, template, catalogues and
-terms without changing those files. `paginate.js` groups inspection panels and
+terms without changing those files. The page-1 overlay reuses the actual cells,
+checks their labels/values are retained, swaps the flight/day-count pair and
+changes column widths. Saved `preview.html` includes the measured final layout. `paginate.js` groups inspection panels and
 prior damage onto continuation pages before this **one** PDF render. The
-footer height is fixed for FR/EN box parity. This is not the US-040 port.
+footer height is fixed for FR/EN box parity. `render:test` creates actual 30-photo
+maximum-field FR/EN PDFs and checks complete page-1 values/legal text/pricing,
+all photos/damage, one contract page and all-page box parity. It also verifies
+that intentionally oversized text still triggers overflow detection. This is
+not the US-040 port.
 
 ## Stamp without Chromium, then compare all pages
 
@@ -81,8 +90,8 @@ every departure box, and adds one unnumbered certificate page. The return boxes
 stay empty. The default PNG is the prototype's generated synthetic drawing.
 
 ```sh
-timeout 120 pnpm --filter @mccarriviera/sealing-spike stamp -- --out output/30-fr
-timeout 120 pnpm --filter @mccarriviera/sealing-spike verify:stamp -- output/30-fr
+timeout 120 pnpm --filter @mccarriviera/sealing-spike stamp -- --out output/30-max-fr
+timeout 120 pnpm --filter @mccarriviera/sealing-spike verify:stamp -- output/30-max-fr
 ```
 
 `verify:stamp` uses MuPDF at 72 dpi: every departure crop must match, every
@@ -109,8 +118,8 @@ timeout 60 pnpm --filter @mccarriviera/sealing-spike certificate
 ## Seal the identical stamped input with each library
 
 ```sh
-timeout 120 pnpm --filter @mccarriviera/sealing-spike seal -- --out output/30-fr --library pyhanko
-timeout 120 pnpm --filter @mccarriviera/sealing-spike seal -- --out output/30-fr --library node
+timeout 120 pnpm --filter @mccarriviera/sealing-spike seal -- --out output/30-max-fr --library pyhanko
+timeout 120 pnpm --filter @mccarriviera/sealing-spike seal -- --out output/30-max-fr --library node
 ```
 
 The paths are pyHanko 0.38.2 / CLI 0.6.0 (bounded subprocess), and
@@ -137,12 +146,12 @@ in the OS or Adobe trust store.
 ```sh
 timeout 30 curl -fsSL https://freetsa.org/files/cacert.pem -o spikes/sealing/output/freetsa-root.pem
 openssl x509 -in spikes/sealing/output/freetsa-root.pem -noout -fingerprint -sha256
-timeout 120 pnpm --filter @mccarriviera/sealing-spike verify -- output/30-fr/sealed-pyhanko.pdf --stamped output/30-fr/stamped.pdf --tsa-root output/freetsa-root.pem
-timeout 120 pnpm --filter @mccarriviera/sealing-spike verify -- output/30-fr/sealed-node.pdf --stamped output/30-fr/stamped.pdf --tsa-root output/freetsa-root.pem
-timeout 30 pnpm --filter @mccarriviera/sealing-spike tamper -- output/30-fr/sealed-pyhanko.pdf
-timeout 30 pnpm --filter @mccarriviera/sealing-spike tamper -- output/30-fr/sealed-node.pdf
-timeout 120 pnpm --filter @mccarriviera/sealing-spike verify -- output/30-fr/sealed-pyhanko.tampered.pdf --expect-tampered --tsa-root output/freetsa-root.pem
-timeout 120 pnpm --filter @mccarriviera/sealing-spike verify -- output/30-fr/sealed-node.tampered.pdf --expect-tampered --tsa-root output/freetsa-root.pem
+timeout 120 pnpm --filter @mccarriviera/sealing-spike verify -- output/30-max-fr/sealed-pyhanko.pdf --stamped output/30-max-fr/stamped.pdf --tsa-root output/freetsa-root.pem
+timeout 120 pnpm --filter @mccarriviera/sealing-spike verify -- output/30-max-fr/sealed-node.pdf --stamped output/30-max-fr/stamped.pdf --tsa-root output/freetsa-root.pem
+timeout 30 pnpm --filter @mccarriviera/sealing-spike tamper -- output/30-max-fr/sealed-pyhanko.pdf
+timeout 30 pnpm --filter @mccarriviera/sealing-spike tamper -- output/30-max-fr/sealed-node.pdf
+timeout 120 pnpm --filter @mccarriviera/sealing-spike verify -- output/30-max-fr/sealed-pyhanko.tampered.pdf --expect-tampered --tsa-root output/freetsa-root.pem
+timeout 120 pnpm --filter @mccarriviera/sealing-spike verify -- output/30-max-fr/sealed-node.tampered.pdf --expect-tampered --tsa-root output/freetsa-root.pem
 ```
 
 `verify.py` parses the PDF with pypdf and CMS with asn1crypto, then calls OpenSSL
@@ -188,11 +197,11 @@ It does not prove real fingers, trackpads or Safari/Firefox/Edge usability.
 
 ## Timings and memory
 
-After setup/certificate/root download, one command runs normal-field 10/30-photo
+After setup/certificate/root download, one command runs maximum-field 10/30-photo
 render, stamp, both live seals, independent verification and tamper checks:
 
 ```sh
-timeout 600 pnpm --filter @mccarriviera/sealing-spike benchmark -- --photos 10,30 --tsa-root output/freetsa-root.pem
+timeout 600 pnpm --filter @mccarriviera/sealing-spike benchmark -- --photos 10,30 --max-fields --tsa-root output/freetsa-root.pem
 ```
 
 `output/benchmark.json` states host/runtime, cache conditions and metrics. Fresh
@@ -200,8 +209,10 @@ Chromium processes are used with warm OS/font caches. Rendering includes photo
 generation, browser startup, pagination, validation and PDF output. Chromium
 peak RSS sums browser/renderer/GPU/utility descendants every 50 ms; shared
 memory counts per process, so it is not unique physical memory or a hard upper
-bound. Live TSA latency and rate-limiter wait are part of sealing time. Max-field
-rejections are separate experiments and never substituted for these specimens.
+bound. Live TSA latency and rate-limiter wait are part of sealing time. `--max-fields` uses `output/10-max-fr` and `output/30-max-fr`; omit it for
+normal-field `10-fr` / `30-fr` baselines. Failed renders still save a diagnostic
+PDF and metrics without a stampable preview/manifest; they never count as
+successful measurements.
 
 ## Checks and review artifacts
 
@@ -212,7 +223,7 @@ timeout 300 pnpm check
 The spike's Vitest tests exercise manifest/hash/geometry refusal, repeated-page
 stamping/certificate output, and real loopback capture validation/storage without
 Chromium, Python, private certificates or network access. Run `browser:test`
-and the documented PDF commands explicitly for actual integration evidence.
+`render:test` and the documented PDF commands explicitly for actual integration evidence.
 Do not infer live sealing from unit tests. Nothing merges automatically.
 
 For #32 share only the synthetic PDFs, tampered copies, measurements and

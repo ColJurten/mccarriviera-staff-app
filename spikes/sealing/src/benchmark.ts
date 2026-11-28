@@ -10,6 +10,7 @@ const { values } = parseArgs({
   options: {
     photos: { type: 'string', default: '10,30' },
     tsa: { type: 'string', default: 'https://freetsa.org/tsr' },
+    'max-fields': { type: 'boolean', default: false },
     'tsa-root': { type: 'string' },
   },
 });
@@ -18,11 +19,20 @@ if (counts.some((n) => ![10, 30].includes(n)))
   throw new Error('Use --photos 10,30');
 const rows = [];
 for (const count of counts) {
-  const out = outputPath(`output/${count}-fr`);
+  const out = outputPath(
+    `output/${count}-${values['max-fields'] ? 'max-' : ''}fr`,
+  );
   await mkdir(out, { recursive: true });
   command(
     python,
-    [join(here, 'render.py'), '--photos', String(count), '--out', out],
+    [
+      join(here, 'render.py'),
+      '--photos',
+      String(count),
+      '--out',
+      out,
+      ...(values['max-fields'] ? ['--max-fields'] : []),
+    ],
     180000,
   );
   const render = await json(join(out, 'render.json'));
