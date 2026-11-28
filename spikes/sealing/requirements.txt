@@ -1,0 +1,9 @@
+Jinja2==3.1.6
+Markdown==3.7
+Pillow==11.1.0
+playwright==1.56.0
+pyHanko==0.38.2
+pyhanko-cli==0.6.0
+psutil==7.2.2
+pypdf==6.7.3
+PyMuPDF==1.27.1

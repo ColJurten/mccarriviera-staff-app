@@ -159,3 +159,220 @@ acceptable**. So this finding needs a decision before any signing work starts:
 - The one-signature failure above is such a material failure: it requires a
   developer/client decision before US-044. This experiment does not revise
   ADR-0020 or silently choose DocuSeal/per-page taps.
+
+
+# Part 2 — stamping, sealing and browser pad (ticket #31)
+
+US-009; ADR-0023, ADR-0010, ADR-0011, ADR-0021 and ADR-0025.
+Date: **2026-11-28**. This section supersedes Part 1's technology gate for
+stamping/sealing; the Part 1 history above is unchanged. Dependency #29 is
+merged (PR #45, `64fdcf2`). Disposable code and exact commands are in
+[`spikes/sealing/README.md`](../../spikes/sealing/README.md). No accepted ADR,
+production module, story checkbox, PR or board status was changed.
+
+**Stamping, both timestamped seals and browser capture worked. The maximum-field
+page-1 layout failed.** The normal-field specimens below prove the signing
+mechanics, not that template v2 supports the database's allowed field lengths.
+The maximum-field PDFs are rejected diagnostics and cannot be stamped by the
+harness. US-040 must resolve that layout gate before feature acceptance.
+
+## What was actually run
+
+- Python 3.12.3; Jinja2 3.1.6, Markdown 3.7, Pillow 11.1.0, Playwright 1.56.0 /
+  Chromium 141.0.7390.37. Inter 4.0 and pinned Lora, downloaded with checked
+  hashes by `setup_fonts.py`. No remote fonts at render time.
+- Node 22.21.1 / pnpm 12.16.1; pdf-lib 1.17.1 for stamping;
+  **pyHanko 0.38.2 / pyhanko-cli 0.6.0** versus **@libpdf/core 0.5.3** for seals.
+  LibPDF's [upstream](https://github.com/LibPDF-js/core) was unarchived and active
+  on the check date; the npm release is pinned in the lockfile. This is the
+  standalone library, not the retired signing service.
+- OpenSSL CMS and RFC 3161 verification, with pypdf 6.7.3 / asn1crypto for
+  extraction; MuPDF 1.27.1 raster comparisons. A fresh RSA-3072 self-signed
+  synthetic `.p12` was generated with the existing helper **outside** the checkout.
+  No certificate, passphrase or private key is committed or included in artifacts.
+- Local Linux x86-64, kernel 6.8.0-147-generic, AMD EPYC 9354P. Chromium OS
+  dependencies/fonts were unpacked outside the checkout because this host has
+  no administrative package access. The API image was independently built and
+  checked: no spike files, pdf-lib, LibPDF or Playwright dependency are present.
+
+| Gate | Observed result |
+| --- | --- |
+| v2 Chromium render and continuations | Normal 30-photo FR: **22 contract pages**; EN terms-pending layout specimen: **21**. All 30 thumbnails/full-size images and ten new damage records with estimates were present. Prior damage continues before the unchanged French terms (two pages), then 15 photo-annex pages. A spike-local paginator splits inspection panels and prior damage; the prototype files/legal wording remain unchanged. |
+| Actual maximum fields on page 1 | **Failed:** 217 diagnostic violations in FR, 240 in EN, all on page 1. Counts include related container/descendant checks, not distinct defects. The long e-mail/name/document fields cross cells; the lower vehicle/pricing sections extend outside the body and are clipped. `--max-fields` exits 1, saves `rejected.pdf` / diagnostics and removes the stampable PDF/manifest. Screenshots were inspected. No field limit, font size or legal text was reduced. |
+| Geometry / language parity | Print media, decoded images and settled fonts precede measurement. All boxes fit and agree across every normal FR/EN page within **0.05 pt** after conversion to actual PDF media boxes. Chromium's A4 rounding is about 0.32 pt horizontally; the manifest records actual dimensions and scales DOM measurements accordingly. |
+| One drawing, every page, no rerender | **Passed:** the same transparent PNG is embedded once and drawn in every departure rectangle of the saved preview. No browser is used by stamping. MuPDF comparisons at 72 dpi found identical departure crops on all 22 pages, unchanged return crops and no changed pixels elsewhere. Exactly one unnumbered certificate page is appended; the preview SHA-256 is unchanged. |
+| Evidence certificate | Contract/revision, signer as printed in the synthetic snapshot, staff, server receipt/application times, device/OS/browser/build, test IP, mode, terms, preview ID and preview/drawing/snapshot hashes are printed. The procedural test drawing has no human stroke record. Browser captures separately store PNG/points and their hashes; production preview/current-revision and device attribution remain US-043/044 work. Sealed SHA-256 is stored externally to avoid a circular hash. |
+| pyHanko and Node seals | **Both passed on identical stamped inputs**, for 10 and 30 photos. Detached PAdES signatures include ESS certificate binding and a real FreeTSA RFC 3161 signature timestamp. Independent OpenSSL checks pass for document digest/signature, full-file byte coverage, certificate-hash binding, timestamp CMS signature, signature-value imprint and timestamp chain/purpose against the explicitly supplied FreeTSA root. MuPDF also found every page of both sealed outputs pixel-identical to the stamped input, including the certificate. This is not full PAdES conformance certification. |
+| TSA failure | With an explicitly unreachable test endpoint, both clients exit nonzero and leave **no sealed PDF**. No unsigned/local-time/untimestamped fallback exists. A transparent loopback relay forwards real RFC 3161 bytes with 20-second upstream timeouts and at least 1.1 s before the first request and between requests. Run one harness at a time per IP. pyHanko makes two requests (size estimate and final token); Node makes one. |
+| One-byte mutation | **Both passed:** the script changes exactly one byte of signed Producer metadata outside Contents, preserving byte length, page count and parsing. OpenSSL then reports document integrity **false**, with timestamp signature/imprint/chain still valid. Originals remain intact. Node uses UTF-16 hex metadata; the mutator handles that as well as pyHanko's literal string. Adobe's visible warning is still manual. |
+| Browser pad / endpoint | **Passed in Chromium automation** at 1440 and 390 px, DPR 2: mouse and CDP touch strokes, pointer capture, clear, resize, duplicate-confirm suppression, one capture pair per confirmation, decoded PNG and exact stored points. Points are normalized in top-left coordinates; the PNG uses backing-canvas pixels. No local/session storage entries or page errors were observed. Real mouse/trackpad/finger usability and other browser engines remain manual. |
+
+The maximum fixture uses the actual schema limits for the rendered text/numeric
+fields: e-mail 254, names/addresses/locations/licences 80, phones 40, plate 20,
+additional information 500, integer maxima and numeric(10,2) maxima, including
+the additional driver's printed fields. Dates/card fields retain their defined
+formats. The schema also has address `line2`, which the current prototype
+neither reads nor prints: this is a separate code/documentation gap for US-040,
+not fixed by silently adding or dropping a field here.
+
+## Timings and memory
+
+One sequential run per normal-field case, fresh Chromium processes, warm OS,
+font and filesystem caches; first stamp/Node seal also includes cold module/JIT
+cost, the second shares that process. No concurrent render or container build
+was running in this final measurement. These are observations, not latency
+percentiles or production capacity guarantees. Rendering includes synthetic
+photo generation, browser startup, pagination, validation, diagnostic screenshot
+and PDF writing; sealing includes network and relay rate-limiter wait.
+
+| Photos | Contract + certificate pages | Preview bytes | Render | Stamp | pyHanko seal | Node seal | Chromium peak aggregate RSS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10 | 10 + 1 | 884,776 | 2.194 s | 0.281 s | 2.482 s | 1.342 s | 503.6 MiB |
+| 30 | 22 + 1 | 1,727,616 | 4.779 s | 0.295 s | 2.495 s | 1.317 s | 673.6 MiB |
+
+Images are synthetic 1600×1200 JPEGs (quality 78); thumbnails are 480×360
+(quality 72). They are relatively compressible, not representative of every
+real camera scene. The 30-photo preview is about 1.65 MiB. Peak Chromium RSS
+sums browser, renderer, GPU and utility descendants every **50 ms** (six
+processes at the peak); shared pages count per process. It excludes Python,
+Node, API and database memory and can miss shorter peaks. It cannot alone size
+a concurrent production server. Raw timings, process counts/samples, bytes,
+runtime/host and verification records are in generated `output/benchmark.json`.
+The maximum-field rejection is a separate run, not counted as a successful
+render benchmark. Mobile-data round-trip timing waits for the iPhone phase.
+
+## Exported box format
+
+Schema v1; one-based page numbers; actual PDF page sizes; PDF points;
+**bottom-left origin**; interior drawing rectangles exclude the label and date
+strip. The hash binds positions to the precise preview; the snapshot is bound
+separately. Stamping rejects changed hashes, page dimensions/count/order,
+out-of-page and overlapping rectangles. Example (one page shown):
+
+```json
+{
+  "schemaVersion": 1,
+  "origin": "bottom-left",
+  "unit": "pt",
+  "template": "v2-spike-pagination-1",
+  "fixture": "synthetic-30-normal-fr",
+  "previewSha256": "6bab77aac910e7df4c0adb77d9638730bb549615ee16035b691577b3afd24526",
+  "snapshotSha256": "403d4d0712fd20be7dc105f90f161af951c90f79d8ba1d3b7f4ceac2b81c5bca",
+  "pages": [
+    {
+      "page": 1,
+      "width": 594.95996,
+      "height": 841.91998,
+      "departure": {
+        "x": 303.9102701417434,
+        "y": 76.7022489817792,
+        "width": 125.9938634876762,
+        "height": 69.70587883019446
+      },
+      "return": {
+        "x": 437.0606131860776,
+        "y": 76.7022489817792,
+        "width": 125.9938634876762,
+        "height": 69.70587883019446
+      }
+    }
+  ]
+}
+```
+
+The Node stamping API scales the image to fit the departure interior with a
+2 pt inset. Every original contract page retains its original n/N label;
+numbering excludes the appended evidence page.
+
+## Recommendation and risks
+
+**Recommend pyHanko for the first US-043 implementation**, pending #32's reader
+checks. It produced valid timestamped signatures here and has established
+signature validation tooling; its separate bounded CLI fits ADR-0023. The
+roughly two-second seal time includes two TSA requests and is small relative
+to the handover. Keep Python/runtime versioning and subprocess timeout/cleanup
+in the API implementation's explicit work.
+
+LibPDF is a credible maintained Node alternative and was faster here. Its
+[signing guide](https://libpdf.documenso.com/docs/guides/signatures) documents
+P12Signer and B-T; it does not provide signature verification. pypdf emits
+“Xref table not zero-indexed” when reading its outputs, although strict parsing,
+OpenSSL and MuPDF accepted the tested files. That warning and reader
+compatibility need investigation before selecting it for production. Its
+serialization rewrites metadata; raw prefix preservation is not a requirement
+of sealing an unsigned stamped file, but independent raster/reader checks are
+needed. A digital signature alone does not prove the drawing is placed correctly.
+
+**Recommend FreeTSA for reproducible development/staging experiments**, since
+both paths worked with `https://freetsa.org/tsr` and its published root. No other
+TSA was required or tested. Its [published policy](https://freetsa.org/freetsa.html)
+limits requests to one per second per IP, permits commercial use and provides
+best-effort service with **no SLA**. Production selection remains conditional
+on availability/timeout requirements, operational monitoring and the legal
+review; this experiment does not establish an Adobe-trusted or qualified
+production timestamp. Do not weaken ADR-0023 when a timestamp request fails.
+
+The test root was downloaded from FreeTSA's HTTPS publication and explicitly
+supplied to OpenSSL, not installed into any system/Adobe trust store. Observed
+SHA-256 fingerprint: `A6:37:9E:7C:EC:C0:5F:AA:3C:BF:07:60:13:D7:45:E3:27:BB:BA:A3:8C:0B:9A:F2:24:69:D4:70:1D:18:AA:BC`.
+Timestamp cryptographic correctness, TSA trust and the self-signed company's
+unverified identity are three separate results. Certificate/root rollover,
+renewal, revocation and long-term archival validation are not solved here;
+B-T is not B-LT/B-LTA. L-01/L-02/L-04 and English terms approval remain open.
+
+The page-1 failure is a release gate for US-040. Preserve ADR-0010's no-clipping
+requirement: resolve the layout with maximum-field tests before depending on
+it. If the chosen layout/allowed field limits cannot coexist, ask for an
+approved superseding layout/field-limit decision; this spike does not change
+either. **Stamping, sealing and timestamping succeeded, so no change to
+ADR-0023 is proposed by this experiment.**
+
+Other limits: this is a standalone canvas, not the production React Native
+screen; physical device usability is unproven; loopback-only serving cannot be
+opened directly from a different phone; the server receives a submitted PNG
+and points but this harness does not prove they depict the same strokes.
+Production evidence integrity, current-preview/concurrency checks, protected
+key handling, persistent storage/state transitions and failure recovery belong
+to US-043/044. Only synthetic artifacts may be shared. Browser data remain in
+memory, but downloaded PDFs are outside the application's control.
+
+## To confirm by hand — ticket #32
+
+- Inspect the normal and maximum-field PDFs: page-1 labels/values, continued
+  photos/damage, two terms pages, image quality, empty return boxes, all
+  departure drawings and the appended unnumbered evidence page. Confirm the
+  maximum-field rejection before any template feature is approved.
+- Adobe Reader: both originals show an intact seal and an embedded timestamp;
+  inspect separately the untrusted company identity and TSA trust. Both
+  tampered copies must report modification. Record reader/version and result.
+- Open/share originals in browser viewers, Files, Mail and WhatsApp; check
+  every page and the certificate, download/open behavior and file size.
+- Real mouse and trackpad on a laptop; a finger on a phone at narrow/landscape
+  widths; clear/retry/resize and one confirmation. Check current Chrome, Edge,
+  Firefox, Safari, iOS Safari and Android Chrome as applicable. The loopback
+  harness needs a local-device or reviewed development-forwarding arrangement
+  for a physical phone, not a public deployment of this test endpoint.
+- Native iPhone pad/share-sheet and mobile-data round trip wait for the iPhone
+  phase under ADR-0025; they are not evidence supplied by ticket #31.
+
+## Reproduce and retain evidence
+
+Follow the [spike README](../../spikes/sealing/README.md): setup; render normal
+FR/EN and maximum-field rejections; stamp; verify every stamped page; create an
+external synthetic certificate; seal each library; verify each with the TSA
+root; mutate and verify each modified copy; run browser tests and benchmark.
+The commands produce review specimens without a deployed server. The local
+endpoint is only required for the pad. Public TSA access is the only live
+signing dependency.
+
+Representative final 30-photo sealed SHA-256 values:
+
+- pyHanko: `aac1cf51c6882f9c8bd66c50fa282af9a7fceee0e7cb5ff902081df36723fd29`.
+- Node: `24e18b4a41d44beb6dfb0f371b8c65cff1041162f558c5d3d7581b566dfcd183`.
+
+They share stamped input SHA-256 `5701a4401ffbc76f67f0ac09db95c63af21322166db8608182782b6dff1e0e30`.
+Hashes change on reproduction because certificates and timestamps are fresh.
+The conductor may attach only synthetic PDF/JSON/PNG artifacts to the PR;
+never the `.p12`, passphrase, private key or virtual environment. Root
+`pnpm check`, the browser suite and API image isolation checks passed locally;
+CI and the human/device checks above are not claimed as run.

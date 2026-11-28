@@ -12,6 +12,8 @@ export default defineConfig(
       '**/coverage/**',
       '**/.expo/**',
       '.ai/**',
+      'spikes/sealing/.venv/**',
+      'spikes/sealing/output/**',
     ],
   },
   js.configs.recommended,

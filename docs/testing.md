@@ -134,6 +134,21 @@ Verify the repeated departure signature never appears beside values it does not
 cover. Keep the existing documentation template assets intact until their
 implementation story. See [ADR-0010](adr/0010-contract-pdf-generation.md).
 
+US-009 part 2 (ticket #31) adds the disposable
+[sealing harness](../spikes/sealing/README.md). Root `pnpm check` includes its
+service-free Vitest checks; actual Chromium/Python/OpenSSL/TSA integration is
+explicitly run through the harness commands. `render` exports hash-bound PDF
+geometry and fails on overflow; `verify:stamp` compares every contract page at
+72 dpi; `verify` independently checks both libraries with OpenSSL; `tamper`
+changes exactly one signed byte. `benchmark` records the 10/30-photo cases and
+sampled aggregate Chromium RSS. No spike dependencies enter the API image.
+
+The maximum-field prototype **fails on page 1** in both languages; a rejected
+PDF and diagnostics are produced without a stampable manifest. This remains an
+open layout gate for US-040. Normal-field stamping/sealing evidence does not
+approve the maximum-field case. The [Part 2 findings](spikes/US-009-findings.md#part-2--stamping-sealing-and-browser-pad-ticket-31)
+record this failure and the manual #32 checks. Story checkboxes stay pending.
+
 ## End-to-end tests in a headless browser
 
 With the web app, build its production bundle and test main flows against a
@@ -143,6 +158,12 @@ French UI and both contract languages, session enforcement and browser data
 cleanup. Use isolated synthetic accounts and reset services between runs.
 Add this build and suite to PR CI when implemented; see
 [ADR-0021](adr/0021-web-app.md).
+
+The same spike's explicit `browser:test` command starts its own loopback
+endpoint and tests the standalone canvas at 1440/390 px, DPR 2, mouse and
+emulated touch, clearing, resize and duplicate-confirm suppression. PNGs and
+normalized points must match the stored capture. This is Chromium automation;
+physical finger/trackpad and supported-browser usability belong to #32.
 
 ## Browser checklist (web phase)
 
