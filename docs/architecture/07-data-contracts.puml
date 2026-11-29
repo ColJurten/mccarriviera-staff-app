@@ -48,6 +48,16 @@ class Contract <<table: contracts>> {
   void_reason : text [0..1]
 }
 
+note right of Contract
+One contract per vehicle across awaiting_signature and active:
+both statuses hold the vehicle (F-18, ADR-0007).
+Partial unique index: contracts_one_active_vehicle.
+Draft, closed and void contracts are unrestricted by this index.
+Number reservation and confirmation helpers are owner-only;
+mcr_api cannot execute them directly. Preview/signing functions
+compose them in their transaction (US-044, US-057).
+end note
+
 class ContractDriver <<table: contract_drivers>> {
   id : uuid
   contract_id : uuid

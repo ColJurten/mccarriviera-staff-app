@@ -299,7 +299,7 @@ describe('US-006 database catalog and constraints', () => {
       ).rows[0].allowed,
     ).toBe(false);
   });
-  test('enforces all status sets and one active contract per vehicle', async () => {
+  test('enforces all status sets', async () => {
     for (const [table, statuses] of [
       [
         'contracts',
@@ -325,28 +325,113 @@ describe('US-006 database catalog and constraints', () => {
     await asActor(
       owner,
       actor,
-      "UPDATE contracts SET status='active' WHERE id=$1",
-      [contract],
-    );
-    await rejected(
-      owner,
-      "INSERT INTO contracts(created_by,vehicle_id,status) VALUES ($1,$2,'active')",
-      [actor, vehicle],
-      '23505',
-    );
-    await asActor(
-      owner,
-      actor,
-      "INSERT INTO contracts(created_by,vehicle_id,status) VALUES ($1,$2,'closed')",
-      [actor, vehicle],
-    );
-    await asActor(
-      owner,
-      actor,
       "UPDATE contracts SET status='draft' WHERE id=$1",
       [contract],
     );
   });
+  test.each([
+    ['awaiting_signature', 'awaiting_signature'],
+    ['awaiting_signature', 'active'],
+    ['active', 'awaiting_signature'],
+    ['active', 'active'],
+  ])(
+    '%s prevents another %s contract on INSERT and UPDATE',
+    async (held, attempted) => {
+      const heldVehicle = randomUUID();
+      const draft = randomUUID();
+      await asActor(
+        owner,
+        actor,
+        "INSERT INTO vehicles(id,created_by,plate,make_model) VALUES ($1,$2,$3,'Synthetic held car')",
+        [heldVehicle, actor, `H-${heldVehicle.slice(0, 8).toUpperCase()}`],
+      );
+      await asActor(
+        owner,
+        actor,
+        "INSERT INTO contracts(id,created_by,vehicle_id,status) VALUES ($1,$2,$3,'draft'),($4,$2,$3,$5)",
+        [draft, actor, heldVehicle, randomUUID(), held],
+      );
+      for (const [sql, values] of [
+        [
+          'INSERT INTO contracts(created_by,vehicle_id,status) VALUES ($1,$2,$3)',
+          [actor, heldVehicle, attempted],
+        ],
+        ['UPDATE contracts SET status=$1 WHERE id=$2', [attempted, draft]],
+      ] as const) {
+        await expect(
+          asActor(owner, actor, sql, [...values]),
+        ).rejects.toMatchObject({
+          code: '23505',
+          constraint: 'contracts_one_active_vehicle',
+        });
+      }
+    },
+  );
+  test.each(['awaiting_signature', 'active'])(
+    '%s allows other vehicles and multiple draft, closed and void contracts',
+    async (held) => {
+      const vehicles = [randomUUID(), randomUUID()];
+      for (const id of vehicles) {
+        await asActor(
+          owner,
+          actor,
+          "INSERT INTO vehicles(id,created_by,plate,make_model) VALUES ($1,$2,$3,'Synthetic available car')",
+          [id, actor, `H-${id.slice(0, 8).toUpperCase()}`],
+        );
+        const holdingContract = randomUUID();
+        await asActor(
+          owner,
+          actor,
+          'INSERT INTO contracts(id,created_by,vehicle_id,status) VALUES ($1,$2,$3,$4)',
+          [holdingContract, actor, id, held],
+        );
+        for (const status of ['draft', 'closed', 'void']) {
+          await asActor(
+            owner,
+            actor,
+            'INSERT INTO contracts(created_by,vehicle_id,status) SELECT $1,$2,$3 FROM generate_series(1,2)',
+            [actor, id, status],
+          );
+        }
+        expect(
+          (
+            await owner.query(
+              'SELECT count(*)::int AS n FROM contracts WHERE vehicle_id=$1',
+              [id],
+            )
+          ).rows[0].n,
+        ).toBe(7);
+        // Each excluded status releases the hold, allowing the next reservation.
+        for (const status of ['draft', 'closed', 'void']) {
+          await asActor(
+            owner,
+            actor,
+            'UPDATE contracts SET status=$1 WHERE id=$2',
+            [status, holdingContract],
+          );
+          const replacement = randomUUID();
+          await asActor(
+            owner,
+            actor,
+            'INSERT INTO contracts(id,created_by,vehicle_id,status) VALUES ($1,$2,$3,$4)',
+            [replacement, actor, id, held],
+          );
+          await asActor(
+            owner,
+            actor,
+            'UPDATE contracts SET status=$1 WHERE id=$2',
+            [status, replacement],
+          );
+          await asActor(
+            owner,
+            actor,
+            'UPDATE contracts SET status=$1 WHERE id=$2',
+            [held, holdingContract],
+          );
+        }
+      }
+    },
+  );
   test('enforces live client limits and codes as well as snapshot monetary limits', async () => {
     for (const column of [
       'first_name',
@@ -641,6 +726,28 @@ describe('restricted runtime privileges and immutability', () => {
       '42501',
     );
     await rejected(api, 'SET ROLE mcr', [], '42501');
+  });
+  test('keeps numbering helpers private to their owner and denies API calls', async () => {
+    expect(
+      (
+        await api.query(
+          "SELECT pg_has_role(current_user,'mcr_api','USAGE') AS inherits",
+        )
+      ).rows[0].inherits,
+    ).toBe(true);
+    for (const signature of [
+      'public.reserve_contract_number(uuid,integer,uuid)',
+      'public.confirm_contract_number(uuid,character varying)',
+    ]) {
+      expect(
+        (
+          await owner.query(
+            "SELECT has_function_privilege('mcr_api',$1,'EXECUTE') AS api, has_function_privilege(current_user,$1,'EXECUTE') AS owner",
+            [signature],
+          )
+        ).rows[0],
+      ).toEqual({ api: false, owner: true });
+    }
     await rejected(
       api,
       'SELECT reserve_contract_number($1,2026,$2)',
