@@ -80,6 +80,16 @@ updates. Terms versions are immutable. Runtime has no business DELETE grants;
 future feature functions will implement permitted discards and lifecycle writes.
 Database owners remain trusted administrators and can change DDL.
 
+`contracts_one_active_vehicle` is a partial unique index on `vehicle_id` shared
+by `awaiting_signature` and `active`: at most one contract in either status can
+hold a vehicle (F-18, ADR-0007). Multiple `draft`, `closed` and `void` contracts
+may coexist for the same vehicle. The additive
+`20261129000000_contract_number_access_and_vehicle_hold.sql` migration blocks
+contract writes while checking for existing conflicts and replacing the old
+active-only index. Conflicts fail with an explicit message and a hint to resolve
+them before retrying; the migration never repairs or deletes contract rows.
+Its down section restores the active-only index and retains owner-only helpers.
+
 Foreign keys and evidence-link guards validate contract/vehicle/inspection
 ownership, photo owner/kind, signature documents/hashes, authorisation references
 and version language/kind. Departure damage IDs are checked against the vehicle.
@@ -101,7 +111,9 @@ preview function to apply the agency's timezone consistently.
 and records its first confirmation time; retries return the same number. It does
 not allocate again or activate the contract. Both functions use fixed search
 paths and qualified table names. US-007 revokes their original runtime execute
-grants: both are private owner-only helpers. Preview/sign/close/amend/cancel functions, upload
+grants: both are private owner-only helpers. The vehicle-hold migration above
+reaffirms the revocation from `mcr_api`, preserving owner execution and the
+existing denial of PUBLIC execution. Preview/sign/close/amend/cancel functions, upload
 routes and storage policies are separate stories. US-057 will compose confirmation
 with signing; preview creation must compose reservation with vehicle holding and
 preview registration in one transaction (F-18).

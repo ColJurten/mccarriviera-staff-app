@@ -48,8 +48,11 @@ pnpm db:check
 The integration suite requires separate owner (`MIGRATION_DATABASE_URL`) and
 restricted runtime (`DATABASE_URL`) connections and fails when configuration
 is absent. It verifies the 19-table catalog, types, limits, status sets, unique
-active contracts, evidence ownership, owner-level immutability guards and runtime
-column grants. Eight independent owner connections exercise the private numbering helpers
+vehicle holds across `awaiting_signature` and `active` on INSERT and UPDATE,
+unrestricted `draft`/`closed`/`void` contracts, evidence ownership, owner-level
+immutability guards and runtime column grants. Vehicle-hold migration checks
+exercise down/up, stale helper grant revocation, and clear failure on existing
+conflicts with row, index and grant rollback. Eight independent owner connections exercise the private numbering helpers
 for concurrent reservations and same-contract retries; runtime calls are denied. Tests also cover confirmation, rollback,
 year separation, missing reservations and counter exhaustion. Fixtures use unique
 synthetic identifiers and remain in the throwaway database. CI runs this suite
