@@ -20,3 +20,11 @@ build/
 .pnpm-store/
 *.tsbuildinfo
 .ai/run/
+
+# Expo continuous native generation and browser-test output.
+app/ios/
+app/android/
+app/dist-ios/
+app/expo-env.d.ts
+**/test-results/
+**/playwright-report/

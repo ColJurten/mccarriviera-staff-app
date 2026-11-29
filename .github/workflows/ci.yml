@@ -20,6 +20,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: Export shared app for web and iOS
+        run: |
+          timeout 300 pnpm --filter @mccarriviera/app build:web
+          timeout 300 pnpm --filter @mccarriviera/app build:ios
+      - name: Install browser and test the production web app
+        run: |
+          timeout 300 pnpm --filter @mccarriviera/app exec playwright install --with-deps chromium
+          timeout 300 pnpm --filter @mccarriviera/app test:browser
       - name: Prepare disposable local configuration
         run: |
           export LOCAL_SECRETS_DIR="$RUNNER_TEMP/mcr-local"
