@@ -29,3 +29,14 @@ As the developer, I want one Expo app with navigation, theme and translations in
 
 - The skeleton is checked in a desktop browser and in a phone's browser. Its first check on an iPhone comes with [US-005](US-005-eas-builds-and-internal-distribution.md), in the iPhone phase.
 - No EAS project, native build or Apple account is needed for this story.
+
+## Implementation evidence · ticket #39
+
+The skeleton, routes, SDK version and platform/API boundaries are documented in
+[`app/README.md`](../../app/README.md) and [`screens.md`](../screens.md).
+The root checks include app unit/convention tests; CI exports web and iOS and
+runs Playwright against the production SPA at phone/laptop widths. See
+[`testing.md`](../testing.md#us-003-skeleton-browser-suite) for commands and
+coverage. Real sign-in is #41, same-origin Caddy/staging hosting is #40, and
+native device acceptance waits for P7. Staging desktop/phone demonstration and
+human acceptance review are still pending; checkboxes above stay unchanged.

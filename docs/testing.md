@@ -4,8 +4,9 @@ US-002 establishes the check pipeline for [ADR-0016](adr/0016-repository-environ
 US-004 adds API/shared contract tests, a registered-route session audit, and
 real PostgreSQL 17/Garage integration checks. US-006 adds database constraints,
 privileges, immutable evidence and concurrent numbering checks. US-010/012/015
-add real native/web auth, second-factor and account-command tests. Other workspaces still have smoke
-tests. PDF, app browser and iPhone suites arrive with their stories.
+add real native/web auth, second-factor and account-command tests. US-003 adds app catalogue/UI guards, typed-client/session tests, browser-adapter
+cleanup tests and production-bundle browser tests. Remaining placeholders keep
+smoke tests; full PDF and iPhone suites arrive with their stories.
 
 Use synthetic data throughout, including fixtures, PDFs, screenshots and logs.
 Never copy scanned customer documents into tests. Keep credentials out of test
@@ -28,8 +29,22 @@ on failure. No deployment credentials or customer data are used.
 
 Use Vitest for small, isolated tests of shared schemas, validation and pure
 logic as they arrive. Test boundary values and rejected inputs as well as happy
-paths. App components and FR/EN translation-key parity checks arrive with the
-app and localisation stories. Every workspace currently has its own smoke test.
+paths. The app checks every referenced French UI key and includes negative missing-key
+and UI-convention fixtures. The colour/font guard checks style properties and
+JSX attributes with colour/colours names, including platform suffixes such as
+`underlineColorAndroid`, arrays and object maps. SDK-derived tests cover native
+props and style fields typed as colours. The guard also rejects named literals inside conditional, nullish and logical
+fallback expressions. Positive fixtures preserve theme-token references, token
+keys and strings used only in selection conditions. Its platform tests cover camera permissions, stable streams across callback changes and
+cleanup, file selection/cancellation, PDF URL disposal, sharing fallbacks and
+normalized signature capture/resize/clear. Contract FR/EN parity remains with
+the PDF stories.
+
+DOM adapter tests use jsdom **29.1.1**, pinned for Node **22.21.1**. jsdom 30+
+raises the Node minimum ([upstream releases](https://github.com/jsdom/jsdom/releases)).
+A fresh-process bootstrap regression removes the optional Zstd API before
+importing jsdom and creating a document, catching the worker-startup failure
+without disabling the camera/signature tests or adding a runtime shim.
 
 ## Database tests
 
@@ -180,6 +195,37 @@ endpoint and tests the standalone canvas at 1440/390 px, DPR 2, mouse and
 emulated touch, clearing, resize and duplicate-confirm suppression. PNGs and
 normalized points must match the stored capture. This is Chromium automation;
 physical finger/trackpad and supported-browser usability belong to #32.
+
+### US-003 skeleton browser suite
+
+```sh
+pnpm --filter @mccarriviera/app build:web
+pnpm --filter @mccarriviera/app build:ios
+pnpm --filter @mccarriviera/app exec playwright install chromium
+pnpm --filter @mccarriviera/app test:browser
+```
+
+CI installs Chromium with its Linux dependencies (`--with-deps`); a local host
+with those libraries already installed needs only the browser download. The
+suite serves the existing SPA export on loopback, with Playwright-managed
+startup/cleanup and bounded timeouts. It checks the tab bar at 390 px and the
+sidebar at 1440 px, all list/detail destinations, flow steps/back/exit, Settings,
+Sign-in, nested SPA loads and the 799/800 px boundary without losing selection.
+Intercepted synthetic API responses exercise the real typed client: successful
+session validation, concurrent 401 deduplication in unit tests, repeated 401
+redirects after browser Back, and safe generic error/retry. It verifies local
+font requests, instruments storage writes and checks local/session storage,
+IndexedDB, Cache Storage and service-worker registrations. Unit tests separately
+verify query and mutation error callbacks cancel/clear memory without retries.
+Malformed URL encoding must return 400 without stopping the test SPA server.
+No API, database, login credentials or customer data is required by this suite.
+
+For manual checks run `pnpm --filter @mccarriviera/app web`, resize, navigate
+with a keyboard and enlarge browser/device text. Verify wrapping, scrolling,
+visible focus and 44 px targets. Automated Chromium checks complement staging
+on current desktop and phone browsers; #40 must provide staging hosting before
+that demonstration can be recorded. Native export proves build compatibility;
+it does not replace P7 device checks. Story checkboxes remain for human review.
 
 ## Browser checklist (web phase)
 

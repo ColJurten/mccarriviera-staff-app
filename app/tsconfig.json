@@ -1,4 +1,13 @@
 {
   "extends": "../tsconfig.base.json",
-  "include": ["**/*.ts"]
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "allowSyntheticDefaultImports": true,
+    "moduleSuffixes": [".web", "", ".native"],
+    "types": ["node", "react"]
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "dist", "dist-ios"]
 }

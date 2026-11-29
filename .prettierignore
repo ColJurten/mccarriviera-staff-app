@@ -14,3 +14,7 @@ INIT.md
 
 spikes/sealing/.venv/
 spikes/sealing/output/
+
+app/dist-ios/
+**/test-results/
+**/playwright-report/
