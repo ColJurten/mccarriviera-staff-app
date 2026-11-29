@@ -30,7 +30,10 @@ on failure. No deployment credentials or customer data are used.
 Use Vitest for small, isolated tests of shared schemas, validation and pure
 logic as they arrive. Test boundary values and rejected inputs as well as happy
 paths. The app checks every referenced French UI key and includes negative missing-key
-and UI-convention fixtures. Its platform tests cover camera permissions and
+and UI-convention fixtures. The colour/font guard checks style properties and
+JSX attributes, including named literals inside conditional, nullish and logical
+fallback expressions. Positive fixtures preserve theme-token references, token
+keys and strings used only in selection conditions. Its platform tests cover camera permissions and
 cleanup, file selection/cancellation, PDF URL disposal, sharing fallbacks and
 normalized signature capture/resize/clear. Contract FR/EN parity remains with
 the PDF stories.

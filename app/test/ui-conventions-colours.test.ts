@@ -21,3 +21,33 @@ test.each([
 ])('accepts theme tokens in %s', (source) => {
   expect(violations(source)).toEqual([]);
 });
+
+// Check the style diagnostic specifically, so the catalogue guard cannot mask
+// a regression for a literal inside a braced JSX expression.
+test.each([
+  '<Ionicons name="car-outline" color="white" />',
+  "<ActivityIndicator color={'gold'} />",
+  "<Ionicons color={selected ? 'red' : theme.colors.accent} />",
+  "<Text fontFamily={wide ? theme.fonts.title : 'Arial'} />",
+  "const s = { color: candidate ?? 'white' };",
+  "const s = { backgroundColor: candidate || 'black' };",
+  "const s = { fontFamily: wide && 'Georgia' };",
+  '<Text fontFamily={candidate ?? `Arial`} />',
+  'const s = { color: `rgb(${red}, 0, 0)` };',
+  "const s = { fontFamily: (wide ? 'Georgia' : theme.fonts.body) as string };",
+])('reports the style literal in %s', (source) => {
+  expect(violations(source)).toContain('Literal colour or font');
+});
+
+test.each([
+  'const s = { color: candidate ?? theme.colors.accent };',
+  'const s = { color: candidate || theme.colors.muted };',
+  'const s = { color: selected && theme.colors.accent };',
+  "const s = { fontFamily: theme.fonts['title'] };",
+  "<Ionicons color={status === 'active' ? theme.colors.accent : theme.colors.muted} />",
+  "const s = { color: status !== 'inactive' && theme.colors.accent };",
+  'const s = { fontFamily: theme.fonts.title as "font-token" };',
+  'const s = { fontFamily: `${theme.fonts.title}` };',
+])('accepts token selection in %s', (source) => {
+  expect(violations(source)).toEqual([]);
+});

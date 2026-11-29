@@ -3,6 +3,42 @@ import ts from 'typescript';
 const colorProperty =
   /^(?:color|backgroundColor|border.*Color|shadowColor|tintColor|fontFamily)$/;
 const uiProps = /^(?:accessibilityLabel|placeholder|title|description|text)$/;
+
+function hasStyleLiteral(node: ts.Node): boolean {
+  if (ts.isStringLiteralLike(node)) return true;
+  if (ts.isConditionalExpression(node))
+    return hasStyleLiteral(node.whenTrue) || hasStyleLiteral(node.whenFalse);
+  // Token keys and conditions select values; they are not colours or fonts.
+  if (ts.isElementAccessExpression(node))
+    return hasStyleLiteral(node.expression);
+  if (ts.isPropertyAssignment(node)) return hasStyleLiteral(node.initializer);
+  if (
+    ts.isBinaryExpression(node) &&
+    [
+      ts.SyntaxKind.EqualsEqualsToken,
+      ts.SyntaxKind.EqualsEqualsEqualsToken,
+      ts.SyntaxKind.ExclamationEqualsToken,
+      ts.SyntaxKind.ExclamationEqualsEqualsToken,
+    ].includes(node.operatorToken.kind)
+  )
+    return false;
+  if (
+    ts.isAsExpression(node) ||
+    ts.isTypeAssertionExpression(node) ||
+    ts.isSatisfiesExpression(node)
+  )
+    return hasStyleLiteral(node.expression);
+  if (ts.isTemplateExpression(node))
+    return (
+      node.head.text.length > 0 ||
+      node.templateSpans.some(
+        (span) =>
+          span.literal.text.length > 0 || hasStyleLiteral(span.expression),
+      )
+    );
+  return ts.forEachChild(node, hasStyleLiteral) ?? false;
+}
+
 export function violations(source: string): string[] {
   const file = ts.createSourceFile(
     'screen.tsx',
@@ -40,7 +76,14 @@ export function violations(source: string): string[] {
     if (
       ts.isPropertyAssignment(node) &&
       colorProperty.test(node.name.getText(file).replace(/['"]/g, '')) &&
-      ts.isStringLiteralLike(node.initializer)
+      hasStyleLiteral(node.initializer)
+    )
+      errors.push('Literal colour or font');
+    if (
+      ts.isJsxAttribute(node) &&
+      colorProperty.test(node.name.getText(file)) &&
+      node.initializer &&
+      hasStyleLiteral(node.initializer)
     )
       errors.push('Literal colour or font');
     if (
