@@ -88,3 +88,25 @@ test.each([
 ])('preserves token values and non-colour settings in %s', (source) => {
   expect(violations(source)).toEqual([]);
 });
+
+// Tester addition (#39, re-test after rework 2): common screen spellings.
+test.each([
+  "const s = StyleSheet.create({ title: { fontFamily: 'Arial', color: 'navy' } });",
+  "<Text style={{ color: 'black' }} />",
+  "<Text style={[styles.t, { backgroundColor: 'beige' }]} />",
+  "const s = { 'borderBottomColor': 'silver' };",
+  'const s = { fontFamily: `Helvetica` };',
+  "const s = { color: theme.colors.ink ?? 'black' };",
+  "const s = { color: theme.colors.ink || 'black' };",
+  '<Ionicons name="car" color={(active ? \'gold\' : theme.colors.muted) as string} />',
+])('rejects a literal colour or font written in a screen: %s', (source) => {
+  expect(violations(source)).toContain('Literal colour or font');
+});
+
+test.each([
+  'const s = StyleSheet.create({ title: { fontFamily: theme.fonts.title, color: theme.colors.ink } });',
+  "<Text style={{ color: theme.colors[active ? 'ink' : 'muted'] }} />",
+  "const s = { color: theme.colors[tone === 'danger' ? 'danger' : 'ink'] };",
+])('accepts token-only colours and fonts: %s', (source) => {
+  expect(violations(source)).toEqual([]);
+});
