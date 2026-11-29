@@ -120,7 +120,7 @@ export const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.body,
     fontSize: theme.type.body,
-    lineHeight: 24,
+    lineHeight: theme.type.bodyLineHeight,
     flexShrink: 1,
   },
   muted: { color: theme.colors.muted },
@@ -174,7 +174,7 @@ export const styles = StyleSheet.create({
     flexShrink: 1,
   },
   secondaryButtonText: { color: theme.colors.accentLight },
-  pressed: { opacity: 0.75 },
+  pressed: { opacity: theme.opacity.pressed },
   panel: {
     padding: theme.space.lg,
     gap: theme.space.md,

@@ -233,3 +233,47 @@ test('invalid flow and unknown routes have French recovery links', async ({
     page.getByRole('heading', { name: 'Bienvenue à bord' }),
   ).toBeVisible();
 });
+
+test('a later 401 redirects again after browser Back', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/auth/session', (route) => {
+    requests++;
+    return route.fulfill({ status: 401, body: 'PRIVATE SYNTHETIC 401' });
+  });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Paramètres', exact: true }).click();
+  await page.getByRole('button', { name: 'Vérifier la connexion' }).click();
+  await expect(page).toHaveURL(/sign-in\?reason=session-ended/);
+  await expect(
+    page.getByRole('heading', { name: 'Connexion', exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole('heading', { name: 'Bienvenue à bord' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Paramètres', exact: true }).click();
+  await page.getByRole('button', { name: 'Vérifier la connexion' }).click();
+  await expect(page).toHaveURL(/sign-in\?reason=session-ended/);
+  await expect(
+    page.getByRole('heading', { name: 'Connexion', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Votre session est terminée. Veuillez vous reconnecter.'),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId('safe-error').filter({ visible: true }),
+  ).toHaveCount(0);
+  expect(requests).toBe(2);
+});
+
+test('a malformed URL returns 400 and leaves the SPA server running', async ({
+  page,
+  request,
+}) => {
+  const response = await request.get('/%E0%A4%A');
+  expect(response.status()).toBe(400);
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'Bienvenue à bord' }),
+  ).toBeVisible();
+});

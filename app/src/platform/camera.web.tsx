@@ -3,6 +3,10 @@ import type { CameraProps } from './contracts';
 
 export function Camera({ label, onFailure, ref }: CameraProps) {
   const video = useRef<HTMLVideoElement>(null);
+  const failureHandler = useRef(onFailure);
+  useEffect(() => {
+    failureHandler.current = onFailure;
+  }, [onFailure]);
   useImperativeHandle(
     ref,
     () => ({
@@ -26,7 +30,7 @@ export function Camera({ label, onFailure, ref }: CameraProps) {
     let released = false;
     let stream: MediaStream | undefined;
     if (!navigator.mediaDevices?.getUserMedia) {
-      onFailure('unsupported');
+      failureHandler.current('unsupported');
       return;
     }
     void navigator.mediaDevices
@@ -48,7 +52,7 @@ export function Camera({ label, onFailure, ref }: CameraProps) {
       .catch((error: unknown) => {
         stream?.getTracks().forEach((track) => track.stop());
         if (!released)
-          onFailure(
+          failureHandler.current(
             error instanceof DOMException && error.name === 'NotAllowedError'
               ? 'denied'
               : 'unavailable',
@@ -60,7 +64,7 @@ export function Camera({ label, onFailure, ref }: CameraProps) {
       stream?.getTracks().forEach((track) => track.stop());
       if (element) element.srcObject = null;
     };
-  }, [onFailure]);
+  }, []);
   return (
     <video
       ref={video}

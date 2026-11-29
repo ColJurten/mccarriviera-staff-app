@@ -51,7 +51,8 @@ project is required. Generated `ios/`, `android/` and build folders are ignored.
   44 px and labels can wrap.
 - `src/platform/`: matching `.web` and `.native` adapters for session, camera,
   file picking, sharing, PDF viewing, signature pad and app lock. Only web
-  adapters use browser APIs/DOM. Camera captures to a Blob and stops tracks on
+  adapters use browser APIs/DOM. Camera captures to a Blob, keeps the latest failure callback without
+  reacquiring its stream, and stops tracks on
   unmount, including late permission responses. File picking returns memory
   objects, sharing reports unsupported/cancelled, and PDF viewers revoke object
   URLs on dispose/close/page exit. Consumers must dispose viewers on sign-out.
@@ -63,7 +64,9 @@ project is required. Generated `ios/`, `android/` and build folders are ignored.
 - `src/api/`: shared zod validation for `GET /api/auth/session`, cookie requests
   with `credentials: include` and `cache: no-store`, and in-memory TanStack Query.
   A 401 cancels requests, clears query/mutation caches and replaces the route
-  with Sign-in once. No session is fetched on launch. Settings offers an
+  with Sign-in. Concurrent 401 callbacks share a redirect while it is being
+  scheduled; later 401s clear memory and redirect again, including after browser
+  Back. No session is fetched on launch. Settings offers an
   explicit connection check without rendering account data. Real sign-in and
   idle policy belong to #41. No persister, browser storage or service worker.
   Error boundaries render generic French text, never an error/body/stack.

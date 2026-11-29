@@ -3,8 +3,10 @@
 Expo Router owns navigation. The route groups `(shell)` and `(flows)` do not
 appear in URLs. These are French placeholders, with no authentication bypass,
 credentials form, business writes or real records. `/demo` links are synthetic.
-A request returning 401 clears memory and replaces the route with Sign-in;
-empty stubs do not request or fabricate a session at startup.
+A request returning 401 clears memory and replaces the route with Sign-in.
+Concurrent callbacks share a redirect while it is being scheduled; later 401s
+repeat cleanup and redirect, including after browser Back.
+Empty stubs do not request or fabricate a session at startup.
 
 | URL | Route under `app/src/app/` | Screen |
 |---|---|---|
@@ -69,4 +71,4 @@ The diagram shows adjacent steps; the numbered header also allows any step to
 be opened directly. The shell has no fabricated counters or account details.
 Tokens and structure follow the [design reference](design/README.md), ADR-0002,
 ADR-0011, ADR-0021 and ADR-0025. API errors render only the generic French error
-screen with Réessayer; retry drops failed query state before remounting.
+screen with Réessayer; retry removes all cached queries before remounting.

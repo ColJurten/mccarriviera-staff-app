@@ -14,9 +14,16 @@ const types = {
   '.ico': 'image/x-icon',
 };
 const server = http.createServer(async (request, response) => {
-  const pathname = decodeURIComponent(
-    new URL(request.url, 'http://localhost').pathname,
-  );
+  let pathname;
+  try {
+    pathname = decodeURIComponent(
+      new URL(request.url, 'http://localhost').pathname,
+    );
+  } catch {
+    response.writeHead(400);
+    response.end();
+    return;
+  }
   if (pathname.startsWith('/api/')) {
     response.writeHead(404);
     response.end();

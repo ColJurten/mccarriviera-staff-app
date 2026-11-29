@@ -108,6 +108,62 @@ test('camera releases a late permission response after unmount', async () => {
   expect(stop).toHaveBeenCalledOnce();
 });
 
+test('camera keeps its active stream when the failure callback changes', async () => {
+  const stop = vi.fn();
+  const getUserMedia = vi
+    .fn()
+    .mockResolvedValue({ getTracks: () => [{ stop }] });
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: { getUserMedia },
+  });
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  await act(async () =>
+    root.render(
+      createElement(Camera, { label: 'Caméra fictive', onFailure: vi.fn() }),
+    ),
+  );
+  await act(async () =>
+    root.render(
+      createElement(Camera, { label: 'Caméra fictive', onFailure: vi.fn() }),
+    ),
+  );
+  expect(getUserMedia).toHaveBeenCalledOnce();
+  expect(stop).not.toHaveBeenCalled();
+  await act(async () => root.render(null));
+  expect(stop).toHaveBeenCalledOnce();
+});
+
+test('camera uses the latest failure callback for a pending permission request', async () => {
+  let reject!: (error: unknown) => void;
+  const getUserMedia = vi.fn().mockImplementation(
+    () =>
+      new Promise((_resolve, refuse) => {
+        reject = refuse;
+      }),
+  );
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: { getUserMedia },
+  });
+  const first = vi.fn();
+  const latest = vi.fn();
+  await act(async () =>
+    root.render(
+      createElement(Camera, { label: 'Caméra fictive', onFailure: first }),
+    ),
+  );
+  await act(async () =>
+    root.render(
+      createElement(Camera, { label: 'Caméra fictive', onFailure: latest }),
+    ),
+  );
+  await act(async () => reject(new DOMException('PRIVATE', 'NotAllowedError')));
+  expect(getUserMedia).toHaveBeenCalledOnce();
+  expect(first).not.toHaveBeenCalled();
+  expect(latest).toHaveBeenCalledWith('denied');
+});
+
 test('signature keeps normalized points through resize, captures a PNG, clears and disconnects', async () => {
   let resize!: () => void;
   const disconnect = vi.fn();

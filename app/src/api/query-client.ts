@@ -5,14 +5,21 @@ export function createApiEnvironment(
   redirectToSignIn: () => void,
   transport?: Transport,
 ) {
-  let sessionEnded = false;
+  let redirectPending = false;
   const unauthorized = () => {
-    if (sessionEnded) return;
-    sessionEnded = true;
-    // Cancellation signals are propagated by query functions; remove all in-memory data.
-    void queryClient.cancelQueries();
-    queryClient.clear();
-    redirectToSignIn();
+    if (redirectPending) return;
+    redirectPending = true;
+    try {
+      // Cancellation signals are propagated by query functions; remove all in-memory data.
+      void queryClient.cancelQueries();
+      queryClient.clear();
+      redirectToSignIn();
+    } finally {
+      // Collapse this turn's client/cache callbacks, then allow later 401s.
+      setTimeout(() => {
+        redirectPending = false;
+      }, 0);
+    }
   };
   const onError = (error: unknown) => {
     if (error instanceof ApiError && error.kind === 'unauthorized')

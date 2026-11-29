@@ -35,7 +35,7 @@ JSX attributes with colour/colours names, including platform suffixes such as
 `underlineColorAndroid`, arrays and object maps. SDK-derived tests cover native
 props and style fields typed as colours. The guard also rejects named literals inside conditional, nullish and logical
 fallback expressions. Positive fixtures preserve theme-token references, token
-keys and strings used only in selection conditions. Its platform tests cover camera permissions and
+keys and strings used only in selection conditions. Its platform tests cover camera permissions, stable streams across callback changes and
 cleanup, file selection/cancellation, PDF URL disposal, sharing fallbacks and
 normalized signature capture/resize/clear. Contract FR/EN parity remains with
 the PDF stories.
@@ -212,10 +212,12 @@ startup/cleanup and bounded timeouts. It checks the tab bar at 390 px and the
 sidebar at 1440 px, all list/detail destinations, flow steps/back/exit, Settings,
 Sign-in, nested SPA loads and the 799/800 px boundary without losing selection.
 Intercepted synthetic API responses exercise the real typed client: successful
-session validation, 401 redirect and safe generic error/retry. It verifies local
+session validation, concurrent 401 deduplication in unit tests, repeated 401
+redirects after browser Back, and safe generic error/retry. It verifies local
 font requests, instruments storage writes and checks local/session storage,
 IndexedDB, Cache Storage and service-worker registrations. Unit tests separately
 verify query and mutation error callbacks cancel/clear memory without retries.
+Malformed URL encoding must return 400 without stopping the test SPA server.
 No API, database, login credentials or customer data is required by this suite.
 
 For manual checks run `pnpm --filter @mccarriviera/app web`, resize, navigate
