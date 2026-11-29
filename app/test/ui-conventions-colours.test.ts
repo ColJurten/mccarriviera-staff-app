@@ -51,3 +51,22 @@ test.each([
 ])('accepts token selection in %s', (source) => {
   expect(violations(source)).toEqual([]);
 });
+
+// Tester addition (#39, re-test after rework 1): every React Native colour prop
+// counts, not only color/backgroundColor/border*Color/shadowColor/tintColor.
+test.each([
+  '<TextInput placeholderTextColor="grey" />',
+  "const s = { textDecorationColor: 'red' };",
+  "<Switch trackColor={{ true: 'green', false: 'grey' }} />",
+  '<Switch thumbColor="white" />',
+  "<RefreshControl colors={['red']} />",
+])('reports the named colour in other colour props: %s', (source) => {
+  expect(violations(source)).toContain('Literal colour or font');
+});
+
+test.each([
+  '<TextInput placeholderTextColor={theme.colors.muted} />',
+  '<Switch trackColor={{ true: theme.colors.accent, false: theme.colors.line }} />',
+])('accepts tokens in other colour props: %s', (source) => {
+  expect(violations(source)).toEqual([]);
+});
