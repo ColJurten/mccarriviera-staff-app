@@ -1,7 +1,8 @@
 import ts from 'typescript';
 
-const colorProperty =
-  /^(?:color|backgroundColor|border.*Color|shadowColor|tintColor|fontFamily)$/;
+// Includes collections (colors/trackColor) and native props such as
+// underlineColorAndroid, rather than maintaining a list of individual props.
+const colorProperty = /^(?:\w*colou?rs?(?:Android|IOS)?|fontFamily)$/i;
 const uiProps = /^(?:accessibilityLabel|placeholder|title|description|text)$/;
 
 function hasStyleLiteral(node: ts.Node): boolean {

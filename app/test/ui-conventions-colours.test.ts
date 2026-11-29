@@ -70,3 +70,21 @@ test.each([
 ])('accepts tokens in other colour props: %s', (source) => {
   expect(violations(source)).toEqual([]);
 });
+
+// Platform suffixes and collection values follow the same rule.
+test.each([
+  '<TextInput underlineColorAndroid="grey" />',
+  "const s = { ios_backgroundColor: 'white' };",
+  '<RefreshControl colors={[theme.colors.accent, "red"]} />',
+  'const palette = { disabledColours: ["grey", theme.colors.muted] };',
+])('rejects other literal colour values in %s', (source) => {
+  expect(violations(source)).toContain('Literal colour or font');
+});
+
+test.each([
+  '<TextInput underlineColorAndroid={theme.colors.muted} />',
+  '<RefreshControl colors={[theme.colors.accent, theme.colors.muted]} />',
+  "const options = { colorScheme: 'dark', fontStyle: 'italic' };",
+])('preserves token values and non-colour settings in %s', (source) => {
+  expect(violations(source)).toEqual([]);
+});
