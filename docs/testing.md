@@ -40,6 +40,12 @@ cleanup, file selection/cancellation, PDF URL disposal, sharing fallbacks and
 normalized signature capture/resize/clear. Contract FR/EN parity remains with
 the PDF stories.
 
+DOM adapter tests use jsdom **29.1.1**, pinned for Node **22.21.1**. jsdom 30+
+raises the Node minimum ([upstream releases](https://github.com/jsdom/jsdom/releases)).
+A fresh-process bootstrap regression removes the optional Zstd API before
+importing jsdom and creating a document, catching the worker-startup failure
+without disabling the camera/signature tests or adding a runtime shim.
+
 ## Database tests
 
 Load the external configuration from [deploy](../deploy/README.md), apply

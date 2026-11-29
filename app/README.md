@@ -75,6 +75,11 @@ platform suffixes explicitly, while iOS uses Metro's native resolution.
 
 ## Verification limits
 
+DOM adapter tests pin jsdom 29.1.1 for the repository's Node 22.21.1. A
+fresh-process regression verifies that jsdom starts without the optional Zstd
+API; the camera and signature suites remain enabled. Recheck Node compatibility
+before changing this test dependency.
+
 CI runs root checks, both exports and Chromium at 390 and 1440 px. Unit tests
 cover schemas, safe errors/401 cache cleanup, UI/catalogue guards and adapter
 resource cleanup. Browser checks cover navigation, 799/800 px resizing, local
