@@ -24,10 +24,10 @@ jobs:
         run: |
           timeout 300 pnpm --filter @mccarriviera/app build:web
           timeout 300 pnpm --filter @mccarriviera/app build:ios
-      - name: Install browser and test the production web app
+      - name: Install browser and certificate trust tools
         run: |
           timeout 300 pnpm --filter @mccarriviera/app exec playwright install --with-deps chromium
-          timeout 300 pnpm --filter @mccarriviera/app test:browser
+          timeout 120 sudo apt-get install -y libnss3-tools
       - name: Prepare disposable local configuration
         run: |
           export LOCAL_SECRETS_DIR="$RUNNER_TEMP/mcr-local"
@@ -52,6 +52,10 @@ jobs:
           pnpm --filter @mccarriviera/api test:integration
       - name: Build API container
         run: timeout 300 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml build api
+      - name: Release the integration stack ports
+        run: docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml down -v
+      - name: Build served web image and test HTTPS stack in Chromium
+        run: timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:stack
       - name: Remove disposable services and volumes
         if: always() && env.LOCAL_ENV_FILE != ''
         run: docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml down -v

@@ -72,13 +72,14 @@ test('responsive shell, route inventory and flow navigation', async ({
 
 test('local fonts and no browser persistence through a real API request', async ({
   page,
+  baseURL,
 }) => {
   const external: string[] = [];
   const fontRequests: string[] = [];
   page.on('request', (request) => {
     if (
       request.url().startsWith('http') &&
-      !request.url().startsWith('http://127.0.0.1:4173/')
+      new URL(request.url()).origin !== new URL(baseURL!).origin
     )
       external.push(request.url());
     if (request.url().includes('.ttf')) fontRequests.push(request.url());

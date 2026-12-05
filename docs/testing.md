@@ -199,33 +199,44 @@ physical finger/trackpad and supported-browser usability belong to #32.
 ### US-003 skeleton browser suite
 
 ```sh
-pnpm --filter @mccarriviera/app build:web
 pnpm --filter @mccarriviera/app build:ios
-pnpm --filter @mccarriviera/app exec playwright install chromium
-pnpm --filter @mccarriviera/app test:browser
+pnpm --filter @mccarriviera/app exec playwright install --with-deps chromium
+sudo apt-get install libnss3-tools
+timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:stack
 ```
 
-CI installs Chromium with its Linux dependencies (`--with-deps`); a local host
-with those libraries already installed needs only the browser download. The
-suite serves the existing SPA export on loopback, with Playwright-managed
-startup/cleanup and bounded timeouts. It checks the tab bar at 390 px and the
-sidebar at 1440 px, all list/detail destinations, flow steps/back/exit, Settings,
-Sign-in, nested SPA loads and the 799/800 px boundary without losing selection.
-Intercepted synthetic API responses exercise the real typed client: successful
-session validation, concurrent 401 deduplication in unit tests, repeated 401
-redirects after browser Back, and safe generic error/retry. It verifies local
-font requests, instruments storage writes and checks local/session storage,
-IndexedDB, Cache Storage and service-worker registrations. Unit tests separately
-verify query and mutation error callbacks cancel/clear memory without retries.
-Malformed URL encoding must return 400 without stopping the test SPA server.
-No API, database, login credentials or customer data is required by this suite.
+The harness builds the production web image and starts a disposable HTTPS
+Caddy/API/Postgres/Garage stack. It trusts only the stack's exported public CA
+in a temporary browser HOME/NSS database and deletes its own configuration,
+containers and volumes on success/failure/termination. No TLS or CSP bypass is
+used. Both projects exercise navigation, responsive layout, local fonts,
+storage checks and isolated API error mocks through Caddy at 390/1440 px.
+New real-API checks cover the synthetic password step and restricted secure
+flow cookie, pending-session refusal, foreign/missing Origin and cross-site
+POST refusal. Traces/videos/screenshots are disabled for the suite so passwords
+and cookies cannot enter artifacts. The harness verifies strict headers on
+`/`, a deep link and `/api/health`, API no-store on success/error/refusal,
+and two real network clients' rate budgets with forged forwarding chains.
+Browser probes show inline/third-party scripts and frames are blocked; app
+scripts, navigation and fonts work without CSP violations. Only the empty
+RN Web/Expo style bootstrap has a hash allowance, enabling CSSOM insertion;
+the exported CSS reset is an external stylesheet. Unit checks reject
+`unsafe-eval` or `unsafe-inline` in the static/reusable policy and imports.
 
-For manual checks run `pnpm --filter @mccarriviera/app web`, resize, navigate
-with a keyboard and enlarge browser/device text. Verify wrapping, scrolling,
-visible focus and 44 px targets. Automated Chromium checks complement staging
-on current desktop and phone browsers; #40 must provide staging hosting before
-that demonstration can be recorded. Native export proves build compatibility;
-it does not replace P7 device checks. Story checkboxes remain for human review.
+Live development uses the exact start/stop/edit/revert recipe in
+[deploy/README.md](../deploy/README.md#live-development-with-metro): use both
+Compose files, bound startup with `timeout 300`, wait for Metro, open a deep
+link, check `wss://localhost` in DevTools, edit one synthetic catalogue label,
+observe Fast Refresh, undo only that edit and observe restoration. The
+loopback-only `Caddyfile.dev` allows eval and same-origin ws/wss solely for
+Metro; exact CSS hashes cover only its pinned HTML reset and LogBox styles.
+Static mode, CI and this browser suite retain `script-src 'self'`,
+without inline scripts or eval exceptions. Rebuild/reconcile the base Compose
+file with `--remove-orphans` to return to static mode.
+
+Manual browser checks still cover keyboard focus, 44 px targets, wrapping,
+text enlargement and current supported desktop/phone browsers. Hosted staging
+is #43; no physical iPhone acceptance applies to this local hosting slice.
 
 ## Browser checklist (web phase)
 

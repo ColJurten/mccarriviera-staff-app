@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import process from 'node:process';
+
+const baseURL = process.env.STACK_BASE_URL ?? 'https://localhost';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -6,7 +9,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   retries: 0,
   workers: 2,
-  use: { baseURL: 'http://127.0.0.1:4173', trace: 'retain-on-failure' },
+  use: { baseURL, trace: 'off', screenshot: 'off', video: 'off' },
   projects: [
     {
       name: 'phone',
@@ -23,10 +26,4 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'node e2e/serve.mjs',
-    url: 'http://127.0.0.1:4173',
-    timeout: 15_000,
-    reuseExistingServer: false,
-  },
 });

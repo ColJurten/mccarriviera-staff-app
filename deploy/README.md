@@ -1,8 +1,8 @@
-# Local backend (US-004, part 1)
+# Local HTTPS stack (US-004 part 2a, US-016)
 
 WSL2 with Docker Engine/Compose v2, OpenSSL, Node 22.21.1 and pnpm 12.16.1.
 Use synthetic data only. This implements the local slice of US-004 under
-ADR-0012, ADR-0014, ADR-0016, ADR-0019, ADR-0022 and ADR-0023. Staging,
+ADR-0012, ADR-0014, ADR-0016, ADR-0019, ADR-0021, ADR-0022 and ADR-0023. Staging,
 production and signing integration come later. Business tables and server-side
 staff sessions are now implemented by US-006 and US-010/012/015.
 
@@ -19,7 +19,8 @@ bash scripts/local-secrets.sh
 export LOCAL_ENV_FILE="$LOCAL_SECRETS_DIR/local.env"
 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml config --quiet
 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml up -d --build --wait
-curl --fail http://localhost:3001/api/health
+docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml cp caddy:/data/caddy/pki/authorities/local/root.crt "$LOCAL_SECRETS_DIR/caddy-root.crt"
+curl --fail --cacert "$LOCAL_SECRETS_DIR/caddy-root.crt" https://localhost/api/health
 ```
 
 The first command creates mode-600 local configuration and a one-year,
@@ -39,13 +40,14 @@ certificate is for development, never an assertion of trusted identity. To
 renew, move the old external certificate and passphrase to protected backup,
 then run `bash scripts/local-signing-certificate.sh` and repeat `--check`.
 
-| Service        | Local URL / port                 |
-| -------------- | -------------------------------- |
-| API health     | http://localhost:3001/api/health |
-| Mailpit web UI | http://localhost:8025            |
-| Mailpit SMTP   | localhost:1025                   |
-| PostgreSQL     | localhost:5432                   |
-| Garage S3      | http://localhost:3900            |
+| Service        | Local URL / port                                 |
+| -------------- | ------------------------------------------------ |
+| Web app / API  | https://localhost / https://localhost/api/health |
+| API diagnostic | http://localhost:3001/api/health                 |
+| Mailpit web UI | http://localhost:8025                            |
+| Mailpit SMTP   | localhost:1025                                   |
+| PostgreSQL     | localhost:5432                                   |
+| Garage S3      | http://localhost:3900                            |
 
 Published ports bind only to loopback. Keep these ports free. PostgreSQL
 17.11 provisions one application database, `mcr`, owned by `mcr`, with PUBLIC
@@ -106,25 +108,112 @@ trusted HTTPS origins added in the protected file. Never print their values.
 Keep the secret stable across restarts and instances. `.env.example` is inert
 and deliberately fails auth validation.
 
-Secure cookies are required locally too. Health and native injected tests can
-use HTTP, but a browser needs a trusted local HTTPS reverse proxy serving the
-web app and `/api/` under the same origin. Set the two URL settings to that
-origin; the API's internal Compose listener remains HTTP behind the proxy.
-There is no development switch to weaken cookie security. The future frontend
-slice supplies browser screens and HTTPS development integration.
+The supported browser address is **https://localhost**, for both static and
+live development. Caddy uses its local CA and proxies `/api/` unchanged to the
+internal HTTP API. `/api` is an explicit 404, never an SPA success. All other
+navigation paths fall back to `index.html`; existing files keep their MIME type.
+The static image builds the Expo export with Node 22.21.1 / pnpm 12.16.1 and
+externalizes its CSS reset. The style policy hashes only the empty style
+bootstrap used by React Native Web/Expo, after which their trusted scripts
+insert CSS through CSSOM. Nonempty inline styles, inline scripts and eval stay
+blocked. `security-headers.caddy` defines CSP, HSTS, nosniff, no-referrer and DENY
+once, including API/error responses and API `Cache-Control: no-store`; future
+staging/production sites import this same file. Hosted rollout remains #43.
 
-For Caddy, set optional `TRUSTED_PROXY_IP` to the single literal address of its
-connection as seen by the API (for example `192.0.2.10` in a synthetic test).
-Keep that address stable or update the protected environment when it changes.
-Compose passes it to the API only. Unset/empty is direct mode and trusts no
-forwarding. The setting accepts neither hostnames nor CIDR ranges nor `true`.
-Fastify trusts only that immediate peer, never earlier hops. Caddy reverse_proxy
-supplies X-Forwarded-For from its connection client by default and ignores
-untrusted supplied forwarding values; do not enable arbitrary upstream proxy
-trust in Caddy. Restrict deployed API ingress to Caddy. Verify with two client
-IPs and a forged multi-hop chain before staging/production sign-in is enabled
-(US-004 prerequisite). [Caddy forwarding defaults](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#defaults)
-and [Fastify proxy trust](https://fastify.dev/docs/latest/Reference/Server/#trustproxy).
+Compose fixes Caddy at `172.30.40.10` on `172.30.40.0/24` and sets the API's
+`TRUSTED_PROXY_IP` to exactly that peer. The network must not overlap another
+local/Docker/VPN network; if it does, change the subnet, Caddy IP and trusted
+peer together. Caddy replaces supplied X-Forwarded-For with its connection
+client and removes Forwarded. Do not enable upstream proxy trust locally.
+The API URL/origins in Compose are fixed to `https://localhost`; the generator
+uses the same settings for host-side commands. Existing external files: edit
+only `AUTH_BASE_URL`, `AUTH_TRUSTED_ORIGINS` and `TRUSTED_PROXY_IP` to these
+nonsecret values; retain every existing secret and database/storage credential.
+Recreate API/Caddy and rerun `garage-init` so local CORS uses the new origin.
+
+Port 3001 remains HTTP on loopback **for diagnostics only**. Secure cookies
+stay enabled. A host-run API can use empty `TRUSTED_PROXY_IP` for direct
+injected tests; browser sign-in always goes through Caddy. The sign-in screens
+remain #41. All exposed ports (including 80/443) bind to 127.0.0.1. Keep them
+free; stop a conflicting local server instead of widening the bind address.
+
+## Trust the local HTTPS CA (WSL2 and Windows)
+
+Caddy keeps its CA and TLS private keys in the `caddy-data` volume. Export only
+`/data/caddy/pki/authorities/local/root.crt` using the `cp` command above; never
+copy the CA key. The PDF sealing `.p12` is unrelated. Verify the public root's
+fingerprint before trusting it:
+
+```sh
+openssl x509 -in "$LOCAL_SECRETS_DIR/caddy-root.crt" -noout -subject -fingerprint -sha256
+# Ubuntu/WSL2 command-line trust (requires sudo).
+sudo cp "$LOCAL_SECRETS_DIR/caddy-root.crt" /usr/local/share/ca-certificates/mcr-local.crt
+sudo update-ca-certificates
+curl --fail https://localhost/api/health
+```
+
+For Chrome/Edge on Windows, copy that **public certificate only** to a Windows
+folder using Explorer's `\\wsl.localhost\<distro>` share or `/mnt/c/...`. In a
+PowerShell prompt as the Windows user who runs the browser:
+
+```powershell
+certutil -user -addstore Root C:\path\to\caddy-root.crt
+```
+
+Restart the browser and open `https://localhost/vehicles/demo`. WSL2 localhost
+forwarding (or Windows 11 mirrored networking) must be enabled. Check it from
+Windows with `curl.exe https://localhost/api/health`; do not open a LAN port.
+Firefox may use its own trust store: import the same public root under
+Settings → Privacy & Security → Certificates → Authorities, trusting it for
+websites. Linux Chromium may likewise need an import into its user NSS store.
+A certificate warning means trust/forwarding needs fixing; do not bypass it.
+[Caddy local HTTPS](https://caddyserver.com/docs/automatic-https#local-https)
+
+To remove trust, delete `/usr/local/share/ca-certificates/mcr-local.crt` and run
+`sudo update-ca-certificates --fresh` in WSL2; in Windows use
+`certutil -user -delstore Root <certificate-SHA1-thumbprint>` (identify the
+exported root's thumbprint first), and remove it from any separate browser
+store. Remove old trust before rotating the Caddy data volume, then export and
+trust its new public root. Normal `stop`/`down` preserve the CA; `down -v`
+**deletes it**, together with all disposable business/storage data.
+
+## Live development with Metro
+
+Use the same external env file, CA and origin as static mode. Metro runs only
+inside the Compose network; it has no published port. Caddy proxies `/` and
+WebSockets, with `EXPO_PACKAGER_PROXY_URL=https://localhost`. Its source mounts
+cover `app/src` and `packages/shared/src`; rebuild for config/dependency changes.
+
+```sh
+timeout 300 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml -f deploy/compose.local.dev.yml up -d --build --wait
+# Readiness and deep link, with the trusted public root.
+curl --fail --cacert "$LOCAL_SECRETS_DIR/caddy-root.crt" https://localhost/vehicles/demo
+# View Metro readiness/build messages if the first bundle is still compiling.
+docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml -f deploy/compose.local.dev.yml logs --tail 30 metro
+```
+
+`Caddyfile.dev` alone replaces the shared CSP's `script-src 'self'` with
+`script-src 'self' 'unsafe-eval'` for Metro's development runtime, and permits
+only `ws://localhost` / `wss://localhost` in `connect-src`. The development HTML
+reset and bundled LogBox styles have exact CSS hashes; static export serves
+its reset externally and contains no LogBox. Recheck these hashes when upgrading Expo. This developer-approved
+exception is loopback-only. It never allows inline scripts. The reusable file,
+static mode, CI and browser acceptance tests retain `script-src 'self'` with
+neither `unsafe-eval` nor `unsafe-inline`; guards fail if either token reaches
+the static policy or its imports.
+
+To check Fast Refresh, open `/vehicles/demo`, inspect DevTools → Network → WS
+for `wss://localhost/...`, edit a synthetic French label in
+`app/src/i18n/fr.ts`, save and observe the text change without reloading. Undo
+that exact edit in your editor and observe the original label return (do not
+reset other work). Keep the console free of CSP errors. To stop or return to
+the static build:
+
+```sh
+docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml -f deploy/compose.local.dev.yml stop
+# Reconcile the original config; remove the now-unused Metro container.
+timeout 300 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml up -d --build --wait --remove-orphans
+```
 
 Without the correct proxy address, every proxied client shares one 3-request/
 10-second password budget: an anonymous request every ~3 seconds can keep all
@@ -143,7 +232,7 @@ See [the API contract](../api/README.md) for enrollment and factor limits.
 Create/revoke/reset staff with [the account runbook](../docs/runbook.md). Only
 the developer process loads the owner URL; do not add it to the API container.
 
-Image pins: PostgreSQL 17.11-bookworm, Garage v2.1.0, Mailpit v1.33.0;
+Image pins: Caddy 2.11.9-alpine, PostgreSQL 17.11-bookworm, Garage v2.1.0, Mailpit v1.33.0;
 Garage's one-shot initializer adds a shell from Alpine 3.22.2, leaving the
 service image unchanged. Update pins deliberately and repeat runtime checks.
 
@@ -168,41 +257,28 @@ configuration contains loopback endpoints for this use.
 
 ## Reproduce CI on disposable local data
 
-Choose a new project name and a fresh external secrets directory. Keep the
-loopback ports above free. Run `pnpm install --frozen-lockfile` and `pnpm check`
-first, then reproduce the service checks:
+The HTTPS acceptance harness owns a fresh external configuration, synthetic
+password account, Compose project and volumes. It builds the served image,
+exports its public root, verifies TLS (no insecure bypass), checks headers on
+`/`, a deep link and API successes/refusals, tests independent client IP limits
+with forged forwarding chains, and runs Chromium at 390/1440 px. Chromium uses
+a private disposable NSS trust database; the developer's trust stores are
+unchanged. Passwords and cookies are never printed; auth tests disable traces,
+videos and screenshots. Cleanup runs on success, failure and termination.
+Requires `certutil` (`sudo apt-get install libnss3-tools` on Ubuntu) and Chromium's
+system libraries. Keep the local stack ports free.
 
 ```sh
-set -eu
-export COMPOSE_PROJECT_NAME=mcr-ci-check
-export LOCAL_SECRETS_DIR="$(mktemp -d /tmp/mcr-ci-check.XXXXXX)"
-bash scripts/local-secrets.sh
-export LOCAL_ENV_FILE="$LOCAL_SECRETS_DIR/local.env"
-docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml config --quiet
-# Always clean up this project's volumes, including if a later command fails.
-trap 'docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml down -v' EXIT
-timeout 300 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml up -d --build --wait postgres garage
-timeout 120 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml run --build --rm --no-deps garage-init
-set -a
-source "$LOCAL_ENV_FILE"
-set +a
-pnpm db:migrate
-pnpm db:migrate
-export DB_DISPOSABLE=1
-pnpm db:seed
-pnpm db:seed
-pnpm test --filter db
-pnpm db:check
-pnpm --filter @mccarriviera/api test:integration
-timeout 300 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml build api
+pnpm install --frozen-lockfile
+pnpm check
+pnpm --filter @mccarriviera/app exec playwright install --with-deps chromium
+timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:stack
 ```
 
-The initializer must finish successfully before tests start. Do not select it
-alone in `up --wait`: it is a one-shot job. To smoke-test the complete stack,
-run `up -d --build --wait`, check API health, repeat startup to confirm
-idempotence, and perform the dependency-failure checks below before leaving
-this disposable shell. The trap removes only this project's data volumes;
-external secrets and the certificate remain in their protected directory.
+CI first runs database drift/constraint/API integration tests on another
+throwaway stack, releases its ports, then runs this same static acceptance
+harness. Those schema-mutating suites run sequentially. Both stacks clean up
+unconditionally. iOS export remains a CI bundle check.
 
 ## Stop, restart, reset
 
@@ -213,7 +289,7 @@ docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml stop
 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml up -d --build --wait
 # Remove containers/network, retain volumes.
 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml down
-# DESTRUCTIVE local reset: deletes the application database and ALL Garage objects.
+# DESTRUCTIVE local reset: deletes the database, ALL Garage objects and the local HTTPS CA.
 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml down -v --remove-orphans
 ```
 

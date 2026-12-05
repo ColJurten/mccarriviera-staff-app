@@ -33,5 +33,5 @@ As the developer, I want the API server running in a local stack, on staging and
 
 - The names on `developerworkshop.online` are `RECOMMENDED`; the domain is the developer's (F-02, F-14).
 - The spike [US-009](US-009-spike-signature-and-pdf-on-iphone.md) needs no server of its own: its scripts run locally.
-- Progress: part 1 (the local stack and the API skeleton) is merged. To do: one address for the web app and the API in the local stack, staging on the homelab, production at Scaleway.
+- Progress: part 1 (the local stack and the API skeleton) is merged. Part 2a (#40) adds local Caddy at `https://localhost`, static and Metro modes, reusable strict headers and stack-backed browser/auth checks; review remains pending. Staging on the homelab and production at Scaleway remain separate work (#43).
 - Since 2026-11-14 the web app is built first ([ADR-0025](../adr/0025-web-app-first.md)): staging comes as soon as the web skeleton exists, so that screens are checked on a phone.

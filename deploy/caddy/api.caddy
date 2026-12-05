@@ -1,0 +1,12 @@
+(api) {
+	handle /api {
+		respond 404
+	}
+	handle /api/* {
+		reverse_proxy api:3001 {
+			# Trust only this connection's client, never a supplied forwarding chain.
+			header_up X-Forwarded-For {remote_host}
+			header_up -Forwarded
+		}
+	}
+}

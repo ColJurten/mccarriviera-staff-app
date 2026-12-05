@@ -35,7 +35,8 @@ S3_HEALTH_BUCKET=condition-photos
 API_PORT=3001
 HEALTH_TIMEOUT_MS=1500
 AUTH_SECRET=$(random)
-AUTH_BASE_URL=https://localhost:3001
-AUTH_TRUSTED_ORIGINS=https://localhost:3001
+TRUSTED_PROXY_IP=172.30.40.10
+AUTH_BASE_URL=https://localhost
+AUTH_TRUSTED_ORIGINS=https://localhost
 ENV
 printf 'Local configuration created outside the checkout (no values printed).\n'

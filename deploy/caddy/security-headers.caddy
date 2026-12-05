@@ -1,0 +1,14 @@
+# Shared by local static hosting and future staging/production sites (ADR-0021).
+(security-headers) {
+	header {
+		# Only the empty style bootstrap is hashed: RN Web / Expo then use CSSOM.
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Frame-Options "DENY"
+		defer
+	}
+	@api path /api /api/*
+	header @api >Cache-Control "no-store"
+}

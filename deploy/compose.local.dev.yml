@@ -1,0 +1,42 @@
+# Development only: Metro is internal; all published ports remain on loopback.
+services:
+  metro:
+    build:
+      context: ..
+      dockerfile: deploy/caddy/Dockerfile
+      target: web
+    working_dir: /workspace/app
+    command:
+      [
+        'pnpm',
+        'exec',
+        'expo',
+        'start',
+        '--web',
+        '--host',
+        'lan',
+        '--port',
+        '8081',
+      ]
+    environment:
+      EXPO_PACKAGER_PROXY_URL: https://localhost
+      REACT_NATIVE_PACKAGER_HOSTNAME: localhost
+    volumes:
+      - ../app/src:/workspace/app/src:ro
+      - ../packages/shared/src:/workspace/packages/shared/src:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8081/status').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+  caddy:
+    volumes:
+      - ./caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+    depends_on:
+      metro: { condition: service_healthy }
