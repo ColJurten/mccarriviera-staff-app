@@ -60,7 +60,11 @@ it('creates protected local secrets outside the checkout without printing them, 
       'S3_PUBLIC_ENDPOINT',
       'S3_REGION',
       'S3_SECRET_ACCESS_KEY',
+      'TRUSTED_PROXY_IP',
     ]);
+    expect(configuration).toContain('AUTH_BASE_URL=https://localhost\n');
+    expect(configuration).toContain('AUTH_TRUSTED_ORIGINS=https://localhost\n');
+    expect(configuration).toContain('TRUSTED_PROXY_IP=172.30.40.10\n');
     for (const entry of configuration.split('\n')) {
       const [name, value] = entry.split('=');
       if (

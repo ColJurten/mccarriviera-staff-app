@@ -1,0 +1,24 @@
+{
+	# Containers cannot install trust into the host/browser trust stores.
+	skip_install_trust
+}
+
+import security-headers.caddy
+import api.caddy
+
+https://localhost {
+	tls internal
+	root * /srv
+	route {
+		import security-headers
+		import api
+		handle {
+			try_files {path} /index.html
+			file_server
+		}
+	}
+	handle_errors {
+		import security-headers
+		respond "" {err.status_code}
+	}
+}

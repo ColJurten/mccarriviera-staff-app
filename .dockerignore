@@ -10,6 +10,10 @@
 **/*.key
 docs
 **/dist
+**/dist-ios
+**/.expo
+**/test-results
+**/playwright-report
 **/coverage
 **/*.pfx
 **/scans

@@ -234,3 +234,16 @@ links. On staging/production, use the public HTTPS S3 endpoint and override
 `S3_VEHICLE_DOCUMENTS_BUCKET`, `S3_SIGNATURES_BUCKET` and
 `S3_CONTRACT_PDFS_BUCKET` with private environment-specific names. Their local
 defaults are the six logical bucket names. See [deployment policies](../deploy/README.md).
+
+## Local same-origin HTTPS (US-004 part 2a)
+
+The supported browser API is `https://localhost/api/`, behind local Caddy.
+Compose sets `AUTH_BASE_URL` and `AUTH_TRUSTED_ORIGINS` to `https://localhost`
+and `TRUSTED_PROXY_IP` to its fixed peer `172.30.40.10`. Caddy overwrites the
+forwarded client chain and applies reusable security headers and no-store to
+every API response. Port 3001 stays loopback-only for HTTP diagnostics; it is
+not a browser sign-in address. See [local setup and CA trust](../deploy/README.md).
+Existing external config files need only those three nonsecret settings updated;
+retain all generated credentials. Cookie and Origin policies remain enforced.
+The stack acceptance test provisions a synthetic account with the existing
+staff command and checks the pending-factor cookie through real TLS/Caddy.

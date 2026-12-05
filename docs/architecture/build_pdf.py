@@ -20,7 +20,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 SVG_DIR = HERE / "svg"
 OUT = HERE / "architecture.pdf"
-VERSION = "Version 1.6 · 12 November 2026"
+VERSION = "Version 1.7 · 5 December 2026"
 DOC = "MC Car Riviera staff app · planned architecture"
 
 # ---------------------------------------------------------------- page content
@@ -64,6 +64,7 @@ PAGES = [
         "layout": "side",
         "legend": ACCOUNTS_NO_OPTION,
         "notes": [
+            "Local web development uses https://localhost: Caddy serves the static export or proxies Metro and /api/ under one trusted local CA. Only the development config permits Metro eval and same-origin WebSockets (US-004 part 2a).",
             "No Mac: EAS Build compiles the iOS app in the cloud. Builds are started on purpose; the free plan includes 15 iOS builds a month.",
             "Every build is installed by Ad Hoc internal distribution, signed with the company's Apple certificate. EAS holds it through the developer's Admin access; if the collaboration ends, the company revokes it and issues a new one.",
             "Staging runs on a VM on the developer's homelab, with synthetic data only. It serves the test iPhone and the Android emulator; production, at Scaleway, serves only the two staff phones.",

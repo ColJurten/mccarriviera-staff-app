@@ -20,16 +20,21 @@ pnpm --filter @mccarriviera/app build:ios
 pnpm --filter @mccarriviera/app exec expo install --check
 pnpm check
 pnpm --filter @mccarriviera/app exec playwright install chromium
-pnpm --filter @mccarriviera/app test:browser
+pnpm --filter @mccarriviera/deploy test:stack
 ```
 
 Build scripts clear Metro’s transform cache so app-config changes reach the
 embedded manifest. The web export is a static SPA in `app/dist/` (`web.output: single`). Serve
-`index.html` for navigation URLs. The browser test starts a test-only loopback
-SPA server against that existing export; it never uses Metro. Caddy and API
-proxying arrive with #40. `web` starts Metro for manual resizing and keyboard
-checks; requests still use `/api/` on that origin. No cross-origin API fallback
-is configured. iOS export writes `app/dist-ios/`; no EAS account or native
+`index.html` for navigation URLs. The supported browser address is `https://localhost`,
+served by Caddy with `/api/` on the same origin. The [local stack guide](../deploy/README.md)
+covers CA trust, static mode and the Metro override for live reload. Metro's
+development-only eval/WebSocket exception stays in `Caddyfile.dev`; the served
+static export and CI use the strict reusable CSP. The Caddy image externalizes
+the export's CSS reset; the raw `app/dist` is build output, not the served artifact.
+`test:stack` builds/starts/cleans a throwaway HTTPS stack and runs `test:browser`
+with its real API and synthetic account. Direct `test:browser` requires that
+stack plus `STACK_PASSWORD_FILE` and certificate trust configured by the harness.
+No cross-origin API fallback is configured. iOS export writes `app/dist-ios/`; no EAS account or native
 project is required. Generated `ios/`, `android/` and build folders are ignored.
 
 ## Source boundaries
@@ -88,6 +93,6 @@ cover schemas, safe errors/401 cache cleanup, UI/catalogue guards and adapter
 resource cleanup. Browser checks cover navigation, 799/800 px resizing, local
 font loads, no persistence and the real client error path with intercepted
 synthetic responses. Staging desktop/phone browser demonstrations still require
-#40; physical-device and cross-browser usability checks are recorded separately
+#43; physical-device and cross-browser usability checks are recorded separately
 in [testing guidance](../docs/testing.md). iOS export is a bundle check, not a
 native-device acceptance test.

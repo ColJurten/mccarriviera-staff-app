@@ -7,7 +7,8 @@ skinparam ranksep 55
 
 node "Developer PC\nWindows 11 + WSL2" <<device>> as pc {
   component "Code + Metro bundler" as metro
-  component "Local stack · Docker Compose\nPostgres · Garage (S3) · Mailpit\nAPI · web app" as local
+  component "Local stack · Docker Compose\nPostgres · Garage (S3) · Mailpit\nCaddy · API · static web / Metro\nhttps://localhost · local CA" as local
+  component "Local browser\n390 / 1440 px" as browser
   component "Android emulator\nday-to-day UI work" as emu
 }
 
@@ -52,6 +53,8 @@ build --> tapp : install link
 build --> sapp : install link
 upd ..> sapp : at next launch
 upd ..> tapp : at next launch
+browser --> local : HTTPS · / and /api/
+metro ..> local : dev-only Fast Refresh
 metro ..> emu : live reload
 emu --> stg : HTTPS
 tapp --> stg : HTTPS

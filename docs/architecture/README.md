@@ -45,16 +45,20 @@ This renders every `NN-*.puml` to `svg/` and prints `architecture.pdf`. The page
 - [US-050](../stories/US-050-start-a-depart.md) and [US-070](../stories/US-070-start-a-retour.md) check the Départ and Retour sequences against the flows as built.
 - A change to an ADR that alters a diagram updates the diagram in the same pull request.
 
-## Local implementation status (US-004 part 1)
+## Local implementation status (US-004 parts 1 and 2a)
 
 Diagrams 01 and 04 describe the planned production deployment and its business
 flows. The local foundation is now in `deploy/compose.local.yml`: PostgreSQL 17,
 Garage, Mailpit and Fastify, following [ADR-0019](../adr/0019-backend-own-api-postgres-s3.md)
 and [ADR-0023](../adr/0023-signatures-in-the-app-sealed-by-the-api.md). PostgreSQL
 provisions one app database with separate owner and restricted runtime roles;
-Garage provisions four private app buckets and one API key. The external local
-signing certificate is retained for the API sealing work in US-043. Local Caddy,
-staging and production remain pending US-004 work.
+Garage provisions six private app buckets and one API key. The external local
+signing certificate is retained for the API sealing work in US-043. Local Caddy now serves the static web export and `/api/` at `https://localhost`
+with a persistent local CA, shared strict security headers and a fixed trusted
+proxy peer. The loopback-only Metro override uses the approved development-only
+eval/same-origin WebSocket exception; static/CI remain strict. Diagram 02 and
+its generated SVG/PDF record this local hosting path. Other diagrams describe
+planned hosted deployments; staging and production remain #43.
 `GET /api/health` (also HEAD) probes the app database and private storage; these
 are public API routes. US-010/012/015 now add the six exact sign-in/continuation
 POST exceptions; all other routes require a current active staff session.

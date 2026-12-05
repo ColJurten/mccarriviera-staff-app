@@ -17,13 +17,14 @@ function service(name: string) {
 
 describe('compose.local.yml (US-004, ADR-0019, ADR-0022, ADR-0023)', () => {
   test('contains only the local API dependencies and their data volumes', () => {
-    const [services, volumes] = compose.split('\nvolumes:\n');
+    const [services, rest] = compose.split('\nvolumes:\n');
+    const volumes = rest!.split('\nnetworks:\n')[0];
     expect(
       [...services!.matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]),
-    ).toEqual(['postgres', 'garage', 'garage-init', 'mailpit', 'api']);
+    ).toEqual(['postgres', 'garage', 'garage-init', 'mailpit', 'api', 'caddy']);
     expect(
       [...volumes!.matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]),
-    ).toEqual(['postgres', 'garage']);
+    ).toEqual(['postgres', 'garage', 'caddy-data', 'caddy-config']);
     expect(compose).not.toMatch(/cert\.p12|signing-passphrase/);
     expect(readdirSync(new URL('./postgres', import.meta.url))).toEqual([
       'init.sh',
@@ -52,6 +53,20 @@ describe('compose.local.yml (US-004, ADR-0019, ADR-0022, ADR-0023)', () => {
     expect(compose).not.toMatch(/:latest\b/);
   });
 
+  test('serves the pinned web image through one fixed trusted HTTPS peer', () => {
+    expect(service('caddy')).toContain('dockerfile: deploy/caddy/Dockerfile');
+    const dockerfile = read('deploy/caddy/Dockerfile');
+    expect(dockerfile).toMatch(/^FROM caddy:\d+\.\d+\.\d+-alpine$/m);
+    expect(dockerfile).toContain('pnpm --filter @mccarriviera/app build:web');
+    expect(dockerfile).toContain('COPY tsconfig.base.json ./');
+    const peer = service('caddy').match(/ipv4_address: (.+)/)![1]!;
+    expect(service('api')).toContain(`TRUSTED_PROXY_IP: ${peer}`);
+    expect(service('api')).toContain('AUTH_BASE_URL: https://localhost');
+    expect(service('api')).toContain('AUTH_TRUSTED_ORIGINS: https://localhost');
+    expect(service('caddy')).toContain('caddy-data:/data');
+    expect(service('caddy')).toContain('caddy-config:/config');
+  });
+
   test('publishes every port on loopback only', () => {
     const ports = [...compose.matchAll(/ports: \[(.+)\]/g)].flatMap((match) =>
       match[1]!.split(','),
@@ -60,8 +75,10 @@ describe('compose.local.yml (US-004, ADR-0019, ADR-0022, ADR-0023)', () => {
       "'127.0.0.1:1025:1025'",
       "'127.0.0.1:3001:3001'",
       "'127.0.0.1:3900:3900'",
+      "'127.0.0.1:443:443'",
       "'127.0.0.1:5432:5432'",
       "'127.0.0.1:8025:8025'",
+      "'127.0.0.1:80:80'",
     ]);
     for (const port of ports) expect(port.trim()).toMatch(/^'127\.0\.0\.1:/);
   });
@@ -161,6 +178,17 @@ describe('CI (ADR-0016, ADR-0022)', () => {
     expect(workflow).toMatch(/if: always\(\)[\s\S]*down -v/);
   });
 
+  test('runs browsers on the strict static HTTPS stack after schema-mutating suites', () => {
+    expect(workflow).toContain('pnpm --filter @mccarriviera/deploy test:stack');
+    expect(workflow).not.toContain('compose.local.dev.yml');
+    expect(
+      workflow.indexOf('pnpm --filter @mccarriviera/deploy test:stack'),
+    ).toBeGreaterThan(
+      workflow.indexOf('pnpm --filter @mccarriviera/api test:integration'),
+    );
+    expect(workflow).toContain('pnpm --filter @mccarriviera/app build:ios');
+  });
+
   test('finishes Garage initialization successfully before integration tests', () => {
     const initialization = workflow.match(
       /docker compose .* run --build --rm --no-deps garage-init/,
@@ -211,7 +239,7 @@ describe('deploy/README.md', () => {
     ['start', 'up -d --build --wait'],
     ['stop', '-f deploy/compose.local.yml stop'],
     ['reset', 'down -v'],
-    ['API URL', 'http://localhost:3001/api/health'],
+    ['API URL', 'https://localhost/api/health'],
     ['Mailpit URL', 'http://localhost:8025'],
     ['certificate check', 'bash scripts/local-signing-certificate.sh --check'],
   ])('explains %s', (_label, text) => {

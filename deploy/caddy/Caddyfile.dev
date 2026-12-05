@@ -1,0 +1,27 @@
+{
+	skip_install_trust
+}
+
+import security-headers.caddy
+import api.caddy
+
+https://localhost {
+	tls internal
+	route {
+		# Deferred replacements wrap the shared header writer: one effective CSP.
+		# Approved local Metro exception; static/CI never import this file.
+		header >Content-Security-Policy "script-src 'self'" "script-src 'self' 'unsafe-eval'"
+		header >Content-Security-Policy "connect-src 'self'" "connect-src 'self' ws://localhost wss://localhost"
+		# Exact Expo SDK 58 reset and LogBox CSS; no arbitrary inline styles.
+		header >Content-Security-Policy "style-src 'self'" "style-src 'self' 'sha256-+R/ZCHnQviXyQb4aRG+FfnYnvSs95Sh3781AvYd08wc=' 'sha256-9TOtf2RJpjbA78d/kv3Z06f7sNlm+kirvS0l4NPtLrE=' 'sha256-6srJ/lU+GD7vDErE3IcWTLz0ZCQiWvEyyjl/+gqOdcg=' 'sha256-6L3sxdDZKeayHOdMcWczV+zmJOoxFTgIu7nc2g6BqWU=' 'sha256-Y601wFGmzWaTDr4Wue0vo6Y49vFIS/MJbhx6Ndkf6Xw='"
+		import security-headers
+		import api
+		handle {
+			reverse_proxy metro:8081
+		}
+	}
+	handle_errors {
+		import security-headers
+		respond "" {err.status_code}
+	}
+}

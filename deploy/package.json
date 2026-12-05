@@ -5,6 +5,7 @@
   "scripts": {
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint . && prettier --check .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:stack": "node e2e/local-stack.mjs"
   }
 }
