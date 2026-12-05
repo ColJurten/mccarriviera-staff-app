@@ -101,12 +101,11 @@ verification of these hosted policies belong to ticket #44.
 
 ## Staff authentication configuration
 
-The external generator now creates `AUTH_SECRET`, `AUTH_BASE_URL` and
-`AUTH_TRUSTED_ORIGINS`; Compose passes them only to the API. Existing external
-configurations need a fresh random auth secret (at least 32 characters) and exact
-trusted HTTPS origins added in the protected file. Never print their values.
-Keep the secret stable across restarts and instances. `.env.example` is inert
-and deliberately fails auth validation.
+The external generator creates `AUTH_SECRET`, which Compose passes to the API.
+If the protected configuration file predates staff authentication, add a
+random auth secret of at least 32 characters. Keep the secret stable across
+restarts and instances. `.env.example` contains placeholders for the required
+settings.
 
 The supported browser address is **https://localhost**, for both static and
 live development. Caddy uses its local CA and proxies `/api/` unchanged to the
@@ -129,7 +128,8 @@ The API URL/origins in Compose are fixed to `https://localhost`; the generator
 uses the same settings for host-side commands. Existing external files: edit
 only `AUTH_BASE_URL`, `AUTH_TRUSTED_ORIGINS` and `TRUSTED_PROXY_IP` to these
 nonsecret values; retain every existing secret and database/storage credential.
-Recreate API/Caddy and rerun `garage-init` so local CORS uses the new origin.
+Recreate API/Caddy and rerun `garage-init`, which reads `AUTH_TRUSTED_ORIGINS`
+from the external configuration for local storage CORS.
 
 Port 3001 remains HTTP on loopback **for diagnostics only**. Secure cookies
 stay enabled. A host-run API can use empty `TRUSTED_PROXY_IP` for direct
@@ -196,11 +196,12 @@ docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml -f deplo
 `script-src 'self' 'unsafe-eval'` for Metro's development runtime, and permits
 only `ws://localhost` / `wss://localhost` in `connect-src`. The development HTML
 reset and bundled LogBox styles have exact CSS hashes; static export serves
-its reset externally and contains no LogBox. Recheck these hashes when upgrading Expo. This developer-approved
-exception is loopback-only. It never allows inline scripts. The reusable file,
-static mode, CI and browser acceptance tests retain `script-src 'self'` with
-neither `unsafe-eval` nor `unsafe-inline`; guards fail if either token reaches
-the static policy or its imports.
+its reset externally and contains no LogBox. Recheck these hashes when
+upgrading Expo. This developer-approved exception is loopback-only. It never
+allows inline scripts. The reusable file, static mode, CI and browser
+acceptance tests retain `script-src 'self'` with neither `unsafe-eval` nor
+`unsafe-inline`. Guards fail if either token reaches the static policy or its
+imports.
 
 To check Fast Refresh, open `/vehicles/demo`, inspect DevTools → Network → WS
 for `wss://localhost/...`, edit a synthetic French label in
