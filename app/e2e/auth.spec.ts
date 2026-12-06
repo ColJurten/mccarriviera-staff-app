@@ -204,6 +204,7 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
     .getByRole('button', { name: 'Vérifier le code', exact: true })
     .click();
   await expect(page.getByText(invalid, { exact: true })).toBeVisible();
+  await expect(page.getByText(ended, { exact: true })).toHaveCount(0);
   for (const email of [
     account(info.project.name).email,
     'unknown@example.invalid',
@@ -217,7 +218,8 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
       .getByRole('button', { name: 'Se connecter', exact: true })
       .click();
     await expect(page.getByText(invalid, { exact: true })).toBeVisible();
-    await expect(page.getByText(ended, { exact: true })).toBeVisible();
+    // Ticket #41: wrong credentials show ONE generic error, no session notice.
+    await expect(page.getByText(ended, { exact: true })).toHaveCount(0);
   }
   // Timestamp fixtures verify actual API policy without waiting 12 hours.
   for (const action of ['idle', 'absolute'] as const) {
