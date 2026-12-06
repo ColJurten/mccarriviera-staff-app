@@ -50,8 +50,9 @@ The shared Expo app now bootstraps the cookie session before protected screens,
 handles password → enrollment/challenge → TOTP/backup verification, and gates
 first-session business screens behind once-only backup-code confirmation.
 Setup offers a local QR and a selectable/copyable key for a same-phone
-authenticator. Every 401 resets the UI with « Session terminée. Reconnectez-vous. »;
-credential/factor refusals also show generic feedback. Sign-out immediately
+authenticator. Every 401 clears memory and restarts the sign-in flow. Password,
+enrollment and factor refusals show one generic sign-in error; session-bearing
+requests show « Session terminée. Reconnectez-vous. ». Sign-out immediately
 clears memory, revokes the server session, and offers retry if that request fails.
 
 Typing, tapping and scrolling can renew the session at most once a minute.

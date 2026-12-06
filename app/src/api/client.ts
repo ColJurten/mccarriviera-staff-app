@@ -18,8 +18,12 @@ export type ApiFailure =
   | 'request'
   | 'rate-limited'
   | 'cancelled';
+export type UnauthorizedContext = 'authentication' | 'session';
 export class ApiError extends Error {
-  constructor(public readonly kind: ApiFailure) {
+  constructor(
+    public readonly kind: ApiFailure,
+    public readonly unauthorizedContext: UnauthorizedContext = 'session',
+  ) {
     super('API request failed');
     this.name = 'ApiError';
   }
@@ -29,7 +33,7 @@ export type Transport = (
   init: RequestInit,
 ) => Promise<Response>;
 export function createApiClient(
-  onUnauthorized: () => void,
+  onUnauthorized: (context: UnauthorizedContext) => void,
   transport: Transport = sessionRequest,
 ) {
   const active = new Set<AbortController>();
@@ -72,8 +76,12 @@ export function createApiClient(
       if (epoch !== generation || controller.signal.aborted)
         throw new ApiError('cancelled');
       if (response.status === 401) {
-        onUnauthorized();
-        throw new ApiError('unauthorized');
+        // Credential/factor refusals share the cleanup path, with one sign-in error.
+        const context = path.startsWith('/api/auth/web/')
+          ? 'authentication'
+          : 'session';
+        onUnauthorized(context);
+        throw new ApiError('unauthorized', context);
       }
       if (response.status === 429) throw new ApiError('rate-limited');
       if (!response.ok) throw new ApiError('request');

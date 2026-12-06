@@ -112,6 +112,7 @@ test('all auth submissions validate shared schemas, use cookies and sanitize 429
     });
   }
   expect(unauthorized).toHaveBeenCalledOnce();
+  expect(unauthorized).toHaveBeenCalledWith('authentication');
 });
 test('aborts direct requests and rejects stale JSON even when transport ignores abort', async () => {
   let finish!: (value: Response) => void;
@@ -149,4 +150,17 @@ test('a reset during JSON parsing discards the decoded session', async () => {
   api.cancelAll();
   decode(session);
   await expect(pending).rejects.toMatchObject({ kind: 'cancelled' });
+});
+
+test('session 401 feedback is classified from the request without reading error bodies', async () => {
+  const response = new Response('PRIVATE', { status: 401 });
+  const json = vi.spyOn(response, 'json');
+  const unauthorized = vi.fn();
+  const api = createApiClient(unauthorized, async () => response);
+  await expect(api.getSession()).rejects.toMatchObject({
+    kind: 'unauthorized',
+    unauthorizedContext: 'session',
+  });
+  expect(unauthorized).toHaveBeenCalledWith('session');
+  expect(json).not.toHaveBeenCalled();
 });

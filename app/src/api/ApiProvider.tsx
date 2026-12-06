@@ -12,7 +12,9 @@ const ApiContext = createContext<{
 } | null>(null);
 export function ApiProvider({ children }: { children: ReactNode }) {
   const [value] = useState(() => {
-    const environment = createApiEnvironment(() => controller.unauthorized());
+    const environment = createApiEnvironment((context) =>
+      controller.unauthorized(context),
+    );
     const controller = createSessionController(environment);
     return { environment, controller };
   });

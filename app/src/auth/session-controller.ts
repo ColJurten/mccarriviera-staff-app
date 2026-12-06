@@ -1,5 +1,5 @@
 import type { StaffSession } from '@mccarriviera/shared';
-import { ApiError } from '../api/client';
+import { ApiError, type UnauthorizedContext } from '../api/client';
 import type { ApiEnvironment } from '../api/query-client';
 import { createSessionClock } from './session-clock';
 
@@ -89,8 +89,8 @@ export function createSessionController(environment: ApiEnvironment) {
       };
     },
     reset,
-    unauthorized() {
-      reset(true, state.status === 'signed-out' && !state.signingOut);
+    unauthorized(context: UnauthorizedContext = 'session') {
+      reset(context === 'session', context === 'authentication');
     },
     async start() {
       reset();

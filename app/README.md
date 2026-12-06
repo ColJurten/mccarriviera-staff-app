@@ -79,7 +79,10 @@ project is required. Generated `ios/`, `android/` and build folders are ignored.
 - `src/auth/`: one session controller bootstraps from the API before showing
   protected content. Any 401 (including credential refusals), sign-out or local
   expiry cancels requests, clears both caches, disposes registered resources,
-  invalidates late responses and unmounts forms/navigators. Feature consumers
+  invalidates late responses and unmounts forms/navigators. Credential/factor
+  refusals show one generic sign-in error; session-bearing requests show the
+  session-ended notice. This classification uses the request category, without
+  reading an error response body. Feature consumers
   register transient resources through `useApiEnvironment().environment.registerDisposer`.
   Settings shows the API display name, Expo app version and server sign-out.
   Failed server sign-out clears the local screen immediately and requires an

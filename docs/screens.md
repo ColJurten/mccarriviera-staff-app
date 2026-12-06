@@ -6,7 +6,9 @@ screens remain French placeholders with synthetic `/demo` links; sign-in and
 Settings are implemented for the web (US-010/US-015, ticket #41).
 Any 401, sign-out or local expiry clears memory, cancels requests and unmounts
 protected screens before returning to Sign-in. Back/deep links cannot restore
-that screen tree. Generic errors never expose API bodies or account status.
+that screen tree. Credential/factor refusals show one generic sign-in error;
+session-bearing requests show « Session terminée. Reconnectez-vous. ». Generic
+errors never expose API bodies or account status.
 
 | URL | Route under `app/src/app/` | Screen |
 |---|---|---|

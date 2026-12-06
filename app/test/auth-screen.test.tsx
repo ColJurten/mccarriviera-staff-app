@@ -110,3 +110,56 @@ test('a wrong authenticator code shows the generic error, not « Session termin�
   expect(alerts()).toEqual([invalid]);
   expect(container.textContent).not.toContain(ended);
 });
+
+test('an enrollment password refusal shows one generic error and clears the password', async () => {
+  routes['/api/auth/web/sign-in'] = () => Response.json({ next: 'enrollment' });
+  routes['/api/auth/web/enroll'] = () =>
+    Response.json({ error: 'invalid_credentials' }, { status: 401 });
+  await render(<SignIn />);
+  await input('E-mail', 'stack-phone@example.invalid');
+  await input('Mot de passe', 'synthetic-password');
+  await press('Se connecter');
+  expect(alerts()).toEqual([invalid]);
+  expect(
+    container.querySelector<HTMLInputElement>('input[type="password"]')!.value,
+  ).toBe('');
+});
+
+test('a wrong first code clears setup material and shows one generic error', async () => {
+  routes['/api/auth/web/sign-in'] = () => Response.json({ next: 'enrollment' });
+  routes['/api/auth/web/enroll'] = () =>
+    Response.json({
+      totpURI: 'otpauth://totp/Synthetic?secret=JBSWY3DPEHPK3PXP',
+      backupCodes: ['synthetic-backup'],
+    });
+  routes['/api/auth/web/verify'] = () =>
+    Response.json({ error: 'invalid_factor' }, { status: 401 });
+  await render(<SignIn />);
+  await input('E-mail', 'stack-phone@example.invalid');
+  await input('Mot de passe', 'synthetic-password');
+  await press('Se connecter');
+  expect(container.querySelector('[data-testid="auth-key"]')).not.toBeNull();
+  await input('Code de l’authentificateur', '000000');
+  await press('Vérifier le code');
+  expect(alerts()).toEqual([invalid]);
+  expect(container.querySelector('[data-testid="auth-key"]')).toBeNull();
+  expect(container.querySelector('[data-testid="auth-qr"]')).toBeNull();
+  expect(container.textContent).not.toContain('synthetic-backup');
+});
+
+test('a wrong backup code shows one generic error and clears the code field', async () => {
+  routes['/api/auth/web/sign-in'] = () => Response.json({ next: 'challenge' });
+  routes['/api/auth/web/verify'] = () =>
+    Response.json({ error: 'invalid_factor' }, { status: 401 });
+  await render(<SignIn />);
+  await input('E-mail', 'stack-phone@example.invalid');
+  await input('Mot de passe', 'synthetic-password');
+  await press('Se connecter');
+  await press('Utiliser un code de secours');
+  await input('Code de secours', 'synthetic-backup');
+  await press('Vérifier le code');
+  expect(alerts()).toEqual([invalid]);
+  expect(
+    container.querySelector('input[aria-label="Code de secours"]'),
+  ).toBeNull();
+});

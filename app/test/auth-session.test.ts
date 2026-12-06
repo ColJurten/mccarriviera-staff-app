@@ -10,7 +10,7 @@ const session = () => ({
 });
 function setup(transport = vi.fn(async () => Response.json(session()))) {
   const environment = createApiEnvironment(
-    () => controller.unauthorized(),
+    (context) => controller.unauthorized(context),
     transport,
   );
   const controller = createSessionController(environment);
@@ -131,6 +131,87 @@ test('an already-ended session during sign-out shows only the ended-session noti
     ended: true,
     invalid: false,
     signingOut: false,
+  });
+  controller.dispose();
+});
+
+test.each(['signIn', 'enroll', 'verify'] as const)(
+  '%s refusal clears both caches and resources with only a generic sign-in error',
+  async (method) => {
+    const { environment, controller } = setup(
+      vi.fn(async () => new Response('PRIVATE', { status: 401 })),
+    );
+    controller.reset();
+    environment.queryClient.setQueryData(['draft'], 'synthetic-sensitive');
+    await environment.queryClient
+      .getMutationCache()
+      .build(environment.queryClient, {
+        mutationFn: async () => 'synthetic-sensitive',
+      })
+      .execute(undefined);
+    const dispose = vi.fn();
+    environment.registerDisposer(dispose);
+    const work =
+      method === 'signIn'
+        ? environment.api.signIn({
+            email: 'fictif@example.invalid',
+            password: 'synthetic-password',
+          })
+        : method === 'enroll'
+          ? environment.api.enroll({ password: 'synthetic-password' })
+          : environment.api.verify({ kind: 'totp', code: '000000' });
+    await expect(work).rejects.toMatchObject({ kind: 'unauthorized' });
+    expect(controller.getSnapshot()).toMatchObject({
+      status: 'signed-out',
+      session: null,
+      ended: false,
+      invalid: true,
+    });
+    expect(environment.queryClient.getQueryCache().getAll()).toHaveLength(0);
+    expect(environment.queryClient.getMutationCache().getAll()).toHaveLength(0);
+    expect(dispose).toHaveBeenCalledOnce();
+    controller.dispose();
+  },
+);
+
+test.each(['query', 'mutation'] as const)(
+  '%s errors preserve the authentication refusal context during cache cleanup',
+  async (kind) => {
+    const { environment, controller } = setup();
+    const fail = async () => {
+      throw new ApiError('unauthorized', 'authentication');
+    };
+    const work =
+      kind === 'query'
+        ? environment.queryClient.fetchQuery({
+            queryKey: ['401'],
+            queryFn: fail,
+          })
+        : environment.queryClient
+            .getMutationCache()
+            .build(environment.queryClient, { mutationFn: fail })
+            .execute(undefined);
+    await expect(work).rejects.toMatchObject({ kind: 'unauthorized' });
+    expect(controller.getSnapshot()).toMatchObject({
+      status: 'signed-out',
+      ended: false,
+      invalid: true,
+    });
+    controller.dispose();
+  },
+);
+
+test('a session-route 401 on an open Sign-in card uses the session-ended notice', async () => {
+  const { environment, controller } = setup(
+    vi.fn(async () => new Response(null, { status: 401 })),
+  );
+  controller.reset();
+  await expect(environment.api.getSession()).rejects.toMatchObject({
+    kind: 'unauthorized',
+  });
+  expect(controller.getSnapshot()).toMatchObject({
+    ended: true,
+    invalid: false,
   });
   controller.dispose();
 });

@@ -1,8 +1,13 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
-import { ApiError, createApiClient, type Transport } from './client';
+import {
+  ApiError,
+  createApiClient,
+  type Transport,
+  type UnauthorizedContext,
+} from './client';
 
 export function createApiEnvironment(
-  onUnauthorized: () => void,
+  onUnauthorized: (context: UnauthorizedContext) => void,
   transport?: Transport,
 ) {
   const disposers = new Set<() => void>();
@@ -20,18 +25,18 @@ export function createApiEnvironment(
     disposers.clear();
   };
   let redirectPending = false;
-  const unauthorized = () => {
+  const unauthorized = (context: UnauthorizedContext = 'session') => {
     if (redirectPending) return;
     redirectPending = true;
     clearMemory();
-    onUnauthorized();
+    onUnauthorized(context);
     queueMicrotask(() => {
       redirectPending = false;
     });
   };
   const onError = (error: unknown) => {
     if (error instanceof ApiError && error.kind === 'unauthorized')
-      unauthorized();
+      unauthorized(error.unauthorizedContext);
   };
   const queryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
