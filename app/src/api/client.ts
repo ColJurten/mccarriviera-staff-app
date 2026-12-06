@@ -76,7 +76,7 @@ export function createApiClient(
       if (epoch !== generation || controller.signal.aborted)
         throw new ApiError('cancelled');
       if (response.status === 401) {
-        // Credential/factor refusals share the cleanup path, with one sign-in error.
+        // A refused credential is retryable; it does not mean a session ended.
         const context = path.startsWith('/api/auth/web/')
           ? 'authentication'
           : 'session';

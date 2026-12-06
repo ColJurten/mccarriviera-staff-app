@@ -4,10 +4,11 @@ Expo Router owns navigation. The route groups `(shell)` and `(flows)` do not
 appear in URLs. The shell and flows require an API-confirmed session at startup. These business
 screens remain French placeholders with synthetic `/demo` links; sign-in and
 Settings are implemented for the web (US-010/US-015, ticket #41).
-Any 401, sign-out or local expiry clears memory, cancels requests and unmounts
+Loss of an accepted session, sign-out or local session expiry clears memory, cancels requests and unmounts
 protected screens before returning to Sign-in. Back/deep links cannot restore
-that screen tree. Credential/factor refusals show one generic sign-in error;
-session-bearing requests show « Session terminée. Reconnectez-vous. ». Generic
+that screen tree. Startup without a session opens plain Sign-in. Credential/factor
+refusals show one generic sign-in error and keep the current flow/e-mail;
+ended accepted sessions show « Session terminée. Reconnectez-vous. ». Generic
 errors never expose API bodies or account status.
 
 | URL | Route under `app/src/app/` | Screen |
@@ -43,7 +44,10 @@ sign-in shows a locally rendered QR and selectable/copyable key, asks for a firs
 TOTP, then shows backup codes once with a saved confirmation. Later sign-ins
 offer a six-digit code or a one-use backup code. No sign-up/reset links. Fields
 declare username/current-password/one-time-code autofill. Enrollment material
-stays outside the protected screen tree and is discarded on reset/unmount.
+stays outside the protected screen tree and is discarded on expiry/reset/unmount.
+A wrong first code retains the same QR/key for retry. A pending flow expires
+after ten minutes; replacement setup tells staff to delete their old authenticator
+entry before scanning its new QR. The e-mail stays for password re-entry.
 Settings clears the screen immediately on sign-out; a server failure offers a
 French retry notice. Idle expiry has a one-minute warning, with input-driven
 session checks at most once a minute and no background/focus polling.
@@ -59,7 +63,7 @@ flowchart TD
   Clients <--> Client["/clients/:id · Fiche client"]
   Contracts <--> Contract["/contracts/:id · Détail du contrat"]
   Settings --> SignIn["/sign-in · Connexion"]
-  API["API 401: clear memory, replace route"] --> SignIn
+  API["Accepted session ends: clear memory, replace route"] --> SignIn
   Home --> D1["/depart · 1 Véhicule"]
   Shell --> D1
   D1 <--> D2["/depart/2 · Client"]

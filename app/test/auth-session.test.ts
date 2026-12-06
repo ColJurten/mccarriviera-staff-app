@@ -17,6 +17,18 @@ function setup(transport = vi.fn(async () => Response.json(session()))) {
   return { environment, controller, transport };
 }
 afterEach(() => vi.useRealTimers());
+test('resume checks a pending flow without activity requests, and unregisters on unmount', () => {
+  const { controller, transport } = setup();
+  const check = vi.fn();
+  const unregister = controller.registerResume(check);
+  controller.resume();
+  expect(check).toHaveBeenCalledOnce();
+  expect(transport).not.toHaveBeenCalled();
+  unregister();
+  controller.resume();
+  expect(check).toHaveBeenCalledOnce();
+  controller.dispose();
+});
 test('startup gates content; initial enrollment keeps business routes gated until saved confirmation', async () => {
   const { controller } = setup();
   expect(controller.getSnapshot().status).toBe('loading');
@@ -129,19 +141,17 @@ test('an already-ended session during sign-out shows only the ended-session noti
   expect(controller.getSnapshot()).toMatchObject({
     status: 'signed-out',
     ended: true,
-    invalid: false,
     signingOut: false,
   });
   controller.dispose();
 });
 
 test.each(['signIn', 'enroll', 'verify'] as const)(
-  '%s refusal clears both caches and resources with only a generic sign-in error',
+  '%s refusal preserves the sign-in flow after startup has cleared protected memory',
   async (method) => {
     const { environment, controller } = setup(
       vi.fn(async () => new Response('PRIVATE', { status: 401 })),
     );
-    controller.reset();
     environment.queryClient.setQueryData(['draft'], 'synthetic-sensitive');
     await environment.queryClient
       .getMutationCache()
@@ -151,6 +161,8 @@ test.each(['signIn', 'enroll', 'verify'] as const)(
       .execute(undefined);
     const dispose = vi.fn();
     environment.registerDisposer(dispose);
+    await controller.start();
+    const epoch = controller.getSnapshot().epoch;
     const work =
       method === 'signIn'
         ? environment.api.signIn({
@@ -165,7 +177,7 @@ test.each(['signIn', 'enroll', 'verify'] as const)(
       status: 'signed-out',
       session: null,
       ended: false,
-      invalid: true,
+      epoch,
     });
     expect(environment.queryClient.getQueryCache().getAll()).toHaveLength(0);
     expect(environment.queryClient.getMutationCache().getAll()).toHaveLength(0);
@@ -175,9 +187,11 @@ test.each(['signIn', 'enroll', 'verify'] as const)(
 );
 
 test.each(['query', 'mutation'] as const)(
-  '%s errors preserve the authentication refusal context during cache cleanup',
+  '%s authentication errors do not reset a pending sign-in flow',
   async (kind) => {
     const { environment, controller } = setup();
+    controller.reset();
+    const epoch = controller.getSnapshot().epoch;
     const fail = async () => {
       throw new ApiError('unauthorized', 'authentication');
     };
@@ -195,13 +209,13 @@ test.each(['query', 'mutation'] as const)(
     expect(controller.getSnapshot()).toMatchObject({
       status: 'signed-out',
       ended: false,
-      invalid: true,
+      epoch,
     });
     controller.dispose();
   },
 );
 
-test('a session-route 401 on an open Sign-in card uses the session-ended notice', async () => {
+test('a session-route 401 without an accepted session has no session-ended notice', async () => {
   const { environment, controller } = setup(
     vi.fn(async () => new Response(null, { status: 401 })),
   );
@@ -210,8 +224,66 @@ test('a session-route 401 on an open Sign-in card uses the session-ended notice'
     kind: 'unauthorized',
   });
   expect(controller.getSnapshot()).toMatchObject({
-    ended: true,
-    invalid: false,
+    ended: false,
   });
   controller.dispose();
 });
+
+test('a first startup 401 is plain signed-out and clears protected memory', async () => {
+  const { environment, controller } = setup(
+    vi.fn(async () => new Response(null, { status: 401 })),
+  );
+  environment.queryClient.setQueryData(['draft'], 'synthetic');
+  await controller.start();
+  expect(controller.getSnapshot()).toMatchObject({
+    status: 'signed-out',
+    ended: false,
+    session: null,
+  });
+  expect(environment.queryClient.getQueryCache().getAll()).toHaveLength(0);
+  controller.dispose();
+});
+
+test('a retry of failed sign-out retains accepted-session context for a 401', async () => {
+  const { controller, transport } = setup(
+    vi.fn().mockRejectedValue(new Error('PRIVATE')),
+  );
+  controller.accept(session());
+  await controller.signOut();
+  transport.mockResolvedValue(new Response(null, { status: 401 }));
+  await controller.signOut();
+  expect(controller.getSnapshot()).toMatchObject({
+    status: 'signed-out',
+    ended: true,
+    signingOut: false,
+  });
+  controller.dispose();
+});
+
+test.each(['query', 'mutation'] as const)(
+  'a %s calling the direct client keeps the session-ended notice through both error handlers',
+  async (kind) => {
+    const { controller, environment } = setup(
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    controller.accept(session());
+    const fail = () => environment.api.getSession();
+    const work =
+      kind === 'query'
+        ? environment.queryClient.fetchQuery({
+            queryKey: ['protected'],
+            queryFn: fail,
+          })
+        : environment.queryClient
+            .getMutationCache()
+            .build(environment.queryClient, { mutationFn: fail })
+            .execute(undefined);
+    await expect(work).rejects.toBeDefined();
+    expect(controller.getSnapshot()).toMatchObject({
+      status: 'signed-out',
+      ended: true,
+      session: null,
+    });
+    controller.dispose();
+  },
+);

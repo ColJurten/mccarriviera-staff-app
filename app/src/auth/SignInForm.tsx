@@ -10,24 +10,38 @@ export type Enrollment = z.infer<typeof enrollmentResponseSchema>;
 export function SignInForm({
   challenge,
   enroll,
+  email,
+  changeEmail,
+  begin,
+  check,
+  attempt = () => {},
 }: {
   challenge: () => void;
   enroll: (value: Enrollment) => void;
+  email: string;
+  changeEmail: (email: string) => void;
+  begin: (startedAt: number, enrollment: boolean) => boolean;
+  check: () => boolean;
+  attempt?: () => void;
 }) {
   const api = useApi();
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { busy, error, submit } = useSubmission();
   const send = () => {
-    if (!email.trim() || !password) return;
-    void submit(async () => {
+    if (!email.trim() || !password || !check()) return;
+    attempt();
+    void submit(async (signal) => {
       const input = { email: email.trim(), password };
+      const startedAt = Date.now();
       setPassword('');
       try {
-        const result = await api.signIn(input);
-        if (result.next === 'enrollment')
-          enroll(await api.enroll({ password: input.password }));
-        else challenge();
+        const result = await api.signIn(input, signal);
+        if (signal.aborted || !begin(startedAt, result.next === 'enrollment'))
+          return;
+        if (result.next === 'enrollment') {
+          const value = await api.enroll({ password: input.password }, signal);
+          if (!signal.aborted && check()) enroll(value);
+        } else challenge();
       } finally {
         input.password = '';
       }
@@ -39,7 +53,7 @@ export function SignInForm({
       <Field
         label="auth.email"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={changeEmail}
         autoComplete="username"
         textContentType="username"
         inputMode="email"

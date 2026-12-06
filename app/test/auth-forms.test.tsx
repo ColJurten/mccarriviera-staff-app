@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useState, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { SignInForm } from '../src/auth/SignInForm';
@@ -13,6 +13,20 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('../src/api/ApiProvider', () => ({ useApi: () => api }));
 vi.mock('expo-router', () => ({ Link: () => null }));
+function PasswordForm(
+  props: Pick<ComponentProps<typeof SignInForm>, 'enroll' | 'challenge'>,
+) {
+  const [email, changeEmail] = useState('');
+  return (
+    <SignInForm
+      {...props}
+      email={email}
+      changeEmail={changeEmail}
+      begin={() => true}
+      check={() => true}
+    />
+  );
+}
 let root: Root;
 let container: HTMLDivElement;
 beforeEach(() => {
@@ -60,7 +74,7 @@ test('password submission enrolls once, clears the password, and supplies mobile
   });
   const enroll = vi.fn();
   await act(async () =>
-    root.render(<SignInForm enroll={enroll} challenge={vi.fn()} />),
+    root.render(<PasswordForm enroll={enroll} challenge={vi.fn()} />),
   );
   expect(
     container.querySelector('input[autocomplete="username"]'),
@@ -83,7 +97,7 @@ test('password submission enrolls once, clears the password, and supplies mobile
 test('429 uses the exact catalogue notice and never prints server error data', async () => {
   api.signIn.mockRejectedValue(new ApiError('rate-limited'));
   await act(async () =>
-    root.render(<SignInForm enroll={vi.fn()} challenge={vi.fn()} />),
+    root.render(<PasswordForm enroll={vi.fn()} challenge={vi.fn()} />),
   );
   await input('E-mail', 'agent@example.invalid');
   await input('Mot de passe', 'synthetic-password');

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { StaffSession } from '@mccarriviera/shared';
@@ -8,16 +8,44 @@ import { SignInForm, type Enrollment } from '../auth/SignInForm';
 import { EnrollmentForm } from '../auth/EnrollmentForm';
 import { FactorForm } from '../auth/FactorForm';
 import { BackupCodes } from '../auth/BackupCodes';
+import { createFlowClock } from '../auth/flow-clock';
+import { useApiEnvironment } from '../api/ApiProvider';
 import { t } from '../i18n';
 import { theme } from '../theme/tokens';
 
 function Flow() {
   const { state, controller } = useSession();
+  const { environment } = useApiEnvironment();
+  const [email, setEmail] = useState('');
   const [step, setStep] = useState<
     'password' | 'enrollment' | 'challenge' | 'backup'
   >('password');
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
+  const [flowEpoch, setFlowEpoch] = useState(0);
+  const [expired, setExpired] = useState(false);
+  const [replaceEnrollment, setReplaceEnrollment] = useState(false);
+  const settingUp = useRef(false);
+  const [clock] = useState(() =>
+    createFlowClock(() => {
+      environment.clearMemory();
+      setEnrollment(null);
+      setStep('password');
+      setFlowEpoch((value) => value + 1);
+      setExpired(true);
+      if (settingUp.current) setReplaceEnrollment(true);
+      settingUp.current = false;
+    }),
+  );
+  useEffect(() => {
+    const stop = controller.registerResume(clock.check);
+    return () => {
+      stop();
+      clock.stop();
+    };
+  }, [clock, controller]);
   const verified = (session: StaffSession) => {
+    clock.stop();
+    setReplaceEnrollment(false);
     if (enrollment) {
       // Remove the key/URI as soon as the first code has been accepted.
       setEnrollment({ totpURI: '', backupCodes: enrollment.backupCodes });
@@ -62,11 +90,12 @@ function Flow() {
           <Label text="session.ended" />
         </View>
       )}
-      {state.invalid && (
+      {expired && (
         <View accessibilityRole="alert">
-          <Label text="auth.invalid" />
+          <Label text="auth.flowExpired" />
         </View>
       )}
+      {replaceEnrollment && <Label text="auth.replaceEnrollment" />}
       {state.signingOut ? (
         <Label text="auth.signingOut" />
       ) : state.signOutFailed ? (
@@ -85,6 +114,20 @@ function Flow() {
         <>
           {step === 'password' && (
             <SignInForm
+              key={flowEpoch}
+              email={email}
+              changeEmail={setEmail}
+              attempt={() => {
+                controller.dismissNotice();
+                setExpired(false);
+              }}
+              begin={(startedAt, setup) => {
+                settingUp.current = setup;
+                if (!clock.begin(startedAt)) return false;
+                setExpired(false);
+                return true;
+              }}
+              check={clock.check}
               challenge={() => setStep('challenge')}
               enroll={(value) => {
                 setEnrollment(value);
@@ -93,9 +136,15 @@ function Flow() {
             />
           )}
           {step === 'enrollment' && enrollment && (
-            <EnrollmentForm uri={enrollment.totpURI} verified={verified} />
+            <EnrollmentForm
+              uri={enrollment.totpURI}
+              verified={verified}
+              check={clock.check}
+            />
           )}
-          {step === 'challenge' && <FactorForm verified={verified} />}
+          {step === 'challenge' && (
+            <FactorForm verified={verified} check={clock.check} />
+          )}
           {step === 'backup' && enrollment && (
             <BackupCodes
               codes={enrollment.backupCodes}
@@ -105,14 +154,12 @@ function Flow() {
               }}
             />
           )}
-          {step !== 'password' && (
+          {step === 'backup' && (
             <Action
-              text="auth.restart"
+              text="auth.signOut"
               secondary
               onPress={() => {
-                if (state.status === 'backup-confirmation')
-                  void controller.signOut();
-                else controller.reset();
+                void controller.signOut();
               }}
             />
           )}

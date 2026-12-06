@@ -55,6 +55,10 @@ export const fr = {
     'Connexion refusée. Vérifiez vos identifiants et recommencez.',
   'auth.failed': 'Connexion impossible. Vérifiez votre connexion et réessayez.',
   'auth.rateLimited': 'Trop de tentatives, réessayez dans un instant',
+  'auth.flowExpired':
+    'La connexion a expiré. Saisissez à nouveau votre mot de passe.',
+  'auth.replaceEnrollment':
+    'Avant de scanner le nouveau QR code, supprimez l’ancienne entrée McCar Riviera de votre application d’authentification.',
   'auth.setupTitle': 'Configurer l’authentificateur',
   'auth.setupHelp':
     'Avec le développeur, scannez ce QR code dans votre application d’authentification, ou saisissez la clé sur le même téléphone.',

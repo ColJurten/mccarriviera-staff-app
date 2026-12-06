@@ -6,6 +6,8 @@ import {
   fillSecret,
   ended,
   invalid,
+  flowExpired,
+  replaceEnrollment,
   mockSession,
   pace,
   passwordStep,
@@ -23,7 +25,10 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
   await watchStorage(page);
   await page.clock.install();
   const external: string[] = [];
+  let enrollments = 0;
   page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/auth/web/enroll')
+      enrollments++;
     if (new URL(request.url()).origin !== new URL(baseURL!).origin)
       external.push('external request');
   });
@@ -31,6 +36,8 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
   await expect(
     page.getByRole('heading', { name: 'Connexion', exact: true }),
   ).toBeVisible();
+  await expect(page.getByText(ended, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(
     page.getByRole('heading', { name: 'Fiche véhicule', exact: true }),
   ).toHaveCount(0);
@@ -53,6 +60,7 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
   ).toBeVisible();
   await expect(page.getByTestId('auth-qr')).toBeVisible();
   const secret = (await page.getByTestId('auth-key').textContent())!;
+  const originalQr = await page.getByTestId('auth-qr').innerHTML();
   // Check same-phone explicit copy without including the secret in assertions.
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: 'Copier la clé' }).click();
@@ -67,6 +75,27 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
   await expect(
     page.getByLabel('Code de l’authentificateur', { exact: true }),
   ).toHaveAttribute('autocomplete', 'one-time-code');
+  await pace(page);
+  await fillSecret(
+    page,
+    'Code de l’authentificateur',
+    totp(secret) === '000000' ? '999999' : '000000',
+  );
+  await page
+    .getByRole('button', { name: 'Vérifier le code', exact: true })
+    .click();
+  await expect(page.getByText(invalid, { exact: true })).toBeVisible();
+  expect((await page.getByTestId('auth-key').textContent()) === secret).toBe(
+    true,
+  );
+  expect((await page.getByTestId('auth-qr').innerHTML()) === originalQr).toBe(
+    true,
+  );
+  await expect(
+    page.getByLabel('Code de l’authentificateur', { exact: true }),
+  ).toHaveValue('');
+  await expect(page.getByTestId('backup-codes')).toHaveCount(0);
+  expect(enrollments).toBe(1);
   await pace(page);
   await fillSecret(page, 'Code de l’authentificateur', totp(secret));
   await page
@@ -139,6 +168,14 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
     expect(await storageState(page)).toEqual(emptyStorage);
   }
   await signOut();
+  const newTab = await context.newPage();
+  await newTab.goto('/settings');
+  await expect(
+    newTab.getByRole('heading', { name: 'Connexion', exact: true }),
+  ).toBeVisible();
+  await expect(newTab.getByText(ended, { exact: true })).toHaveCount(0);
+  await expect(newTab.getByRole('alert')).toHaveCount(0);
+  await newTab.close();
   await passwordStep(page, info.project.name);
   await pace(page);
   await fillSecret(page, 'Code de l’authentificateur', totp(secret));
@@ -185,8 +222,13 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
     .getByRole('button', { name: 'Vérifier le code', exact: true })
     .click();
   await expect(page.getByText(invalid, { exact: true })).toBeVisible();
-  // A wrong TOTP gets the same generic refusal and clears the pending screen.
-  await passwordStep(page, info.project.name);
+  await expect(page.getByLabel('Code de secours', { exact: true })).toHaveValue(
+    '',
+  );
+  // Both retries use this same challenge, including switching factor modes.
+  await page
+    .getByRole('button', { name: 'Utiliser l’authentificateur', exact: true })
+    .click();
   await pace(page);
   await page
     .getByLabel('Code de l’authentificateur', { exact: true })
@@ -205,6 +247,15 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
     .click();
   await expect(page.getByText(invalid, { exact: true })).toBeVisible();
   await expect(page.getByText(ended, { exact: true })).toHaveCount(0);
+  await pace(page);
+  await fillSecret(page, 'Code de l’authentificateur', totp(secret));
+  await page
+    .getByRole('button', { name: 'Vérifier le code', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Bienvenue à bord' }),
+  ).toBeVisible();
+  await signOut();
   for (const email of [
     account(info.project.name).email,
     'unknown@example.invalid',
@@ -220,6 +271,10 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
     await expect(page.getByText(invalid, { exact: true })).toBeVisible();
     // Ticket #41: wrong credentials show ONE generic error, no session notice.
     await expect(page.getByText(ended, { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('E-mail', { exact: true })).toHaveValue(email);
+    await expect(page.getByLabel('Mot de passe', { exact: true })).toHaveValue(
+      '',
+    );
   }
   // Timestamp fixtures verify actual API policy without waiting 12 hours.
   for (const action of ['idle', 'absolute'] as const) {
@@ -233,10 +288,68 @@ test('real cookie authentication: enrollment, TOTP, backup, refusals, sign-out a
       page.getByRole('heading', { name: 'Bienvenue à bord' }),
     ).toBeVisible();
     changeServerSession(info.project.name, action);
-    await page.reload();
+    await page.clock.runFor(60_000);
+    await page.keyboard.press('Tab');
     await expect(page.getByText(ended, { exact: true })).toBeVisible();
   }
   expect(external).toEqual([]);
+  expect(await storageState(page)).toEqual(emptyStorage);
+});
+
+test('expired pending enrollment clears secrets, preserves e-mail and explains replacement before a new QR', async ({
+  page,
+}, info) => {
+  test.setTimeout(60_000);
+  await watchStorage(page);
+  await page.clock.install();
+  await page.goto('/sign-in');
+  await passwordStep(page, info.project.name, 'expiry');
+  await expect(page.getByTestId('auth-qr')).toBeVisible();
+  const oldKey = (await page.getByTestId('auth-key').textContent())!;
+  changeServerSession(info.project.name, 'flow', 'expiry');
+  await page.clock.runFor(10 * 60_000);
+  await expect(page.getByText(flowExpired, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(replaceEnrollment, { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId('auth-key')).toHaveCount(0);
+  await expect(page.getByTestId('auth-qr')).toHaveCount(0);
+  await expect(page.getByTestId('backup-codes')).toHaveCount(0);
+  await expect(page.getByLabel('E-mail', { exact: true })).toHaveValue(
+    account(info.project.name, 'expiry').email,
+  );
+  await expect(page.getByLabel('Mot de passe', { exact: true })).toHaveValue(
+    '',
+  );
+  expect(await storageState(page)).toEqual(emptyStorage);
+  await passwordStep(page, info.project.name, 'expiry');
+  await expect(page.getByTestId('auth-qr')).toBeVisible();
+  await expect(
+    page.getByText(replaceEnrollment, { exact: true }),
+  ).toBeVisible();
+  const newKey = (await page.getByTestId('auth-key').textContent())!;
+  expect(newKey !== oldKey).toBe(true);
+  await pace(page);
+  await fillSecret(page, 'Code de l’authentificateur', totp(newKey));
+  await page
+    .getByRole('button', { name: 'Vérifier le code', exact: true })
+    .click();
+  await expect(page.getByTestId('backup-codes')).toBeVisible();
+  await page
+    .getByRole('button', {
+      name: 'J’ai conservé mes codes de secours',
+      exact: true,
+    })
+    .click();
+  await page.getByRole('button', { name: 'Continuer', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Bienvenue à bord' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Paramètres', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Se déconnecter', exact: true })
+    .click();
+  await expect(page.getByLabel('E-mail', { exact: true })).toBeVisible();
   expect(await storageState(page)).toEqual(emptyStorage);
 });
 

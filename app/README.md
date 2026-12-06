@@ -37,7 +37,7 @@ with its real API and isolated synthetic accounts for each layout. Tests run
 serially and pace auth submissions to respect the shared IP limiter. Direct
 `test:browser` requires that disposable stack, `STACK_PASSWORD_FILE`,
 `STACK_POSTGRES_CONTAINER`, `DB_DISPOSABLE=1` and certificate trust supplied by
-the harness. The database helper only revokes/backdates test sessions; it adds
+the harness. The database helper only revokes/backdates test sessions and pending flows; it adds
 no API route and changes no sign-in policy.
 No cross-origin API fallback is configured. iOS export writes `app/dist-ios/`; no EAS account or native
 project is required. Generated `ios/`, `android/` and build folders are ignored.
@@ -77,12 +77,15 @@ project is required. Generated `ios/`, `android/` and build folders are ignored.
   setup material and factor codes out of retained variables/results. No tokens,
   persister, browser storage or service worker.
 - `src/auth/`: one session controller bootstraps from the API before showing
-  protected content. Any 401 (including credential refusals), sign-out or local
-  expiry cancels requests, clears both caches, disposes registered resources,
-  invalidates late responses and unmounts forms/navigators. Credential/factor
-  refusals show one generic sign-in error; session-bearing requests show the
-  session-ended notice. This classification uses the request category, without
-  reading an error response body. Feature consumers
+  protected content. A startup 401 is plain signed-out, with no error or
+  session-ended notice, including a first visit or a new tab after sign-out.
+  A 401 after an accepted session, sign-out or local session expiry cancels
+  requests, clears both caches, disposes registered resources, invalidates late
+  responses and unmounts forms/navigators. Only loss of an accepted session
+  shows « Session terminée. Reconnectez-vous. »; an explicit successful sign-out
+  returns to plain Sign-in. Refused passwords and codes stay on their current
+  form with one generic error. Request categories distinguish these refusals
+  without reading error response bodies. Feature consumers
   register transient resources through `useApiEnvironment().environment.registerDisposer`.
   Settings shows the API display name, Expo app version and server sign-out.
   Failed server sign-out clears the local screen immediately and requires an
@@ -93,8 +96,26 @@ First sign-in obtains the setup URI, renders its QR locally with pinned
 The password survives only until enrollment returns. A first TOTP enables the
 session, then backup codes are displayed once in transient component state;
 protected screens remain gated until the staff member confirms saving them.
-Reloading or restarting discards this material; no redisplay/recovery endpoint
-is implied. Later sign-ins accept TOTP or one-use backup codes. There are no
+On a refused password, the e-mail stays and the submitted password is cleared.
+On a refused code, the current enrollment/challenge and factor mode stay, the
+submitted code is cleared, and staff can retry. In particular, a wrong first
+code keeps the identical QR/key and hidden backup codes: no new password or
+enrollment request replaces the scanned authenticator entry.
+
+A memory-only ten-minute flow deadline starts conservatively at the successful
+password request's start time. Enrollment, wrong codes, rate limiting and network
+failures never extend it. Expiry is checked before submission and on resume as
+well as by timer; it cancels pending requests, ignores stale replies, removes
+QR/key/codes and returns to password entry with the e-mail preserved. After an
+expired setup, French guidance tells staff to delete the old McCar Riviera
+authenticator entry before scanning the new QR, and stays visible through the
+replacement setup. There is no routine restart button for a still-valid setup.
+The API uses the same generic refusal for wrong, expired or otherwise invalidated
+flows; a single 401 cannot prove flow expiry. Earlier invalidation elsewhere or
+challenge-attempt exhaustion therefore stays generic until the known local
+deadline. The server remains authoritative. Reloading discards this transient
+material; no redisplay/recovery endpoint is implied.
+Later sign-ins accept TOTP or one-use backup codes. There are no
 registration or password-reset links. Autofill metadata supports phone keyboards;
 the staff device rule governs browser password saving (L-03).
 
@@ -120,12 +141,19 @@ API; the camera and signature suites remain enabled. Recheck Node compatibility
 before changing this test dependency.
 
 CI runs root checks, both exports and Chromium at 390 and 1440 px. Unit tests
-cover schemas, cancellation, all-401 cleanup/disposal, form/autofill behavior,
+cover schemas, cancellation, accepted-session cleanup/disposal, plain startup
+sign-out, preserved retries, flow expiry/stale replies, form/autofill behavior,
 QR decoding, idle/absolute clocks, catalogue guards and adapter resources.
 Browser checks include first enrollment/copy/backup confirmation, later TOTP
 and backup use, consumed-code and credential refusals, sign-out, server
 revocation/expiry, no browser persistence, mock-clock activity and failure
-feedback, plus navigation, 799/800 px resizing and local fonts. Auth traces,
+feedback, retry of a wrong first code with the original key, expired setup and
+replacement guidance, plus navigation, 799/800 px resizing and local fonts.
+The route-error regression uses the shared QueryErrorBoundary at the screen, verifies
+generic French feedback and retries with a fresh query. Its fixture lives in
+`e2e/fixtures/route-error.tsx`; only the harness's temporary Caddy build context
+adds a Router wrapper. Ordinary production exports contain no fixture route.
+Auth traces,
 videos and screenshots stay disabled; no factor material belongs in artifacts. Staging desktop/phone browser demonstrations still require
 #43; physical-device and cross-browser usability checks are recorded separately
 in [testing guidance](../docs/testing.md). iOS export is a bundle check, not a

@@ -11,9 +11,11 @@ import { FactorForm } from './FactorForm';
 export function EnrollmentForm({
   uri,
   verified,
+  check,
 }: {
   uri: string;
   verified: (session: StaffSession) => void;
+  check: () => boolean;
 }) {
   const qr = useMemo(() => enrollmentQr(uri), [uri]);
   const [copied, setCopied] = useState<boolean | null>(null);
@@ -63,7 +65,7 @@ export function EnrollmentForm({
       {copied !== null && (
         <Label text={copied ? 'auth.copied' : 'auth.copyFailed'} />
       )}
-      <FactorForm enrollment verified={verified} />
+      <FactorForm enrollment verified={verified} check={check} />
     </View>
   );
 }

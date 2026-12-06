@@ -26,6 +26,7 @@ export function createApiEnvironment(
   };
   let redirectPending = false;
   const unauthorized = (context: UnauthorizedContext = 'session') => {
+    if (context === 'authentication') return;
     if (redirectPending) return;
     redirectPending = true;
     clearMemory();

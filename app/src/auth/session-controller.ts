@@ -13,7 +13,6 @@ export type SessionState = {
   epoch: number;
   session: StaffSession | null;
   ended: boolean;
-  invalid: boolean;
   signOutFailed: boolean;
   signingOut: boolean;
   warning: boolean;
@@ -24,20 +23,24 @@ export function createSessionController(environment: ApiEnvironment) {
     epoch: 0,
     session: null,
     ended: false,
-    invalid: false,
     signOutFailed: false,
     signingOut: false,
     warning: false,
   };
   const listeners = new Set<() => void>();
+  const resumeChecks = new Set<() => void>();
   let clock: ReturnType<typeof createSessionClock> | undefined;
   let generation = 0;
+  let accepted = false;
+  let signOutAccepted = false;
   const publish = (next: Partial<SessionState>) => {
     state = { ...state, ...next };
     for (const listener of listeners) listener();
   };
-  function reset(ended = false, invalid = false) {
+  function reset(ended = false) {
     generation++;
+    accepted = false;
+    signOutAccepted = false;
     clock?.dispose();
     clock = undefined;
     environment.clearMemory();
@@ -46,7 +49,6 @@ export function createSessionController(environment: ApiEnvironment) {
       epoch: state.epoch + 1,
       session: null,
       ended,
-      invalid,
       warning: false,
       signingOut: false,
       signOutFailed: false,
@@ -58,6 +60,7 @@ export function createSessionController(environment: ApiEnvironment) {
       return;
     }
     clock?.dispose();
+    accepted = true;
     const epoch = generation;
     clock = createSessionClock(session, {
       expire: () => reset(true),
@@ -75,7 +78,6 @@ export function createSessionController(environment: ApiEnvironment) {
       status: backupConfirmation ? 'backup-confirmation' : 'authenticated',
       session,
       ended: false,
-      invalid: false,
       signOutFailed: false,
     });
     clock.check();
@@ -90,7 +92,8 @@ export function createSessionController(environment: ApiEnvironment) {
     },
     reset,
     unauthorized(context: UnauthorizedContext = 'session') {
-      reset(context === 'session', context === 'authentication');
+      if (context === 'session')
+        reset(accepted || signOutAccepted || state.ended);
     },
     async start() {
       reset();
@@ -108,19 +111,34 @@ export function createSessionController(environment: ApiEnvironment) {
       }
     },
     accept,
+    dismissNotice() {
+      if (state.ended) publish({ ended: false });
+    },
     confirmBackup() {
       if (clock?.check() && state.status === 'backup-confirmation')
         publish({ status: 'authenticated' });
     },
     activity: () => clock?.activity(),
-    resume: () => clock?.check(),
+    resume() {
+      clock?.check();
+      for (const check of resumeChecks) check();
+    },
+    registerResume(check: () => void) {
+      resumeChecks.add(check);
+      return () => {
+        resumeChecks.delete(check);
+      };
+    },
     async signOut() {
       if (state.signingOut) return;
+      const hadSession = accepted || signOutAccepted;
       reset(); // Remove all protected data before waiting for the server.
+      signOutAccepted = hadSession;
       const epoch = generation;
       publish({ signingOut: true });
       try {
         await environment.api.signOut();
+        if (epoch === generation) signOutAccepted = false;
       } catch (error) {
         if (
           epoch === generation &&
@@ -134,6 +152,7 @@ export function createSessionController(environment: ApiEnvironment) {
     dispose() {
       generation++;
       clock?.dispose();
+      resumeChecks.clear();
       environment.clearMemory();
     },
   };

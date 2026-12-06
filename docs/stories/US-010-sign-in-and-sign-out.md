@@ -46,10 +46,17 @@ The shared Expo app now bootstraps the cookie session before protected screens,
 handles password → enrollment/challenge → TOTP/backup verification, and gates
 first-session business screens behind once-only backup-code confirmation.
 Setup offers a local QR and a selectable/copyable key for a same-phone
-authenticator. Every 401 clears memory and restarts the sign-in flow. Password,
-enrollment and factor refusals show one generic sign-in error; session-bearing
-requests show « Session terminée. Reconnectez-vous. ». Sign-out immediately
+authenticator. A startup 401 shows plain Sign-in. Refused passwords preserve the
+e-mail; refused codes preserve the current enrollment/challenge and clear only
+the submitted code, with one generic error. The same setup key remains valid for
+retry. Loss of an accepted session clears protected memory and shows
+« Session terminée. Reconnectez-vous. ». Sign-out immediately
 clears memory, revokes the server session, and offers retry if that request fails.
+
+Pending flows expire locally at ten minutes without renewal by retries. Expiry
+clears setup material and returns to password entry with the e-mail preserved;
+replacement setup tells staff to delete their old authenticator entry before
+scanning a new QR. See [flow and error handling](../../app/README.md).
 
 Typing, tapping and scrolling can renew the session at most once a minute.
 No timer or focus poll keeps an idle session alive. The local 30-minute idle

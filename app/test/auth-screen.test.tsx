@@ -7,8 +7,11 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ApiProvider } from '../src/api/ApiProvider';
-import { SessionProvider } from '../src/auth/SessionProvider';
+import { SessionProvider, useSession } from '../src/auth/SessionProvider';
+import type { SessionController } from '../src/auth/session-controller';
 import SignIn from '../src/app/sign-in';
+import { FLOW_MS } from '../src/auth/flow-clock';
+import { fr } from '../src/i18n/fr';
 
 vi.mock('expo-router', () => ({ Link: () => null }));
 vi.mock('expo-constants', () => ({ default: {} }));
@@ -21,7 +24,12 @@ const ended = 'Session terminée. Reconnectez-vous.';
 const invalid = 'Connexion refusée. Vérifiez vos identifiants et recommencez.';
 let root: Root;
 let container: HTMLDivElement;
-let routes: Record<string, () => Response>;
+let routes: Record<string, () => Response | Promise<Response>>;
+let controller: SessionController;
+function CaptureSession() {
+  controller = useSession().controller;
+  return null;
+}
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   routes = {
@@ -43,13 +51,17 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 async function render(children: ReactNode) {
   await act(async () =>
     root.render(
       <ApiProvider>
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          <CaptureSession />
+          {children}
+        </SessionProvider>
       </ApiProvider>,
     ),
   );
@@ -79,6 +91,49 @@ const alerts = () =>
     (alert) => alert.textContent,
   );
 
+const value = (label: string) =>
+  container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
+    ?.value;
+const key = () =>
+  container.querySelector('[data-testid="auth-key"]')?.textContent;
+const session = () =>
+  Response.json({
+    staffId: '123e4567-e89b-42d3-a456-426614174000',
+    displayName: 'Agent fictif',
+    mode: 'web',
+    expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+  });
+function setupEnrollment() {
+  routes['/api/auth/web/sign-in'] = () => Response.json({ next: 'enrollment' });
+  routes['/api/auth/web/enroll'] = () =>
+    Response.json({
+      totpURI: 'otpauth://totp/Synthetic?secret=JBSWY3DPEHPK3PXP',
+      backupCodes: ['synthetic-backup'],
+    });
+}
+async function password() {
+  await input('E-mail', 'stack-phone@example.invalid');
+  await input('Mot de passe', 'synthetic-password');
+  await press('Se connecter');
+}
+
+test('a first load without a session shows Sign-in with no error or ended-session notice', async () => {
+  await render(<SignIn />);
+  expect(alerts()).toEqual([]);
+  expect(value('E-mail')).toBe('');
+  expect(container.textContent).not.toContain(ended);
+});
+
+test('starting another sign-in dismisses the prior ended-session notice before a refused password', async () => {
+  routes['/api/auth/web/sign-in'] = () => new Response(null, { status: 401 });
+  await render(<SignIn />);
+  await act(async () => controller.reset(true));
+  expect(alerts()).toEqual([ended]);
+  await password();
+  expect(alerts()).toEqual([invalid]);
+  expect(value('E-mail')).toBe('stack-phone@example.invalid');
+});
+
 test.each([
   ['wrong password', 'stack-phone@example.invalid'],
   ['unknown account', 'unknown@example.invalid'],
@@ -88,12 +143,13 @@ test.each([
     routes['/api/auth/web/sign-in'] = () =>
       Response.json({ error: 'invalid_credentials' }, { status: 401 });
     await render(<SignIn />);
-    // Startup without a cookie is a 401 too; its notice is not asserted here.
     await input('E-mail', email);
     await input('Mot de passe', 'synthetic-wrong-password');
     await press('Se connecter');
     expect(alerts()).toEqual([invalid]);
     expect(container.textContent).not.toContain(ended);
+    expect(value('E-mail')).toBe(email);
+    expect(value('Mot de passe')).toBe('');
   },
 );
 
@@ -109,6 +165,11 @@ test('a wrong authenticator code shows the generic error, not « Session termin�
   await press('Vérifier le code');
   expect(alerts()).toEqual([invalid]);
   expect(container.textContent).not.toContain(ended);
+  expect(value('Code de l’authentificateur')).toBe('');
+  routes['/api/auth/web/verify'] = session;
+  await input('Code de l’authentificateur', '123456');
+  await press('Vérifier le code');
+  expect(alerts()).toEqual([]);
 });
 
 test('an enrollment password refusal shows one generic error and clears the password', async () => {
@@ -120,18 +181,14 @@ test('an enrollment password refusal shows one generic error and clears the pass
   await input('Mot de passe', 'synthetic-password');
   await press('Se connecter');
   expect(alerts()).toEqual([invalid]);
+  expect(value('E-mail')).toBe('stack-phone@example.invalid');
   expect(
     container.querySelector<HTMLInputElement>('input[type="password"]')!.value,
   ).toBe('');
 });
 
-test('a wrong first code clears setup material and shows one generic error', async () => {
-  routes['/api/auth/web/sign-in'] = () => Response.json({ next: 'enrollment' });
-  routes['/api/auth/web/enroll'] = () =>
-    Response.json({
-      totpURI: 'otpauth://totp/Synthetic?secret=JBSWY3DPEHPK3PXP',
-      backupCodes: ['synthetic-backup'],
-    });
+test('a wrong first code keeps the same setup key/QR and hidden backup codes, then retries successfully', async () => {
+  setupEnrollment();
   routes['/api/auth/web/verify'] = () =>
     Response.json({ error: 'invalid_factor' }, { status: 401 });
   await render(<SignIn />);
@@ -139,12 +196,33 @@ test('a wrong first code clears setup material and shows one generic error', asy
   await input('Mot de passe', 'synthetic-password');
   await press('Se connecter');
   expect(container.querySelector('[data-testid="auth-key"]')).not.toBeNull();
+  const original = key();
+  const qr = container.querySelector('[data-testid="auth-qr"]')!.innerHTML;
   await input('Code de l’authentificateur', '000000');
   await press('Vérifier le code');
   expect(alerts()).toEqual([invalid]);
+  expect(key() === original).toBe(true);
+  expect(
+    container.querySelector('[data-testid="auth-qr"]')!.innerHTML === qr,
+  ).toBe(true);
+  expect(value('Code de l’authentificateur')).toBe('');
+  expect(container.textContent).not.toContain('synthetic-backup');
+  routes['/api/auth/web/verify'] = session;
+  await input('Code de l’authentificateur', '123456');
+  await press('Vérifier le code');
   expect(container.querySelector('[data-testid="auth-key"]')).toBeNull();
   expect(container.querySelector('[data-testid="auth-qr"]')).toBeNull();
-  expect(container.textContent).not.toContain('synthetic-backup');
+  expect(container.textContent).toContain('synthetic-backup');
+  expect(
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([path]) => path === '/api/auth/web/enroll'),
+  ).toHaveLength(1);
+  expect(
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([path]) => path === '/api/auth/web/sign-in'),
+  ).toHaveLength(1);
 });
 
 test('a wrong backup code shows one generic error and clears the code field', async () => {
@@ -159,7 +237,128 @@ test('a wrong backup code shows one generic error and clears the code field', as
   await input('Code de secours', 'synthetic-backup');
   await press('Vérifier le code');
   expect(alerts()).toEqual([invalid]);
+  expect(value('Code de secours')).toBe('');
+  routes['/api/auth/web/verify'] = session;
+  await input('Code de secours', 'synthetic-valid-backup');
+  await press('Vérifier le code');
+  expect(alerts()).toEqual([]);
+});
+
+test.each(['timer', 'resume', 'submission'] as const)(
+  'expired enrollment clears its material on %s and keeps e-mail and replacement guidance',
+  async (trigger) => {
+    vi.useFakeTimers();
+    setupEnrollment();
+    await render(<SignIn />);
+    await password();
+    await input('Code de l’authentificateur', '123456');
+    if (trigger === 'timer')
+      await act(async () => vi.advanceTimersByTimeAsync(FLOW_MS));
+    else {
+      vi.setSystemTime(Date.now() + FLOW_MS);
+      if (trigger === 'resume')
+        await act(async () => window.dispatchEvent(new Event('focus')));
+      else await press('Vérifier le code');
+    }
+    expect(value('E-mail')).toBe('stack-phone@example.invalid');
+    expect(value('Mot de passe')).toBe('');
+    expect(key()).toBeUndefined();
+    expect(container.querySelector('[data-testid="auth-qr"]')).toBeNull();
+    expect(container.textContent).not.toContain('synthetic-backup');
+    expect(alerts()).toEqual([fr['auth.flowExpired']]);
+    expect(container.textContent).toContain(fr['auth.replaceEnrollment']);
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([path]) => path === '/api/auth/web/verify'),
+    ).toHaveLength(0);
+    await input('Mot de passe', 'synthetic-password');
+    await press('Se connecter');
+    expect(key()).toBeDefined();
+    expect(container.textContent).toContain(fr['auth.replaceEnrollment']);
+  },
+);
+
+test.each(['enroll', 'verify'] as const)(
+  'expiry cancels late %s replies without restoring keys, codes or a session',
+  async (method) => {
+    vi.useFakeTimers();
+    setupEnrollment();
+    let finish!: (response: Response) => void;
+    const original = routes[`/api/auth/web/${method}`] ?? session;
+    routes[`/api/auth/web/${method}`] = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    await render(<SignIn />);
+    await password();
+    if (method === 'verify') {
+      await input('Code de l’authentificateur', '123456');
+      await press('Vérifier le code');
+    }
+    await act(async () => vi.advanceTimersByTimeAsync(FLOW_MS));
+    await act(async () => finish(await original()));
+    expect(key()).toBeUndefined();
+    expect(container.textContent).not.toContain('synthetic-backup');
+    expect(value('E-mail')).toBe('stack-phone@example.invalid');
+    expect(alerts()).toEqual([fr['auth.flowExpired']]);
+  },
+);
+
+test('wrong codes, 429s and network failures never extend the original flow deadline', async () => {
+  vi.useFakeTimers();
+  setupEnrollment();
+  await render(<SignIn />);
+  await password();
+  for (const status of [401, 429, 'network'] as const) {
+    await act(async () => vi.advanceTimersByTimeAsync(3 * 60_000));
+    routes['/api/auth/web/verify'] = () => {
+      if (status === 'network') throw new Error('PRIVATE');
+      return new Response(null, { status });
+    };
+    await input('Code de l’authentificateur', '123456');
+    await press('Vérifier le code');
+    expect(key()).toBeDefined();
+  }
+  await act(async () => vi.advanceTimersByTimeAsync(60_000));
+  expect(key()).toBeUndefined();
+  expect(alerts()).toEqual([fr['auth.flowExpired']]);
+});
+
+test('expiry of a later challenge drops its code/mode and keeps e-mail without setup replacement guidance', async () => {
+  vi.useFakeTimers();
+  routes['/api/auth/web/sign-in'] = () => Response.json({ next: 'challenge' });
+  await render(<SignIn />);
+  await password();
+  await press('Utiliser un code de secours');
+  await input('Code de secours', 'synthetic-backup');
+  await act(async () => vi.advanceTimersByTimeAsync(FLOW_MS));
+  expect(value('Code de secours')).toBeUndefined();
+  expect(value('E-mail')).toBe('stack-phone@example.invalid');
+  expect(alerts()).toEqual([fr['auth.flowExpired']]);
+  expect(container.textContent).not.toContain(fr['auth.replaceEnrollment']);
+  await input('Mot de passe', 'synthetic-password');
+  await press('Se connecter');
+  expect(value('Code de l’authentificateur')).toBe('');
+});
+
+test('a password reply after ten minutes cannot issue an enrollment secret', async () => {
+  vi.useFakeTimers();
+  let finish!: (response: Response) => void;
+  routes['/api/auth/web/sign-in'] = () =>
+    new Promise((resolve) => {
+      finish = resolve;
+    });
+  await render(<SignIn />);
+  await password();
+  await act(async () => vi.advanceTimersByTimeAsync(FLOW_MS));
+  await act(async () => finish(Response.json({ next: 'enrollment' })));
+  expect(key()).toBeUndefined();
+  expect(value('E-mail')).toBe('stack-phone@example.invalid');
+  expect(alerts()).toEqual([fr['auth.flowExpired']]);
   expect(
-    container.querySelector('input[aria-label="Code de secours"]'),
-  ).toBeNull();
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([path]) => path === '/api/auth/web/enroll'),
+  ).toHaveLength(0);
 });

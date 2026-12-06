@@ -239,8 +239,14 @@ browser execution. Auth actions are paced against the unchanged shared IP
 limits. The suite covers first enrollment/QR/key copy/first TOTP/backup saved
 confirmation, reload with cookies, later TOTP and backup sign-in, one-use backup
 refusal, wrong/unknown passwords, wrong codes, sign-out and revoked sessions
-while open. Disposable PostgreSQL timestamp fixtures verify idle/absolute API
-refusal; no API test routes or relaxed limits are introduced. A mock-clock
+while open. First visits and new tabs after sign-out have no session-ended
+notice. Refused passwords retain e-mail; wrong first codes retry successfully
+with the original key/QR and one enrollment request. Later wrong codes retain
+the challenge and factor mode. A separate account per layout exercises expired
+pending enrollment, material cleanup, retained e-mail, old-authenticator-entry
+deletion guidance and successful replacement setup. Disposable PostgreSQL
+timestamp fixtures verify idle/absolute API refusal and pending-flow expiry;
+no API test routes or relaxed limits are introduced. A mock-clock
 browser test covers activity throttling, warning and automatic screen cleanup;
 unit clocks exercise the full 12-hour cap, network loss and suspended timers.
 Storage-write instrumentation and inspection cover localStorage, sessionStorage,
@@ -248,8 +254,19 @@ IndexedDB, Cache Storage and service workers throughout auth journeys. QR tests
 decode synthetic local matrices, and browser request checks reject external QR
 services. Form tests verify duplicate suppression, autofill, mode-switch clearing
 and backup confirmation. Session tests cover direct/query/mutation 401s, resource
-disposal, stale replies and failed sign-out retry. No auth screenshots, traces,
+disposal, stale replies and failed sign-out retry. Pending-flow clocks verify
+the ten-minute boundary, suspended-tab resume and no renewal by refused codes,
+rate limits or network errors; late enrollment/verification replies cannot
+restore expired material. No auth screenshots, traces,
 videos or factor material are retained.
+
+The generic route-error regression runs after accepted startup and exercises
+the real QueryErrorBoundary/ErrorScreen at the screen level at both widths. It checks generic
+French text, hides a synthetic private response/stack and verifies that retry
+removes the failed query and makes a fresh request. The fixture in
+`app/e2e/fixtures/route-error.tsx` receives a route wrapper only in the harness's
+temporary Caddy build context. Ordinary exports exclude that route. Startup
+connection-error recovery is tested separately.
 
 The harness exports only test-runner fixture paths and the name of its disposable
 PostgreSQL container. `STACK_POSTGRES_CONTAINER` plus `DB_DISPOSABLE=1` gates

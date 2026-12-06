@@ -364,15 +364,22 @@ their feature/deployment tickets.
 
 ### Browser authentication fixtures (ticket #41)
 
-`pnpm --filter @mccarriviera/deploy test:stack` provisions three disposable
-synthetic staff accounts: the existing HTTP-contract account and one per browser
-layout. The runner receives a protected password-file path, the disposable
+`pnpm --filter @mccarriviera/deploy test:stack` provisions five disposable
+synthetic staff accounts: the existing HTTP-contract account and two per browser
+layout (the main journey and an independent expired-enrollment journey). The runner receives a protected password-file path, the disposable
 PostgreSQL container name and `DB_DISPOSABLE=1`. Only runner-side helpers can
-revoke/backdate those synthetic sessions; the API has no test-only routes.
+revoke/backdate those synthetic sessions and pending flows; the API has no test-only routes.
 Browser tests run serially and pace auth requests to preserve the production IP
 limits. Traces, videos and screenshots are off, and no authenticator/backup
 material is printed or retained. The harness cleans its private credentials,
 browser CA store, containers and volumes after verification.
+
+The harness copies only the Caddy build inputs to a temporary directory and
+adds a wrapper for `app/e2e/fixtures/route-error.tsx` to that copy's shell routes.
+This exercises the actual route error boundary, safe French feedback and fresh
+query retry after an accepted session. The source route tree and ordinary
+production exports remain free of the throwing fixture. Startup connection
+errors and plain signed-out startup are separate regressions at both widths.
 
 When another checkout retains the default test subnet, set
 `STACK_TEST_NETWORK_PREFIX=172.30.41` (or another free `172.30.x` prefix) for the

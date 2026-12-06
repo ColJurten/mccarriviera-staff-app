@@ -164,3 +164,28 @@ test('session 401 feedback is classified from the request without reading error 
   expect(unauthorized).toHaveBeenCalledWith('session');
   expect(json).not.toHaveBeenCalled();
 });
+
+test('authentication 401s are sanitized and retryable without replacing a pending enrollment', async () => {
+  const refused = new Response('PRIVATE', { status: 401 });
+  const json = vi.spyOn(refused, 'json');
+  const transport = vi
+    .fn()
+    .mockResolvedValueOnce(refused)
+    .mockResolvedValueOnce(Response.json(session));
+  const api = createApiClient(vi.fn(), transport);
+  await expect(
+    api.verify({ kind: 'totp', code: '000000' }),
+  ).rejects.toMatchObject({
+    kind: 'unauthorized',
+    unauthorizedContext: 'authentication',
+  });
+  expect(transport).toHaveBeenCalledOnce();
+  expect(json).not.toHaveBeenCalled();
+  await expect(api.verify({ kind: 'totp', code: '123456' })).resolves.toEqual(
+    session,
+  );
+  expect(transport.mock.calls.map(([path]) => path)).toEqual([
+    '/api/auth/web/verify',
+    '/api/auth/web/verify',
+  ]);
+});

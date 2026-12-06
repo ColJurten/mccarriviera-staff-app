@@ -4,7 +4,7 @@ import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import https from 'node:https';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -25,14 +25,18 @@ const composeArgs = [
   '-f',
   'deploy/compose.local.yml',
 ];
-const run = (binary, args, options = {}) =>
+const run = (binary, args, options = {}, seconds = 300) =>
   new Promise((resolve, reject) => {
-    const child = spawn('timeout', ['--signal=TERM', '300', binary, ...args], {
-      cwd: root,
-      env,
-      stdio: options.input ? ['pipe', 'inherit', 'inherit'] : 'inherit',
-      ...options,
-    });
+    const child = spawn(
+      'timeout',
+      ['--signal=TERM', String(seconds), binary, ...args],
+      {
+        cwd: root,
+        env,
+        stdio: options.input ? ['pipe', 'inherit', 'inherit'] : 'inherit',
+        ...options,
+      },
+    );
     if (options.input) child.stdin.end(options.input);
     child.once('error', reject);
     child.once('exit', (code) =>
@@ -94,6 +98,43 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     void cleanup().finally(() => process.exit(1));
   });
 try {
+  // Keep the throwing route out of ordinary production exports. Only Caddy's
+  // disposable browser image sees this temporary, isolated copy of the app.
+  const browserContext = path.join(directory, 'browser-context');
+  await mkdir(browserContext);
+  for (const source of [
+    'package.json',
+    'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
+    'tsconfig.base.json',
+    '.dockerignore',
+    'app',
+    'packages/shared',
+    'deploy/caddy',
+  ]) {
+    await cp(path.join(root, source), path.join(browserContext, source), {
+      recursive: true,
+      filter: (file) =>
+        ![
+          'node_modules',
+          'dist',
+          'dist-ios',
+          '.expo',
+          'test-results',
+          'playwright-report',
+        ].includes(path.basename(file)),
+    });
+  }
+  await writeFile(
+    path.join(browserContext, 'app/src/app/(shell)/route-error.tsx'),
+    "export { default, ErrorBoundary } from '../../../e2e/fixtures/route-error';\n",
+  );
+  const browserOverride = path.join(directory, 'browser.yml');
+  await writeFile(
+    browserOverride,
+    `services:\n  caddy:\n    build:\n      context: ${JSON.stringify(browserContext)}\n`,
+  );
+  composeArgs.push('-f', browserOverride);
   await run('bash', ['scripts/local-secrets.sh']);
   const entries = (await readFile(envFile, 'utf8'))
     .trim()
@@ -123,7 +164,7 @@ try {
     '--password-file',
     passwordFile,
   ]);
-  for (const layout of ['phone', 'laptop']) {
+  for (const layout of ['phone', 'laptop', 'expiry-phone', 'expiry-laptop']) {
     await run('pnpm', [
       '--filter',
       '@mccarriviera/api',
@@ -286,7 +327,8 @@ try {
     STACK_POSTGRES_CONTAINER: `${project}-postgres-1`,
     DB_DISPOSABLE: '1',
   };
-  await run('pnpm', ['--filter', '@mccarriviera/app', 'test:browser']);
+  // Serial real-auth journeys include deliberate pacing against the IP limiter.
+  await run('pnpm', ['--filter', '@mccarriviera/app', 'test:browser'], {}, 420);
   await compose('stop', 'api');
   const unavailable = await get('/api/health');
   assert.equal(unavailable.status, 502);

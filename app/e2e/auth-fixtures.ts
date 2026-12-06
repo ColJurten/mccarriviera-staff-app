@@ -6,20 +6,25 @@ import type { Page } from '@playwright/test';
 export const ended = 'Session terminée. Reconnectez-vous.';
 export const invalid =
   'Connexion refusée. Vérifiez vos identifiants et recommencez.';
-export function account(layout: string) {
+export const flowExpired =
+  'La connexion a expiré. Saisissez à nouveau votre mot de passe.';
+export const replaceEnrollment =
+  'Avant de scanner le nouveau QR code, supprimez l’ancienne entrée McCar Riviera de votre application d’authentification.';
+export function account(layout: string, purpose: 'main' | 'expiry' = 'main') {
   if (!['phone', 'laptop'].includes(layout))
     throw new Error('Unknown test layout');
   return {
-    email: `stack-${layout}@example.invalid`,
+    email: `stack-${purpose === 'expiry' ? 'expiry-' : ''}${layout}@example.invalid`,
     password: readFileSync(process.env.STACK_PASSWORD_FILE!, 'utf8'),
   };
 }
 // Only the disposable harness exposes a container. No API test endpoint or runtime policy change.
 export function changeServerSession(
   layout: string,
-  action: 'revoke' | 'idle' | 'absolute',
+  action: 'revoke' | 'idle' | 'absolute' | 'flow',
+  purpose: 'main' | 'expiry' = 'main',
 ) {
-  const { email } = account(layout);
+  const { email } = account(layout, purpose);
   const container = process.env.STACK_POSTGRES_CONTAINER;
   if (
     process.env.DB_DISPOSABLE !== '1' ||
@@ -27,11 +32,13 @@ export function changeServerSession(
   )
     throw new Error('Disposable browser stack required');
   const mutation =
-    action === 'revoke'
-      ? 'DELETE FROM auth_sessions'
-      : action === 'idle'
-        ? "UPDATE auth_sessions SET expires_at = clock_timestamp() - interval '1 second'"
-        : "UPDATE auth_sessions SET authenticated_at = clock_timestamp() - interval '12 hours'";
+    action === 'flow'
+      ? "UPDATE auth_flows SET expires_at = clock_timestamp() - interval '1 second'"
+      : action === 'revoke'
+        ? 'DELETE FROM auth_sessions'
+        : action === 'idle'
+          ? "UPDATE auth_sessions SET expires_at = clock_timestamp() - interval '1 second'"
+          : "UPDATE auth_sessions SET authenticated_at = clock_timestamp() - interval '12 hours'";
   execFileSync(
     'docker',
     [
@@ -90,9 +97,13 @@ export async function fillSecret(page: Page, label: string, value: string) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }, value);
 }
-export async function passwordStep(page: Page, layout: string) {
+export async function passwordStep(
+  page: Page,
+  layout: string,
+  purpose: 'main' | 'expiry' = 'main',
+) {
   await pace(page);
-  const credentials = account(layout);
+  const credentials = account(layout, purpose);
   await page.getByLabel('E-mail', { exact: true }).fill(credentials.email);
   await fillSecret(page, 'Mot de passe', credentials.password);
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();

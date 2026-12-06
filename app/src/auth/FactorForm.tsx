@@ -8,9 +8,11 @@ import { useSubmission } from './use-submission';
 export function FactorForm({
   enrollment = false,
   verified,
+  check = () => true,
 }: {
   enrollment?: boolean;
   verified: (session: StaffSession) => void;
+  check?: () => boolean;
 }) {
   const api = useApi();
   const [kind, setKind] = useState<'totp' | 'backup'>('totp');
@@ -18,12 +20,13 @@ export function FactorForm({
   const { busy, error, submit } = useSubmission();
   const valid = kind === 'totp' ? /^\d{6}$/.test(code) : code.trim().length > 0;
   const send = () => {
-    if (!valid) return;
-    void submit(async () => {
+    if (!valid || !check()) return;
+    void submit(async (signal) => {
       const input = { kind, code: code.trim() };
       setCode('');
       try {
-        verified(await api.verify(input));
+        const session = await api.verify(input, signal);
+        if (!signal.aborted && check()) verified(session);
       } finally {
         input.code = '';
       }
