@@ -64,3 +64,89 @@ test.each([
   expect(error).toMatchObject({ kind, message: 'API request failed' });
   expect(JSON.stringify(error)).not.toContain('PRIVATE');
 });
+
+test('all auth submissions validate shared schemas, use cookies and sanitize 429/401', async () => {
+  const unauthorized = vi.fn();
+  const fetcher = vi.fn().mockImplementation(async (path: string) => {
+    if (path.endsWith('sign-in')) return Response.json({ next: 'enrollment' });
+    if (path.endsWith('enroll'))
+      return Response.json({
+        totpURI: 'synthetic-uri',
+        backupCodes: ['synthetic'],
+      });
+    if (path.endsWith('verify')) return Response.json(session);
+    return Response.json({ success: true });
+  });
+  const api = createApiClient(unauthorized, fetcher);
+  await api.signIn({
+    email: 'fictif@example.invalid',
+    password: 'synthetic-password',
+  });
+  await api.enroll({ password: 'synthetic-password' });
+  await api.verify({ kind: 'totp', code: '123456' });
+  await api.signOut();
+  expect(fetcher.mock.calls.map(([path]) => path)).toEqual([
+    '/api/auth/web/sign-in',
+    '/api/auth/web/enroll',
+    '/api/auth/web/verify',
+    '/api/auth/sign-out',
+  ]);
+  for (const [, init] of fetcher.mock.calls)
+    expect(init).toMatchObject({
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+    });
+  await expect(
+    api.signIn({ email: 'invalid', password: 'x' }),
+  ).rejects.toMatchObject({ kind: 'request' });
+  expect(fetcher).toHaveBeenCalledTimes(4);
+  for (const status of [429, 401]) {
+    fetcher.mockResolvedValue(new Response('PRIVATE', { status }));
+    await expect(
+      api.verify({ kind: 'backup', code: 'synthetic' }),
+    ).rejects.toMatchObject({
+      kind: status === 401 ? 'unauthorized' : 'rate-limited',
+      message: 'API request failed',
+    });
+  }
+  expect(unauthorized).toHaveBeenCalledOnce();
+});
+test('aborts direct requests and rejects stale JSON even when transport ignores abort', async () => {
+  let finish!: (value: Response) => void;
+  const api = createApiClient(
+    vi.fn(),
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const pending = api.verify({ kind: 'totp', code: '123456' });
+  api.cancelAll();
+  finish(Response.json(session));
+  await expect(pending).rejects.toMatchObject({ kind: 'cancelled' });
+  const abort = new AbortController();
+  abort.abort();
+  await expect(api.getSession({}, abort.signal)).rejects.toMatchObject({
+    kind: 'cancelled',
+  });
+});
+
+test('a reset during JSON parsing discards the decoded session', async () => {
+  let decode!: (value: unknown) => void;
+  const response = {
+    status: 200,
+    ok: true,
+    json: () =>
+      new Promise((resolve) => {
+        decode = resolve;
+      }),
+  } as Response;
+  const api = createApiClient(vi.fn(), async () => response);
+  const pending = api.getSession();
+  await Promise.resolve();
+  api.cancelAll();
+  decode(session);
+  await expect(pending).rejects.toMatchObject({ kind: 'cancelled' });
+});

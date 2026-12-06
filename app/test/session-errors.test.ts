@@ -32,7 +32,7 @@ test('concurrent client 401s share a redirect; a later 401 clears memory and red
       }),
       expect.objectContaining({
         status: 'rejected',
-        reason: expect.objectContaining({ kind: 'unauthorized' }),
+        reason: expect.objectContaining({ kind: 'cancelled' }),
       }),
     ]);
     await pending;

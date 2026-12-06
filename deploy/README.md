@@ -361,3 +361,20 @@ or grant browser PUTs to final buckets. The frontend's HTTPS development proxy
 must also make local storage reachable over HTTPS when the browser blocks mixed
 content. Browser/device upload screens and hosted resource changes remain with
 their feature/deployment tickets.
+
+### Browser authentication fixtures (ticket #41)
+
+`pnpm --filter @mccarriviera/deploy test:stack` provisions three disposable
+synthetic staff accounts: the existing HTTP-contract account and one per browser
+layout. The runner receives a protected password-file path, the disposable
+PostgreSQL container name and `DB_DISPOSABLE=1`. Only runner-side helpers can
+revoke/backdate those synthetic sessions; the API has no test-only routes.
+Browser tests run serially and pace auth requests to preserve the production IP
+limits. Traces, videos and screenshots are off, and no authenticator/backup
+material is printed or retained. The harness cleans its private credentials,
+browser CA store, containers and volumes after verification.
+
+When another checkout retains the default test subnet, set
+`STACK_TEST_NETWORK_PREFIX=172.30.41` (or another free `172.30.x` prefix) for the
+harness only. Its temporary Compose override keeps the trusted proxy and real
+network probes on that subnet without altering the local deployment files.

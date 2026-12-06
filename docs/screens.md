@@ -1,12 +1,12 @@
 # Screens and navigation · US-003
 
 Expo Router owns navigation. The route groups `(shell)` and `(flows)` do not
-appear in URLs. These are French placeholders, with no authentication bypass,
-credentials form, business writes or real records. `/demo` links are synthetic.
-A request returning 401 clears memory and replaces the route with Sign-in.
-Concurrent callbacks share a redirect while it is being scheduled; later 401s
-repeat cleanup and redirect, including after browser Back.
-Empty stubs do not request or fabricate a session at startup.
+appear in URLs. The shell and flows require an API-confirmed session at startup. These business
+screens remain French placeholders with synthetic `/demo` links; sign-in and
+Settings are implemented for the web (US-010/US-015, ticket #41).
+Any 401, sign-out or local expiry clears memory, cancels requests and unmounts
+protected screens before returning to Sign-in. Back/deep links cannot restore
+that screen tree. Generic errors never expose API bodies or account status.
 
 | URL | Route under `app/src/app/` | Screen |
 |---|---|---|
@@ -17,8 +17,8 @@ Empty stubs do not request or fabricate a session at startup.
 | `/clients/:id` | `(shell)/clients/[id].tsx` | Fiche client |
 | `/contracts` | `(shell)/contracts/index.tsx` | Contrats |
 | `/contracts/:id` | `(shell)/contracts/[id].tsx` | Détail du contrat |
-| `/settings` | `(shell)/settings.tsx` | Paramètres, connection check, link to Sign-in |
-| `/sign-in` | `sign-in.tsx` | Connexion (stub, no form) |
+| `/settings` | `(shell)/settings.tsx` | Paramètres, staff name, build version, server sign-out |
+| `/sign-in` | `sign-in.tsx` | Password → authenticator setup/code → once-only backup confirmation |
 | `/depart` | `(flows)/depart/index.tsx` | Départ 1 · Véhicule |
 | `/depart/:step` | `(flows)/depart/[step].tsx` | Départ 2 Client, 3 Tarif, 4 Aperçu, 5 Signature |
 | `/retour` | `(flows)/retour/index.tsx` | Retour 1 · Véhicule |
@@ -36,7 +36,15 @@ Flows replace both shell layouts with the wordmark, numbered steps and Quitter.
 All steps link to each other, have next/back navigation, and Quitter/final
 return goes to Accueil. Invalid step numbers show a French unavailable page
 and a link to the first step. `/depart/1` and `/retour/1` also show the first step.
-Sign-in has no onward sign-in simulation. Authentication is #41.
+Sign-in is a centred themed card below the wordmark at both widths. The first
+sign-in shows a locally rendered QR and selectable/copyable key, asks for a first
+TOTP, then shows backup codes once with a saved confirmation. Later sign-ins
+offer a six-digit code or a one-use backup code. No sign-up/reset links. Fields
+declare username/current-password/one-time-code autofill. Enrollment material
+stays outside the protected screen tree and is discarded on reset/unmount.
+Settings clears the screen immediately on sign-out; a server failure offers a
+French retry notice. Idle expiry has a one-minute warning, with input-driven
+session checks at most once a minute and no background/focus polling.
 
 ```mermaid
 flowchart TD
@@ -68,7 +76,8 @@ flowchart TD
 ```
 
 The diagram shows adjacent steps; the numbered header also allows any step to
-be opened directly. The shell has no fabricated counters or account details.
+be opened directly. The shell has no fabricated counters; Settings displays the signed-in staff name.
 Tokens and structure follow the [design reference](design/README.md), ADR-0002,
-ADR-0011, ADR-0021 and ADR-0025. API errors render only the generic French error
-screen with Réessayer; retry removes all cached queries before remounting.
+ADR-0011, ADR-0021 and ADR-0025. Business-query errors use the generic French error screen with Réessayer;
+retry removes cached queries before remounting. Authentication failures use
+generic catalogue feedback inside the sign-in card.

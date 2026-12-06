@@ -40,6 +40,31 @@ const run = (binary, args, options = {}) =>
     );
   });
 const compose = (...args) => run('docker', [...composeArgs, ...args]);
+// Test-only override permits coexistence with another checkout's stopped network.
+const networkPrefix = process.env.STACK_TEST_NETWORK_PREFIX ?? '172.30.40';
+if (!/^172\.30\.(?:[1-9]\d?|1\d\d|2[0-4]\d|25[0-4])$/.test(networkPrefix))
+  throw new Error('Invalid test network prefix');
+if (networkPrefix !== '172.30.40') {
+  const overrideFile = path.join(directory, 'network.yml');
+  await writeFile(
+    overrideFile,
+    `services:
+  caddy:
+    networks:
+      default:
+        ipv4_address: ${networkPrefix}.10
+  api:
+    environment:
+      TRUSTED_PROXY_IP: ${networkPrefix}.10
+networks:
+  default:
+    ipam:
+      config: !override
+        - subnet: ${networkPrefix}.0/24
+`,
+  );
+  composeArgs.push('-f', overrideFile);
+}
 const probes = new Set();
 let cleaning;
 const cleanup = () =>
@@ -98,6 +123,22 @@ try {
     '--password-file',
     passwordFile,
   ]);
+  for (const layout of ['phone', 'laptop']) {
+    await run('pnpm', [
+      '--filter',
+      '@mccarriviera/api',
+      'staff',
+      'create',
+      '--actor',
+      '00000000-0000-4000-8000-000000000001',
+      '--email',
+      `stack-${layout}@example.invalid`,
+      '--name',
+      'Agent navigateur fictif',
+      '--password-file',
+      passwordFile,
+    ]);
+  }
   await compose('up', '-d', '--build', '--wait');
   const caFile = path.join(directory, 'root.crt');
   await compose(
@@ -166,8 +207,8 @@ try {
   // The fourth request from one peer must exhaust its own budget; the other
   // peer must still get an ordinary credential refusal. Never log response bodies.
   for (const [ip, expected] of [
-    ['172.30.40.20', [401, 401, 401, 429]],
-    ['172.30.40.21', [401]],
+    [`${networkPrefix}.20`, [401, 401, 401, 429]],
+    [`${networkPrefix}.21`, [401]],
   ]) {
     const name = `${project}-probe-${ip.split('.').at(-1)}`;
     probes.add(name);
@@ -200,7 +241,7 @@ try {
         '--ip',
         ip,
         '--add-host',
-        'caddy:172.30.40.10',
+        `caddy:${networkPrefix}.10`,
         '-v',
         `${caFile}:/tmp/root.crt:ro`,
         '-e',
@@ -242,6 +283,8 @@ try {
     NODE_EXTRA_CA_CERTS: caFile,
     STACK_BASE_URL: 'https://localhost',
     STACK_PASSWORD_FILE: passwordFile,
+    STACK_POSTGRES_CONTAINER: `${project}-postgres-1`,
+    DB_DISPOSABLE: '1',
   };
   await run('pnpm', ['--filter', '@mccarriviera/app', 'test:browser']);
   await compose('stop', 'api');

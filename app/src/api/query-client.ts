@@ -2,24 +2,32 @@ import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError, createApiClient, type Transport } from './client';
 
 export function createApiEnvironment(
-  redirectToSignIn: () => void,
+  onUnauthorized: () => void,
   transport?: Transport,
 ) {
+  const disposers = new Set<() => void>();
+  const clearMemory = () => {
+    api.cancelAll();
+    void queryClient.cancelQueries();
+    queryClient.clear();
+    for (const dispose of disposers) {
+      try {
+        dispose();
+      } catch {
+        /* Continue clearing the remaining resources. */
+      }
+    }
+    disposers.clear();
+  };
   let redirectPending = false;
   const unauthorized = () => {
     if (redirectPending) return;
     redirectPending = true;
-    try {
-      // Cancellation signals are propagated by query functions; remove all in-memory data.
-      void queryClient.cancelQueries();
-      queryClient.clear();
-      redirectToSignIn();
-    } finally {
-      // Collapse this turn's client/cache callbacks, then allow later 401s.
-      setTimeout(() => {
-        redirectPending = false;
-      }, 0);
-    }
+    clearMemory();
+    onUnauthorized();
+    queueMicrotask(() => {
+      redirectPending = false;
+    });
   };
   const onError = (error: unknown) => {
     if (error instanceof ApiError && error.kind === 'unauthorized')
@@ -29,10 +37,25 @@ export function createApiEnvironment(
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
-      queries: { retry: false, refetchOnWindowFocus: false },
+      queries: {
+        retry: false,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+      },
       mutations: { retry: false },
     },
   });
   const api = createApiClient(unauthorized, transport);
-  return { queryClient, api };
+  return {
+    queryClient,
+    api,
+    clearMemory,
+    registerDisposer(dispose: () => void) {
+      disposers.add(dispose);
+      return () => {
+        disposers.delete(dispose);
+      };
+    },
+  };
 }
+export type ApiEnvironment = ReturnType<typeof createApiEnvironment>;

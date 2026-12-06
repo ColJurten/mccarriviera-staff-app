@@ -38,11 +38,56 @@ export const fr = {
   'flow.steps': 'Étapes du parcours',
   'flow.description':
     'Ce parcours est en préparation. Vous pouvez en parcourir les étapes.',
-  'signIn.description': 'La connexion sécurisée sera disponible prochainement.',
+  'signIn.description': 'Connectez-vous avec votre compte personnel.',
   'session.check': 'Vérifier la connexion',
   'session.checking': 'Vérification en cours…',
   'session.valid': 'Connexion vérifiée.',
-  'session.ended': 'Votre session est terminée. Veuillez vous reconnecter.',
+  'session.ended': 'Session terminée. Reconnectez-vous.',
+  'session.warning':
+    'Votre session se termine dans une minute. Enregistrez votre travail.',
+  'auth.introduction':
+    'Votre compte personnel, puis le code de votre application d’authentification.',
+  'auth.email': 'E-mail',
+  'auth.password': 'Mot de passe',
+  'auth.signIn': 'Se connecter',
+  'auth.working': 'Connexion en cours…',
+  'auth.invalid':
+    'Connexion refusée. Vérifiez vos identifiants et recommencez.',
+  'auth.failed': 'Connexion impossible. Vérifiez votre connexion et réessayez.',
+  'auth.rateLimited': 'Trop de tentatives, réessayez dans un instant',
+  'auth.setupTitle': 'Configurer l’authentificateur',
+  'auth.setupHelp':
+    'Avec le développeur, scannez ce QR code dans votre application d’authentification, ou saisissez la clé sur le même téléphone.',
+  'auth.qr': 'QR code de configuration de l’authentificateur',
+  'auth.key': 'Clé de configuration',
+  'auth.copyKey': 'Copier la clé',
+  'auth.copied': 'Clé copiée.',
+  'auth.copyFailed': 'Copie impossible. Sélectionnez et copiez la clé.',
+  'auth.firstCode':
+    'Saisissez un premier code pour confirmer la configuration.',
+  'auth.factorTitle': 'Vérifier votre identité',
+  'auth.codeHelp':
+    'Saisissez le code à six chiffres de votre application d’authentification.',
+  'auth.code': 'Code de l’authentificateur',
+  'auth.backupCode': 'Code de secours',
+  'auth.backupHelp':
+    'Chaque code de secours ne peut être utilisé qu’une seule fois.',
+  'auth.verify': 'Vérifier le code',
+  'auth.useBackup': 'Utiliser un code de secours',
+  'auth.useTotp': 'Utiliser l’authentificateur',
+  'auth.backupTitle': 'Codes de secours',
+  'auth.backupNotice':
+    'Ces codes ne seront affichés qu’une seule fois. Conservez-les dans un endroit sûr avant de continuer.',
+  'auth.saveConfirmation': 'J’ai conservé mes codes de secours',
+  'auth.saved': 'Codes conservés ✓',
+  'auth.restart': 'Recommencer la connexion',
+  'auth.signOut': 'Se déconnecter',
+  'auth.signingOut': 'Déconnexion en cours…',
+  'auth.signOutFailed':
+    'Les données ont été effacées de cet écran. La déconnexion du serveur a échoué. Réessayez avant de quitter cet appareil.',
+  'auth.retrySignOut': 'Réessayer la déconnexion',
+  'settings.staff': 'Compte connecté',
+  'settings.version': 'Version de l’application',
   'error.title': 'Une erreur est survenue',
   'error.description': 'Veuillez réessayer dans quelques instants.',
   'error.retry': 'Réessayer',

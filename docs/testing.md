@@ -196,7 +196,7 @@ emulated touch, clearing, resize and duplicate-confirm suppression. PNGs and
 normalized points must match the stored capture. This is Chromium automation;
 physical finger/trackpad and supported-browser usability belong to #32.
 
-### US-003 skeleton browser suite
+### US-003 / US-010 / US-015 browser suite
 
 ```sh
 pnpm --filter @mccarriviera/app build:ios
@@ -233,6 +233,31 @@ Metro; exact CSS hashes cover only its pinned HTML reset and LogBox styles.
 Static mode, CI and this browser suite retain `script-src 'self'`,
 without inline scripts or eval exceptions. Rebuild/reconcile the base Compose
 file with `--remove-orphans` to return to static mode.
+
+Ticket #41 adds isolated synthetic accounts for each layout and serializes
+browser execution. Auth actions are paced against the unchanged shared IP
+limits. The suite covers first enrollment/QR/key copy/first TOTP/backup saved
+confirmation, reload with cookies, later TOTP and backup sign-in, one-use backup
+refusal, wrong/unknown passwords, wrong codes, sign-out and revoked sessions
+while open. Disposable PostgreSQL timestamp fixtures verify idle/absolute API
+refusal; no API test routes or relaxed limits are introduced. A mock-clock
+browser test covers activity throttling, warning and automatic screen cleanup;
+unit clocks exercise the full 12-hour cap, network loss and suspended timers.
+Storage-write instrumentation and inspection cover localStorage, sessionStorage,
+IndexedDB, Cache Storage and service workers throughout auth journeys. QR tests
+decode synthetic local matrices, and browser request checks reject external QR
+services. Form tests verify duplicate suppression, autofill, mode-switch clearing
+and backup confirmation. Session tests cover direct/query/mutation 401s, resource
+disposal, stale replies and failed sign-out retry. No auth screenshots, traces,
+videos or factor material are retained.
+
+The harness exports only test-runner fixture paths and the name of its disposable
+PostgreSQL container. `STACK_POSTGRES_CONTAINER` plus `DB_DISPOSABLE=1` gates
+revocation/backdating helpers. Never point those helpers at developer or hosted
+databases. Human checks still include same-phone key copying into an authenticator,
+physical touch/keyboard usability, current Safari/Chrome/Edge/Firefox and the
+staging demonstrations required by the story DoD. iOS export proves import
+compatibility; native session/clipboard/activity support remains P7.
 
 Manual browser checks still cover keyboard focus, 44 px targets, wrapping,
 text enlargement and current supported desktop/phone browsers. Hosted staging

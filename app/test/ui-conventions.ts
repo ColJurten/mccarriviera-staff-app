@@ -55,7 +55,8 @@ export function violations(source: string): string[] {
     }
     if (
       ts.isImportDeclaration(node) &&
-      ts.isStringLiteral(node.moduleSpecifier)
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      !node.importClause?.isTypeOnly
     ) {
       const name = node.moduleSpecifier.text;
       if (
