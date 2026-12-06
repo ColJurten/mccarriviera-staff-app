@@ -34,4 +34,12 @@ cleanup remain frontend work. [US-007](US-007-audit-trail-and-immutability.md) (
 writer failure rolls back the reset and revocation. This supplies the deferred
 audit implementation; acceptance checkboxes remain for human review.
 
-Settled on 2026-11-14 (F-33): a follow-up ticket removes the per-account lockout of the password step.
+Settled on 2026-11-14 (F-33), implemented in ticket #38: password attempts have
+only IP limits. Within that IP budget, a correct password always reaches the
+code step. Better Auth 1.7.20 retains its password-gated account protection:
+10 consecutive failed TOTP/backup sign-in checks cause a 900-second factor lock,
+shared across transports and replacement challenges; success or lock expiry
+resets the count. Each sign-in challenge allows five failures before a new
+password sign-in is required. Initial enrollment keeps the existing factor IP
+limit. See the [API contract](../../api/README.md) for the exact policy and
+residual risks. Story checkboxes remain pending complete frontend review.

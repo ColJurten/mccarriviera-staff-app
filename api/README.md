@@ -83,25 +83,50 @@ must reconcile the mismatch before the front-end ticket. Direct bearer storage
 with expo-secure-store is an option for that decision, not an approved mechanism.
 Screens and device integration remain their own stories.
 
-Passwords need 12–128 characters when provisioned/reset. Unknown e-mail and
-wrong password return the same `401 { error: "invalid_credentials" }`; factor
-failures return `invalid_factor`. Password entry points share a persisted
+Passwords need 12–128 characters when provisioned/reset. Unknown e-mail,
+inactive accounts (even with their correct password) and wrong passwords return
+the same `401 { error: "invalid_credentials" }`, without cookies. Every request
+still performs Better Auth's real password verification or dummy password hash;
+inactive accounts have no fast rejection path. Factor failures return
+`invalid_factor`. Password entry points share a persisted
 3-per-10-second limit per client IP; enrollment/TOTP/backup entry points share a
-separate per-IP limit, returning `429 { error: "rate_limited" }`. A shared
-native/web account budget permits at most three failed passwords per 10-second
-window, including unknown/inactive accounts and enrollment password checks.
-Normalization is case-insensitive, with HMAC keys instead of stored e-mails/IPs.
-Correct passwords do not consume the account failure budget. Counters survive
-app restarts and failed authentication work. Failures may temporarily lock an
-account even from another IP; attempts during lockout do not extend the account
-window. Once the attacker stops, the account budget recovers within 10 seconds.
-A continuing attacker can restart the lockout every window: one anonymous client
-sending three wrong passwords every 10 seconds can keep a named staff account
-locked out indefinitely, even with correct Caddy configuration. A distributed
-guesser still gets about 25,920 password guesses per account per day at this
-limit; a guessed password still requires TOTP. These residual risks need developer
-review when tuning the window. Per-IP limits count all attempts, including
-successes. IPs/user agents are not stored on sessions.
+separate 3-per-10-second IP limit, returning `429 { error: "rate_limited" }`.
+Both groups are shared across native/web, count all requests including successes,
+and survive app restarts and authentication rollback. IPv4-mapped addresses
+share their IPv4 bucket; IPv6 addresses share their /64. Keys are HMACs rather
+than stored IPs. IPs/user agents are not stored on sessions.
+
+There is no password account budget, including enrollment password checks
+(ticket #38, US-010/US-015, ADR-0012, F-33). Wrong passwords from other addresses
+cannot block a correct password: within its IP budget, it always starts the
+enrollment or authenticator step. Failed password/enrollment work rolls back;
+it creates no usable session or flow.
+
+After enrollment, Better Auth 1.7.20 enforces **10 consecutive failed sign-in
+code verifications per account**, shared across TOTP/backup codes, native/web,
+IP addresses and replacement challenges. The tenth failure starts a **900-second
+(15-minute) factor lock**. While locked, even a valid TOTP or unused backup code
+returns `429 { error: "rate_limited" }`; correct passwords still start challenges.
+A successful factor verification or expiry of the lock clears the count. This
+is a consecutive-failure policy, not a rolling 15-minute attempt window.
+Each sign-in challenge additionally permits **five failed code checks**; the
+next check invalidates it and returns generic `401 invalid_factor`, requiring
+another password sign-in. Factor errors commit the library's counters and
+challenge invalidations before being returned. Initial enrollment confirmation
+uses the pending library session and the shared factor IP limit; these library
+account/challenge counters apply to enrolled sign-in challenges.
+
+Residual risks: distributed password guessing scales with the number of source
+addresses, because there is no account-wide password cap. A guessed password
+still requires the authenticator or a backup code; someone who knows the password
+can exhaust the account's factor limit. A shared IP can also exhaust either IP
+group and temporarily prevent legitimate requests from that address. Review
+these risks when tuning limits and verifying proxy configuration.
+
+No schema migration is required for #38: `auth_rate_limits` and all its columns
+remain in use for IP limits, and the factor count/lock columns remain in use by
+Better Auth. Obsolete HMAC password-account rows expire through the existing
+10-second limiter cleanup; deployed IP counters are preserved.
 
 `TRUSTED_PROXY_IP` is optional: unset/empty means Fastify trusts no forwarding.
 Behind Caddy set it to the single literal address the API sees as its immediate

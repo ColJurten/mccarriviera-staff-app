@@ -94,8 +94,12 @@ Audit-event generation still waits for US-007; commands have a transactional
 integration hook. Screens/device integration remain frontend work.
 
 The native and web flows share one enrollment; completing it invalidates other
-pending enrollment contexts. Failed passwords have an HMAC-keyed account budget
-shared across transports as well as per-IP limits; only the configured immediate
+pending enrollment contexts. Ticket #38 (F-33) removes the password account
+budget; password attempts retain only the HMAC-keyed IP limits, shared across
+transports. Enrollment and factor entry points share a separate IP budget.
+After enrollment, Better Auth 1.7.20 retains the password-gated factor account
+limit: 10 consecutive wrong TOTP/backup checks cause a 900-second factor lock,
+and each sign-in challenge permits five failures. Only the configured immediate
 Caddy peer may supply client IPs. Runtime cannot change profile activation.
 
 

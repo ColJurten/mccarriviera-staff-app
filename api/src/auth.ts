@@ -23,7 +23,6 @@ export class AuthFailure extends Error {
       | 'invalid_factor'
       | 'unauthorized'
       | 'rate_limited',
-    public failedPassword = false,
   ) {
     super(code);
   }
@@ -186,7 +185,6 @@ function internalHeaders(cookie = '') {
 function authError(
   error: unknown,
   code: 'invalid_credentials' | 'invalid_factor',
-  failedPassword = code === 'invalid_credentials',
 ) {
   if (
     error instanceof APIError &&
@@ -195,7 +193,6 @@ function authError(
     return new AuthFailure(
       error.statusCode === 429 ? 429 : 401,
       error.statusCode === 429 ? 'rate_limited' : code,
-      error.statusCode !== 429 && failedPassword,
     );
   }
   throw error;
@@ -240,47 +237,6 @@ async function incrementLimit(db: Kysely<DB>, key: string) {
 export function createAuthentication(db: Kysely<DB>, config: AuthConfig) {
   const limitKey = (value: string) =>
     createHmac('sha256', config.AUTH_SECRET).update(value).digest('hex');
-  // Serialize the account budget. A savepoint lets failed authentication work
-  // roll back while its failed-password counter still commits on this connection.
-  async function passwordAttempt<T>(
-    email: string,
-    operation: (trx: Kysely<DB>) => Promise<T | AuthFailure>,
-  ): Promise<T> {
-    const key = limitKey(`account-password:${email.toLowerCase()}`);
-    const result = await db.transaction().execute(async (budget) => {
-      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`.execute(
-        budget,
-      );
-      const counter = await budget
-        .selectFrom('auth_rate_limits')
-        .select('count')
-        .where('key', '=', key)
-        .where(
-          'window_started_at',
-          '>',
-          sql<Date>`clock_timestamp() - interval '10 seconds'`,
-        )
-        .executeTakeFirst();
-      if (counter && counter.count >= 3)
-        return new AuthFailure(429, 'rate_limited');
-      await sql`SAVEPOINT password_attempt`.execute(budget);
-      let value: T | AuthFailure;
-      try {
-        value = await operation(budget);
-      } catch (error) {
-        if (!(error instanceof AuthFailure)) throw error;
-        value = error;
-      }
-      if (value instanceof AuthFailure) {
-        await sql`ROLLBACK TO SAVEPOINT password_attempt`.execute(budget);
-        if (value.failedPassword) await incrementLimit(budget, key);
-      }
-      await sql`RELEASE SAVEPOINT password_attempt`.execute(budget);
-      return value;
-    });
-    if (result instanceof AuthFailure) throw result;
-    return result;
-  }
   return {
     config,
     async limit(ip: string, group: 'password' | 'factor') {
@@ -302,7 +258,7 @@ export function createAuthentication(db: Kysely<DB>, config: AuthConfig) {
       body: { email: string; password: string },
       mode: 'native' | 'web',
     ) {
-      return passwordAttempt(body.email, async (trx) => {
+      return db.transaction().execute(async (trx) => {
         const user = await trx
           .selectFrom('auth_users')
           .select('id')
@@ -337,11 +293,10 @@ export function createAuthentication(db: Kysely<DB>, config: AuthConfig) {
           });
         } catch (error) {
           if (error instanceof APIError && !profile?.active)
-            return new AuthFailure(401, 'invalid_credentials', true);
-          return authError(error, 'invalid_credentials');
+            throw new AuthFailure(401, 'invalid_credentials');
+          throw authError(error, 'invalid_credentials');
         }
-        if (!profile?.active)
-          return new AuthFailure(401, 'invalid_credentials', true);
+        if (!profile?.active) throw new AuthFailure(401, 'invalid_credentials');
         await trx
           .deleteFrom('auth_flows')
           .where('user_id', '=', profile.userId)
@@ -517,24 +472,18 @@ export function createAuthentication(db: Kysely<DB>, config: AuthConfig) {
           if (!session) throw new Error('Missing verified session');
           return { kind: 'verified' as const, token, session };
         } catch (error) {
-          return authError(error, 'invalid_factor', 'password' in action);
+          return authError(error, 'invalid_factor');
         }
       };
-      if (!('password' in action)) {
-        const result = await db.transaction().execute(attempt);
-        // Commit the library's factor-attempt counters before reporting failure.
-        if (result instanceof AuthFailure) throw result;
+      const result = await db.transaction().execute(async (trx) => {
+        const result = await attempt(trx);
+        // Failed enrollment passwords roll back all library and flow writes.
+        if ('password' in action && result instanceof AuthFailure) throw result;
         return result;
-      }
-      const flow = await db
-        .selectFrom('auth_flows')
-        .innerJoin('auth_users', 'auth_users.id', 'auth_flows.user_id')
-        .select('auth_users.email')
-        .where('token_hash', '=', hash(flowToken))
-        .where('mode', '=', mode)
-        .executeTakeFirst();
-      if (!flow) throw new AuthFailure(401, 'invalid_factor');
-      return passwordAttempt(flow.email, attempt);
+      });
+      // Commit the library's factor-attempt counters before reporting failure.
+      if (result instanceof AuthFailure) throw result;
+      return result;
     },
     async signOut(identity: SessionIdentity) {
       await db

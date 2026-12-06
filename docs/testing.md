@@ -104,7 +104,7 @@ storage credentials for each. Missing prerequisites fail the suite.
 The same integration suite creates unique synthetic staff accounts using the
 owner connection and calls real Fastify HTTP wrappers through the restricted
 runtime connection. It checks native sign-in across app instances, generic
-credential errors, persisted password/factor rate limits and spoofed forwarding
+credential errors, persisted password/factor IP limits and spoofed forwarding
 headers, first web enrollment, mandatory TOTP, one-use backup codes, strict
 cookie flags, token non-disclosure, origin/CSRF checks and transport separation.
 Database timestamps exercise native idle renewal, web idle/hard expiry and
@@ -307,10 +307,26 @@ one-use backup codes, mode-bound/expired/replaced flows, mandatory factors even
 without browser headers, immediate deactivation/reset/revocation, and sanitized
 logs. Native sessions renew for 30 days idle with a 90-day absolute deadline;
 web cookies keep the 30-minute/12-hour policy. Timestamp fixtures check the caps
-without long sleeps. Account/IP limit tests inject trusted/untrusted Caddy peers,
+without long sleeps. IP limit tests inject trusted/untrusted Caddy peers,
 forged multi-hop chains, case variants and concurrent failures, and recreate an
-app instance to check persistence. Successful passwords do not count as account
-failures; expired limiter windows recover without waiting in real time.
+app instance to check persistence. Ticket #38 removes password account budgets:
+50 wrong passwords across fresh addresses, case variants and native/web modes
+still allow correct passwords to reach the factor step in both modes. Concurrent
+failures and wrong enrollment passwords cannot lock out an account. IP budgets
+still count successes, share native/web requests and recover on window expiry.
+
+Real enrolled-account HTTP checks prove Better Auth 1.7.20's retained factor
+protection: 10 consecutive wrong TOTP/backup checks across fresh challenges,
+transports and app instances lock factor verification for 900 seconds. Valid
+codes are refused during the lock, while correct passwords still start a
+challenge. Backdating only the factor lock timestamp proves recovery with fresh
+flows and clears the counter; a separate case proves the five-failure challenge
+cap and successful-verification reset. Initial enrollment retains its existing
+IP protection. Repeated, interleaved credential cases compare response content,
+headers/cookies and timing for wrong, unknown and inactive accounts in both
+modes. Instrumentation observes exactly one real library password verification
+or dummy hash on every request without replacing the costly work. Failed
+password/enrollment transactions leave no usable credentials or partial writes.
 
 `db` integration checks include owner-only profile activation and auth flow mode
 storage. Upgrade verification applies the additive MFA migration over synthetic
