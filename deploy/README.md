@@ -218,17 +218,17 @@ timeout 300 docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.
 
 Without the correct proxy address, every proxied client shares one 3-request/
 10-second password budget: an anonymous request every ~3 seconds can keep all
-staff locked out of sign-in. The API additionally limits failed passwords per
-normalized account across native/web and changing IPs. Three failures cause a
-lockout until that 10-second window expires; blocked attempts do not extend the
-account window. Recovery within 10 seconds assumes the attacker stops. One
-anonymous client sending three wrong passwords every 10 seconds can keep a named
-staff account locked out indefinitely by restarting each window, even with the
-correct proxy configuration. A distributed guesser still gets about 25,920
-password guesses per account per day; a guessed password still requires TOTP.
-The developer should review these residual risks when tuning the window.
-Correct passwords consume only the IP request budget.
-See [the API contract](../api/README.md) for enrollment and factor limits.
+staff locked out of sign-in. Password attempts have no per-account budget
+(#38, F-33): within the client IP's budget, a correct password always starts the
+factor step, regardless of wrong passwords from other addresses. Distributed
+password guessing therefore scales with source addresses; a guessed password
+still requires TOTP or a backup code. Correct passwords also consume the IP
+request budget, and users sharing an IP can exhaust that budget for each other.
+The developer should review these residual risks when tuning the window and
+verifying proxy configuration. The password-gated authenticator retains Better
+Auth's 10-consecutive-failure account limit with a 15-minute factor lock and a
+five-failure limit per sign-in challenge. See [the API contract](../api/README.md)
+for enrollment and factor details.
 
 Create/revoke/reset staff with [the account runbook](../docs/runbook.md). Only
 the developer process loads the owner URL; do not add it to the API container.

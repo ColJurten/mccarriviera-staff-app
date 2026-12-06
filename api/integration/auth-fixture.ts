@@ -223,7 +223,7 @@ export async function authFixture(trustedProxyIp?: string) {
 }
 
 // Independent RFC 6238 test client: decode the enrollment URI's Base32 secret.
-export function totp(secret: string) {
+export function totp(secret: string, now = Date.now()) {
   let bits = '';
   for (const character of secret.toUpperCase().replace(/=+$/, ''))
     bits += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
@@ -234,7 +234,7 @@ export function totp(secret: string) {
     bits.match(/.{8}/g)!.map((byte) => Number.parseInt(byte, 2)),
   );
   const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  counter.writeBigUInt64BE(BigInt(Math.floor(now / 30000)));
   const digest = createHmac('sha1', key).update(counter).digest();
   const offset = digest[digest.length - 1]! & 15;
   return ((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000)

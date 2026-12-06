@@ -36,6 +36,6 @@ Face ID remains the local unlock of the iPhone app.
 
 Settled on 2026-11-14:
 
-- **F-33:** the password step loses its per-account lockout, keeping the limits per IP address, and the app shows a generic message when a session ends. A follow-up ticket changes the API.
+- **F-33:** ticket #38 removes the API's password account budget, including enrollment password checks, while preserving the shared native/web IP limits. Distributed wrong passwords cannot block a correct password from another address. Unknown and inactive accounts keep generic errors and real/dummy password hashing. The app shows a generic message when a session ends; screens remain frontend work.
 - **T-08** (open, needed before the iPhone app): the API's native routes don't serve better-auth's Expo protocol, which ADR-0012 and the Keychain criterion assumed. The web app isn't concerned.
 - The web screens come first ([ADR-0025](../adr/0025-web-app-first.md)); the Keychain part belongs to the iPhone phase.
