@@ -359,6 +359,31 @@ test('activity keeps forms alive without polling idle screens; idle warning and 
   await watchStorage(page);
   await page.clock.install();
   await mockSession(page);
+  const renewSession = async (activity: () => Promise<unknown>) => {
+    const responsePromise = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/auth/session' &&
+        response.request().method() === 'GET' &&
+        response.status() === 200,
+    );
+    await activity();
+    const response = await responsePromise;
+    await response.finished();
+    // Let fetch/JSON continuations apply the deadline before fake time moves.
+    // MessageChannel yields a browser task without relying on mocked timers.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const { port1, port2 } = new MessageChannel();
+          port1.onmessage = () => {
+            port1.close();
+            port2.close();
+            resolve();
+          };
+          port2.postMessage(null);
+        }),
+    );
+  };
   let requests = 0;
   await page.route('**/api/auth/session', async (route) => {
     requests++;
@@ -376,7 +401,7 @@ test('activity keeps forms alive without polling idle screens; idle warning and 
   await expect(page.getByText('Agent fictif', { exact: true })).toBeVisible();
   expect(requests).toBe(1);
   await page.clock.runFor(60_000);
-  await page.keyboard.press('Tab');
+  await renewSession(() => page.keyboard.press('Tab'));
   await expect.poll(() => requests).toBe(2);
   await page.keyboard.press('Tab');
   expect(requests).toBe(2);
@@ -389,18 +414,24 @@ test('activity keeps forms alive without polling idle screens; idle warning and 
     element.parentElement!.append(field, spacer);
   });
   await page.clock.runFor(60_000);
-  await page
-    .getByLabel('Champ fictif long', { exact: true })
-    .pressSequentially('brouillon fictif');
+  await renewSession(() =>
+    page
+      .getByLabel('Champ fictif long', { exact: true })
+      .pressSequentially('brouillon fictif'),
+  );
   await expect.poll(() => requests).toBe(3);
   await page.clock.runFor(60_000);
-  await page.getByLabel('Champ fictif long', { exact: true }).hover();
-  await page.mouse.wheel(0, 500);
+  await renewSession(async () => {
+    await page.getByLabel('Champ fictif long', { exact: true }).hover();
+    await page.mouse.wheel(0, 500);
+  });
   await expect.poll(() => requests).toBe(4);
   await page.clock.runFor(60_000);
-  if (info.project.name === 'phone') {
-    await page.touchscreen.tap(page.viewportSize()!.width / 2, 300);
-  } else await page.mouse.click(page.viewportSize()!.width / 2, 300);
+  await renewSession(async () => {
+    if (info.project.name === 'phone') {
+      await page.touchscreen.tap(page.viewportSize()!.width / 2, 300);
+    } else await page.mouse.click(page.viewportSize()!.width / 2, 300);
+  });
   await expect.poll(() => requests).toBe(5);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   expect(requests).toBe(5);
