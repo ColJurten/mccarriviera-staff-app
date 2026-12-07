@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
+import { mockSession, pace } from './auth-fixtures';
 
 test('static CSP renders the app and refuses injected scripts and frames', async ({
   page,
 }) => {
+  await mockSession(page);
   const violations: string[] = [];
   const fontTypes: string[] = [];
   page.on('response', (response) => {
@@ -74,6 +76,7 @@ test('real password step sets only a restricted secure flow cookie and preserves
   // One shared source IP has a three-request budget. Keep this synthetic
   // account check serial and run it once, while both projects render the app.
   test.skip(info.project.name !== 'laptop', 'Shared source IP password budget');
+  await pace(page);
   const password = readFileSync(process.env.STACK_PASSWORD_FILE!, 'utf8');
   await page.goto('/sign-in');
   const result = await page.evaluate(

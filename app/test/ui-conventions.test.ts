@@ -12,7 +12,9 @@ export function sourceFiles(directory: string): string[] {
         : [],
   );
 }
-const sharedUi = ['src/app', 'src/components'].flatMap(sourceFiles);
+const sharedUi = ['src/app', 'src/components', 'src/auth']
+  .flatMap(sourceFiles)
+  .filter((file) => !file.startsWith('src/auth/') || file.endsWith('.tsx'));
 test.each(sharedUi)('%s follows shared UI conventions', (path) => {
   expect(violations(readFileSync(path, 'utf8'))).toEqual([]);
 });
