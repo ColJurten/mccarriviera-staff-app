@@ -20,7 +20,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 SVG_DIR = HERE / "svg"
 OUT = HERE / "architecture.pdf"
-VERSION = "Version 1.8 · 12 December 2026"
+VERSION = "Version 1.9 · 12 December 2026"
 DOC = "MC Car Riviera staff app · planned architecture"
 
 # ---------------------------------------------------------------- page content
@@ -64,11 +64,11 @@ PAGES = [
         "layout": "side",
         "legend": ACCOUNTS_NO_OPTION,
         "notes": [
-            "Local web development uses https://localhost: Caddy serves the static export or proxies Metro and /api/ under one trusted local CA. Only the development config permits Metro eval and same-origin WebSockets (US-004 part 2a).",
-            "No Mac: EAS Build compiles the iOS app in the cloud. Builds are started on purpose; the free plan includes 15 iOS builds a month.",
-            "Every build is installed by Ad Hoc internal distribution, signed with the company's Apple certificate. EAS holds it through the developer's Admin access; if the collaboration ends, the company revokes it and issues a new one.",
-            "Staging runs on a VM on the developer's homelab, with synthetic data only. It serves the test iPhone and the Android emulator; production, at Scaleway, serves only the two staff phones.",
-            "CI checks every pull request, including contract PDFs rendered with Chromium. Staging is deployed on merge to main; production on a release tag after manual approval. JavaScript-only fixes go out as EAS Updates.",
+            "Local Caddy serves static web or proxies Metro and /api/ at https://localhost. Only development permits Metro eval and WebSockets.",
+            "Web ships first; iOS follows from Expo. EAS builds Ad Hoc iOS releases with the company's certificate, without a Mac.",
+            "Public source, GitHub-hosted CI, private GHCR images. Main produces staging releases; production uses a release tag after approval. No VM runner.",
+            "A VM timer pulls matching images, Compose and scripts. Compatible forward migrations precede restart. Failed health restores images and keeps applied migrations. Synthetic data only.",
+            "Cloudflare terminates HTTPS at stg.renotech.work and tunnels to http://caddy:80. No VM ports are published. Caddy trusts CF-Connecting-IP only from cloudflared; the API trusts only Caddy.",
         ],
         "refs": "ADR-0002 · ADR-0003 · ADR-0016 · ADR-0018 · ADR-0019 · US-001 · US-004 · US-005",
     },

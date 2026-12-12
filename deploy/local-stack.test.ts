@@ -42,7 +42,7 @@ describe('compose.local.yml (US-004, ADR-0019, ADR-0022, ADR-0023)', () => {
   test('builds the API and Garage initializer from exact base images', () => {
     expect(service('api')).toContain('dockerfile: api/Dockerfile');
     expect(read('api/Dockerfile')).toMatch(
-      /^FROM node:\d+\.\d+\.\d+-bookworm-slim$/m,
+      /^FROM node:\d+\.\d+\.\d+-bookworm-slim AS runtime$/m,
     );
     const garage = read('deploy/garage/Dockerfile');
     expect(garage).toContain(service('garage').match(/image: (.+)/)![1]!);
@@ -56,7 +56,7 @@ describe('compose.local.yml (US-004, ADR-0019, ADR-0022, ADR-0023)', () => {
   test('serves the pinned web image through one fixed trusted HTTPS peer', () => {
     expect(service('caddy')).toContain('dockerfile: deploy/caddy/Dockerfile');
     const dockerfile = read('deploy/caddy/Dockerfile');
-    expect(dockerfile).toMatch(/^FROM caddy:\d+\.\d+\.\d+-alpine$/m);
+    expect(dockerfile).toMatch(/^FROM caddy:\d+\.\d+\.\d+-alpine AS base$/m);
     expect(dockerfile).toContain('pnpm --filter @mccarriviera/app build:web');
     expect(dockerfile).toContain('COPY tsconfig.base.json ./');
     const peer = service('caddy').match(/ipv4_address: (.+)/)![1]!;
@@ -105,9 +105,7 @@ describe('compose.local.yml (US-004, ADR-0019, ADR-0022, ADR-0023)', () => {
     expect(init).toContain('GRANT mcr_api TO mcr_runtime');
     expect(init).not.toContain('GRANT mcr TO mcr_runtime');
     expect(service('api')).toContain('@postgres:5432/mcr');
-    expect(read('.env.example')).toMatch(
-      /^DATABASE_URL=postgresql:\/\/mcr_runtime:.*\/mcr\?sslmode=disable$/m,
-    );
+    expect(read('.env.example')).toMatch(/^DATABASE_URL=$/m);
   });
 
   test('waits for PostgreSQL TCP readiness after the temporary init server exits', () => {
@@ -258,12 +256,14 @@ describe('.env.example', () => {
     lines.flatMap((line) => line.match(/^([A-Z][A-Z0-9_]*)=/)?.[1] ?? []),
   );
 
-  test('lists only the remaining local configuration', () => {
+  test('lists local and staging configuration', () => {
     expect([...documented].sort()).toEqual([
+      'API_IMAGE',
       'API_PORT',
       'AUTH_BASE_URL',
       'AUTH_SECRET',
       'AUTH_TRUSTED_ORIGINS',
+      'CLOUDFLARE_TUNNEL_TOKEN',
       'DATABASE_URL',
       'GARAGE_RPC_SECRET',
       'HEALTH_TIMEOUT_MS',
@@ -271,6 +271,7 @@ describe('.env.example', () => {
       'MCR_API_DB_PASSWORD',
       'MCR_DB_PASSWORD',
       'MIGRATION_DATABASE_URL',
+      'MIGRATION_IMAGE',
       'POSTGRES_PASSWORD',
       'POSTGRES_USER',
       'S3_ACCESS_KEY_ID',
@@ -285,7 +286,9 @@ describe('.env.example', () => {
       'S3_SECRET_ACCESS_KEY',
       'S3_SIGNATURES_BUCKET',
       'S3_VEHICLE_DOCUMENTS_BUCKET',
+      'STAGING_REGISTRY',
       'TRUSTED_PROXY_IP',
+      'WEB_IMAGE',
     ]);
   });
 
@@ -307,12 +310,20 @@ describe('.env.example', () => {
     expect(names.filter((name) => !documented.has(name))).toEqual([]);
   });
 
-  test('holds only inert values for every secret', () => {
+  test('lists secret names with empty assignments', () => {
     for (const line of lines) {
       const match = line.match(
         /^(?!LOCAL_SECRETS_DIR=)[A-Z_]*(?:PASSWORD|SECRET|PASSPHRASE|ENCRYPTION[A-Z_]*KEY)[A-Z_]*=(.*)$/,
       );
-      if (match) expect(match[1]).toMatch(/fake|^0+$/);
+      if (match) expect(match[1]).toBe('');
+    }
+    for (const name of [
+      'DATABASE_URL',
+      'MIGRATION_DATABASE_URL',
+      'S3_ACCESS_KEY_ID',
+      'CLOUDFLARE_TUNNEL_TOKEN',
+    ]) {
+      expect(example).toMatch(new RegExp(`^${name}=$`, 'm'));
     }
   });
 });

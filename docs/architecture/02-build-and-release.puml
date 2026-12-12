@@ -12,7 +12,7 @@ node "Developer PC\nWindows 11 + WSL2" <<device>> as pc {
   component "Android emulator\nday-to-day UI work" as emu
 }
 
-cloud "GitHub · private repository" <<developer's account>> as gh $DEVELOPER {
+cloud "GitHub · public repository" <<developer's account>> as gh $DEVELOPER {
   component "Checks on every pull request\ntypes · lint · unit · API · database\ncontract PDFs rendered with Chromium" as ci
   component "Images + web build → private registry\nstaging: on merge to main\nproduction: on a release tag, after approval\nmigrations with dbmate" as rel
 }
@@ -28,7 +28,8 @@ cloud "Apple Developer Program" <<company account>> as apple $COMPANY {
 
 node "Homelab · Proxmox VM" <<developer's>> as lab $DEVELOPER {
   component "Staging stack · stg.renotech.work\nAPI · web app · Postgres\nsynthetic data only" as stg
-  component "GitHub runner\ndeploys staging" as runner
+  component "systemd pull timer\ncomplete GHCR release · dbmate up\nimage rollback on failed health" as puller
+  component "Cloudflare Tunnel\nedge HTTPS → Caddy HTTP :80\nno published VM port" as tunnel
 }
 
 cloud "Scaleway · Paris" <<developer's account>> as scw $DEVELOPER {
@@ -43,8 +44,9 @@ node "Staff iPhone ×2" <<device>> as sphone $DEVICE {
 }
 
 metro --> gh : git push
-rel --> runner
-runner --> stg
+puller --> rel : pulls private images + bundle
+puller --> stg : forward migrations · restart
+tunnel --> stg : http://caddy:80
 rel --> prod : SSH · compose up
 metro --> build : eas build
 metro --> upd : eas update
@@ -56,7 +58,7 @@ upd ..> tapp : at next launch
 browser --> local : HTTPS · / and /api/
 metro ..> local : dev-only Fast Refresh
 metro ..> emu : live reload
-emu --> stg : HTTPS
-tapp --> stg : HTTPS
+emu --> tunnel : HTTPS
+tapp --> tunnel : HTTPS
 sapp --> prod : HTTPS
 @enduml

@@ -56,6 +56,128 @@ jobs:
         run: docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml down -v
       - name: Build served web image and test HTTPS stack in Chromium
         run: timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:stack
+      - name: Validate staging and test proxy chain and deployment recovery
+        run: timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:staging
       - name: Remove disposable services and volumes
         if: always() && env.LOCAL_ENV_FILE != ''
         run: docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml down -v
+
+  staging-images:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    # Serialize promotion. Check main again before moving the complete marker:
+    # Actions concurrency does not guarantee queue order.
+    concurrency:
+      group: staging-images-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Image coordinates
+        id: names
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: echo "registry=ghcr.io/${REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Refuse publishing into an existing public package
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          for image in api web migrations release; do
+            package="${REPOSITORY,,}%2F$image"
+            if visibility=$(timeout 30 gh api "/users/$OWNER/packages/container/$package" --jq .visibility 2>"$RUNNER_TEMP/package-error"); then
+              test "$visibility" = private || { echo 'Existing GHCR package must be private'; exit 1; }
+            elif ! grep -q 'HTTP 404' "$RUNNER_TEMP/package-error"; then
+              echo 'Cannot verify GHCR package visibility'; exit 1
+            fi
+          done
+      - name: API image (PRs build without publishing)
+        id: api
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: api/Dockerfile
+          target: runtime
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.names.outputs.registry }}/api:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Web image with staging Caddy and shared headers
+        id: web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/caddy/Dockerfile
+          target: staging
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.names.outputs.registry }}/web:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Release-matched dbmate migrations
+        id: migrations
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: api/Dockerfile
+          target: migrations
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.names.outputs.registry }}/migrations:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Complete release (only exists after all image builds succeed)
+        id: release
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/staging/Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.names.outputs.registry }}/release:${{ github.sha }}
+          build-args: |
+            REVISION=${{ github.sha }}
+            REGISTRY=${{ steps.names.outputs.registry }}
+            API_DIGEST=${{ steps.api.outputs.digest }}
+            WEB_DIGEST=${{ steps.web.outputs.digest }}
+            MIGRATION_DIGEST=${{ steps.migrations.outputs.digest }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+      - name: Require private GHCR packages and promote the current main release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY: ${{ steps.names.outputs.registry }}
+          REVISION: ${{ github.sha }}
+          RELEASE_DIGEST: ${{ steps.release.outputs.digest }}
+          OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          for image in api web migrations release; do
+            package="${REPOSITORY,,}%2F$image"
+            visibility=$(timeout 30 gh api "/users/$OWNER/packages/container/$package" --jq .visibility)
+            test "$visibility" = private || { echo 'GHCR package must be private'; exit 1; }
+          done
+          latest=$(timeout 30 git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$latest" != "$REVISION" ]; then
+            echo 'Main advanced; keeping commit images without moving the staging marker'
+            exit 0
+          fi
+          timeout 120 docker buildx imagetools create --tag "$REGISTRY/release:staging" "$REGISTRY/release@$RELEASE_DIGEST"

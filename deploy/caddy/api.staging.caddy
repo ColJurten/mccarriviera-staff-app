@@ -1,0 +1,18 @@
+(api-staging) {
+	handle /api {
+		respond 404
+	}
+	handle /api/* {
+		reverse_proxy api:3001 {
+			# Caddy resolves this only from the fixed cloudflared socket peer.
+			header_up X-Forwarded-For {client_ip}
+			header_up -Forwarded
+			header_up -X-Real-IP
+			header_up -CF-Connecting-IP
+			# HTTPS terminates at Cloudflare; never copy caller-supplied origins.
+			header_up Host stg.renotech.work
+			header_up X-Forwarded-Host stg.renotech.work
+			header_up X-Forwarded-Proto https
+		}
+	}
+}

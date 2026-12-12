@@ -36,7 +36,7 @@ function staticPolicy(file: string, seen = new Set<string>()): string {
       .join('\n')
   );
 }
-test.each(['Caddyfile.local', 'security-headers.caddy'])(
+test.each(['Caddyfile.local', 'Caddyfile.staging', 'security-headers.caddy'])(
   '%s and its imports stay strict',
   (file) => {
     const policy = staticPolicy(file);
