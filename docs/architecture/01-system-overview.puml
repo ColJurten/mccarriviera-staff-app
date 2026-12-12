@@ -20,7 +20,7 @@ node "Staff laptop · agency computer" <<browser>> as pc $DEVICE {
 
 cloud "Scaleway · Paris · production" <<developer's account>> as scw $DEVELOPER {
   node "Server · 4 GB RAM · Docker Compose" as srv {
-    component "Caddy · Let's Encrypt\nmcr.developerworkshop.online" as caddy
+    component "Caddy · Let's Encrypt\nmcr.renotech.work" as caddy
     component "API · Fastify · TypeScript\nlogins (better-auth) · checks\nfile links · PDFs (Chromium)\nstamps + seals signed PDFs" as api
     component "Nightly backup job" as job
   }

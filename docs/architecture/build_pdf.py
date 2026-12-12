@@ -20,7 +20,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 SVG_DIR = HERE / "svg"
 OUT = HERE / "architecture.pdf"
-VERSION = "Version 1.7 · 5 December 2026"
+VERSION = "Version 1.8 · 12 December 2026"
 DOC = "MC Car Riviera staff app · planned architecture"
 
 # ---------------------------------------------------------------- page content
@@ -49,7 +49,7 @@ PAGES = [
         "legend": ACCOUNTS_NO_OPTION,
         "notes": [
             "The same app runs on the iPhones and, as a web app, on the staff laptops and the agency computer (F-19). No local database and no offline mode; only PDFs to share sit in the iPhone's cache, for 7 days at most.",
-            "Every call goes over HTTPS to the developer's own API at Scaleway, in Paris, at mcr.developerworkshop.online. The app holds only its session (Keychain on the iPhone, a protected cookie on the web), never a database password, a storage key or the signing certificate.",
+            "Every call goes over HTTPS to the developer's own API at Scaleway, in Paris, at mcr.renotech.work. The app holds only its session (Keychain on the iPhone, a protected cookie on the web), never a database password, a storage key or the signing certificate.",
             "The client draws once on a pad in the app. The API stamps the drawing on every page, seals the PDF with the company certificate and a timestamp, stores it, and closes the step in one transaction (ADR-0023).",
             "Files are private. The app reaches them through presigned links, issued by the API, that expire within 5 minutes.",
             "A nightly job on the server copies the database and the new files, encrypted, to a second EU provider. Its key can't delete anything there.",

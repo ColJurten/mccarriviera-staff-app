@@ -19,7 +19,7 @@ As the developer maintaining the app alone, I want a runbook for recurring tasks
   - deploying a web release, and rolling one back;
   - applying a migration;
   - the monthly cost and usage check (database, storage, e-mail, and the end of turboSMTP's free period);
-  - the yearly renewal of the domain `developerworkshop.online`;
+  - the yearly renewal of the domain `renotech.work`;
   - system and container updates (back up first, staging first);
   - the expiry and renewal of the signing certificate and the timestamping authority's access (ADR-0023), and of the TLS certificates (automatic, monitored);
   - backup monitoring and restore;
