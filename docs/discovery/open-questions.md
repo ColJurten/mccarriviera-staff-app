@@ -36,7 +36,7 @@
 | **F-11** | Where the files live: Supabase Storage or an S3-compatible bucket | You | Answered: option C, your own API and Postgres, files in S3 → [ADR-0019](../adr/0019-backend-own-api-postgres-s3.md) |
 | **F-12** | API technology | You | Answered: TypeScript, Node.js, Fastify → [ADR-0019](../adr/0019-backend-own-api-postgres-s3.md) |
 | **F-13** | Where the contract PDF is rendered | You | Answered: on the API server → [ADR-0010](../adr/0010-contract-pdf-generation.md) |
-| **F-14** | Hosting provider, staging and domain names | You | Answered: Scaleway, Paris; staging on your homelab; names on developerworkshop.online |
+| **F-14** | Hosting provider, staging and domain names | You | Answered: Scaleway, Paris; staging on your homelab; names on renotech.work (changed 2026-12-12) |
 | **F-15** | E-mail provider (Documenso needed one) | You | Answered: turboSMTP, EU server, free plan; kept for later e-mail since Documenso was dropped |
 | **F-16** | Client e-mail for Documenso | You + client | Answered: optional; the placeholder address is no longer needed since Documenso was dropped (F-27) |
 | **F-17** | How signing works with Documenso | You + client | Answered: one signature for every page, language chosen in the preview, departure image repeated, self-signed certificate → [ADR-0023](../adr/0023-signatures-in-the-app-sealed-by-the-api.md) (Documenso couldn't do the first point) |
@@ -581,6 +581,10 @@ Documenso needs the PDF on the server, and the final PDF embeds every photo at f
 > **Decision:** names on your domain, `RECOMMENDED` and easy to rename: production `mcr.developerworkshop.online` (web app at `/`, API at `/api/`) and `sign.mcr.developerworkshop.online`; staging `stg.developerworkshop.online` and `sign.stg.developerworkshop.online`. Caddy gets the Let's Encrypt certificates. → [ADR-0019](../adr/0019-backend-own-api-postgres-s3.md)
 >
 > **Consequence:** the client sees your domain on Documenso's signing page, and the iPhone app is built for these addresses. If the collaboration ends, a new provider needs new names, a new iOS build and a redeployed web app (runbook, US-093).
+>
+> **Answer (2026-12-12), Q3 again:** the developer bought a new domain at Cloudflare, `renotech.work`; `developerworkshop.online` stays at Hostinger and is no longer used here.
+>
+> **Decision:** production `mcr.renotech.work` and staging `stg.renotech.work` (no `sign.` names since Documenso was removed, [ADR-0023](../adr/0023-signatures-in-the-app-sealed-by-the-api.md)). → [ADR-0019](../adr/0019-backend-own-api-postgres-s3.md)
 
 ### F-15 · E-mail provider
 **Owner:** you · **Needed by:** US-004, US-043
@@ -838,7 +842,9 @@ ADR-0016 left it open: « a tunnel or the homelab's reverse proxy ».
 
 > **Answer (2026-11-14):** a tunnel.
 >
-> **Decision:** the staging VM opens a tunnel to a public endpoint for `stg.developerworkshop.online`, so no port is opened on the home network. The tool is chosen when staging is set up (Cloudflare Tunnel, `RECOMMENDED`). → [ADR-0016](../adr/0016-repository-environments-ci.md)
+> **Decision:** the staging VM opens a tunnel to a public endpoint for `stg.renotech.work` (renamed 2026-12-12, F-14), so no port is opened on the home network. The tool is chosen when staging is set up (Cloudflare Tunnel, `RECOMMENDED`).
+>
+> **Answer (2026-12-12):** Cloudflare Tunnel, with the domain's DNS at Cloudflare (#43, #44). → [ADR-0016](../adr/0016-repository-environments-ci.md)
 
 ### F-35 · How staging is deployed, with a public repository
 **Owner:** you · **Needed by:** US-004

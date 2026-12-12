@@ -2,7 +2,7 @@
 
 | Status | Date | Decided by | Based on |
 |---|---|---|---|
-| **Accepted** | 2026-10-07 (updated 2026-11-14) | Developer, with the client's answers | F-02, F-12, F-14, F-29, F-34, F-35, T-04 (answered) · default for N-06 |
+| **Accepted** | 2026-10-07 (updated 2026-12-12) | Developer, with the client's answers | F-02, F-12, F-14, F-29, F-34, F-35, T-04 (answered) · default for N-06 |
 
 ## Context
 
@@ -28,7 +28,7 @@
   - **local:** Docker Compose on WSL2: Postgres (same major version as production), Garage as the S3 store, Mailpit to catch e-mails, and the API, for development and tests (F-20, `RECOMMENDED`). The web app runs in a browser against it, behind a local Caddy that serves the web app and the API at one address, as in production (`RECOMMENDED`, [ADR-0021](0021-web-app.md)). The Metro bundler also runs in WSL2. The phone reaches it through WSL mirrored networking (Windows 11) or `expo start --tunnel`.
   - **development builds on the phone:** use **staging**, because the phone can't reach services inside WSL2.
   - **Android emulator on Windows:** runs an Android development build of the same app for day-to-day UI work, also against staging ([ADR-0018](0018-development-and-test-devices.md)).
-  - **staging:** a dedicated VM on the homelab Proxmox (F-14), running the same Compose stack with its own Postgres and its own buckets, with **synthetic data only**. The phones and browsers reach it over HTTPS at `stg.developerworkshop.online` (F-14), through a tunnel opened from the VM, so that no port is opened on the home network (F-34, answered 2026-11-14). The tool is chosen when staging is set up (Cloudflare Tunnel, `RECOMMENDED`). Its buckets are at Scaleway, so that their policies behave as in production (`RECOMMENDED`). EAS `preview` profile and channel.
+  - **staging:** a dedicated VM on the homelab Proxmox (F-14), running the same Compose stack with its own Postgres and its own buckets, with **synthetic data only**. The phones and browsers reach it over HTTPS at `stg.renotech.work` (F-14), through a tunnel opened from the VM, so that no port is opened on the home network (F-34, answered 2026-11-14). The tool is chosen when staging is set up (Cloudflare Tunnel, `RECOMMENDED`). Its buckets are at Scaleway, so that their policies behave as in production (`RECOMMENDED`). EAS `preview` profile and channel.
   - **production:** Scaleway ([ADR-0019](0019-backend-own-api-postgres-s3.md)), plus the EAS `production` profile and channel.
 - **CI on every pull request:**
   - typecheck, lint, unit tests and the translation-key check;
@@ -88,6 +88,7 @@ A second developer joins, the free build quota becomes a bottleneck, or the home
 - 2026-11-10: Documenso is removed from every environment ([ADR-0023](0023-signatures-in-the-app-sealed-by-the-api.md)). The local stack still runs it until the follow-up ticket removes it.
 - 2026-11-14: T-04 answered: the repository is public. F-34 answered: staging is reached through a tunnel. The web app is built first (F-29): a local Caddy, an iOS bundle check in CI, and app releases from the iPhone phase ([ADR-0025](0025-web-app-first.md)).
 - 2026-11-14 (later): F-35 answered: the staging VM pulls its images instead of being deployed by a self-hosted runner, because the repository is public.
+- 2026-12-12: the staging name follows ADR-0019's new domain (F-14): `stg.renotech.work`.
 
 ## Implemented by
 

@@ -2,7 +2,7 @@
 
 | Status | Date | Decided by | Based on |
 |---|---|---|---|
-| **Accepted** | 2026-11-03 (updated 2026-11-10) | Developer, with the client's answers | F-11 (answered: option C) · F-12, F-13, F-14, F-15, F-19, F-20 (answered) · B-03, B-11 · F-02, F-07 |
+| **Accepted** | 2026-11-03 (updated 2026-12-12) | Developer, with the client's answers | F-11 (answered: option C) · F-12, F-13, F-14, F-15, F-19, F-20 (answered) · B-03, B-11 · F-02, F-07 |
 
 ## Context
 
@@ -42,9 +42,9 @@
   - the **API**, and the web app's static files ([ADR-0021](0021-web-app.md)).
 
   Container images are pinned to exact versions. Operating-system security updates install automatically. SSH accepts keys only, and the firewall opens only HTTPS (and HTTP for certificate renewal).
-- **Public names** (F-14 Q3, answered 2026-11-03): on the developer's own domain, `developerworkshop.online`, held like his other accounts (F-02). The exact names are `RECOMMENDED`:
-  - production: `mcr.developerworkshop.online`, with the web app at `/` and the API at `/api/` ([ADR-0021](0021-web-app.md));
-  - staging: `stg.developerworkshop.online`.
+- **Public names** (F-14 Q3, answered 2026-11-03, domain changed 2026-12-12): on the developer's own domain, `renotech.work`, registered at Cloudflare with its DNS there, held like his other accounts (F-02). The exact names are `RECOMMENDED`:
+  - production: `mcr.renotech.work`, with the web app at `/` and the API at `/api/` ([ADR-0021](0021-web-app.md));
+  - staging: `stg.renotech.work`.
 
   Caddy obtains and renews a Let's Encrypt certificate for each name automatically.
 - **E-mail** (F-15, answered 2026-11-03): **turboSMTP**, through its EU server (`pro.eu.turbo-smtp.com`), on its free plan, in the developer's account. It sends from the developer's domain, with the SPF and DKIM records turboSMTP asks for. Nothing in the MVP needs it any more, since Documenso was removed ([ADR-0023](0023-signatures-in-the-app-sealed-by-the-api.md)): the account is kept for e-mail password resets later ([ADR-0012](0012-authentication-and-authorisation.md)), and the app sends no e-mail in the MVP.
@@ -97,6 +97,7 @@ Running the server takes more time than planned, one server's availability isn't
 - 2026-11-03: written from the answers to F-11 (option C), F-12, F-13 and F-14. Supersedes ADR-0004.
 - 2026-11-03 (later): F-14 Q3 (the developer's domain), F-15 (turboSMTP), F-19 (web app on the same address) and F-20 (Garage and Mailpit locally) answered.
 - 2026-11-10: Documenso is removed ([ADR-0023](0023-signatures-in-the-app-sealed-by-the-api.md)): one database, no Documenso bucket or container, no `sign.` names. The API stamps and seals the PDFs. turboSMTP is kept for later e-mail. The 4 GB server size is rechecked after the spike.
+- 2026-12-12: F-14 Q3 answered again by the developer: the domain is now `renotech.work` (registered at Cloudflare, DNS at Cloudflare for the staging tunnel); production `mcr.renotech.work`, staging `stg.renotech.work`. `developerworkshop.online` is no longer used. Names only; no other part of the decision changes.
 
 ## Implemented by
 

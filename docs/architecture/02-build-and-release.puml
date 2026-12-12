@@ -27,7 +27,7 @@ cloud "Apple Developer Program" <<company account>> as apple $COMPANY {
 }
 
 node "Homelab · Proxmox VM" <<developer's>> as lab $DEVELOPER {
-  component "Staging stack · stg.developerworkshop.online\nAPI · web app · Postgres\nsynthetic data only" as stg
+  component "Staging stack · stg.renotech.work\nAPI · web app · Postgres\nsynthetic data only" as stg
   component "GitHub runner\ndeploys staging" as runner
 }
 
