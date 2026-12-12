@@ -1,0 +1,310 @@
+import { spawn, spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, test } from 'vitest';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const script = join(root, 'deploy/staging/deploy.sh');
+const registry = 'ghcr.io/synthetic/staging';
+const revision = 'b'.repeat(40);
+const previous = 'a'.repeat(40);
+const read = (file: string) => readFileSync(join(root, file), 'utf8');
+const directories: string[] = [];
+afterEach(() => {
+  for (const directory of directories.splice(0))
+    rmSync(directory, { recursive: true, force: true });
+});
+
+function fixture(prior = true) {
+  const directory = mkdtempSync(join(tmpdir(), 'mcr-deploy-'));
+  directories.push(directory);
+  const state = join(directory, 'state');
+  const bin = join(directory, 'bin');
+  mkdirSync(state);
+  mkdirSync(bin);
+  cpSync(join(root, 'deploy/fixtures/staging-docker.mjs'), join(bin, 'docker'));
+  // An absolute Node path works with the restricted Compose environment.
+  const mock = readFileSync(join(bin, 'docker'), 'utf8');
+  writeFileSync(join(bin, 'docker'), `#!${process.execPath}\n${mock}`, {
+    mode: 0o755,
+  });
+  chmodSync(join(bin, 'docker'), 0o755);
+  writeFileSync(join(bin, 'sleep'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  const envFile = join(directory, 'staging.env');
+  writeFileSync(
+    envFile,
+    `STAGING_REGISTRY=${registry}\nAUTH_SECRET=synthetic\n`,
+    {
+      mode: 0o600,
+    },
+  );
+  const bundle = (destination: string, commit: string) => {
+    mkdirSync(join(destination, 'deploy/staging'), { recursive: true });
+    for (const file of ['apply.sh', 'deploy.sh'])
+      cpSync(
+        join(root, 'deploy/staging', file),
+        join(destination, 'deploy/staging', file),
+      );
+    cpSync(
+      join(root, 'deploy/compose.staging.yml'),
+      join(destination, 'deploy/compose.staging.yml'),
+    );
+    writeFileSync(
+      join(destination, 'images.env'),
+      [
+        `API_IMAGE=${registry}/api@sha256:${commit[0]!.repeat(64)}`,
+        `WEB_IMAGE=${registry}/web@sha256:${commit[0]!.repeat(64)}`,
+        `MIGRATION_IMAGE=${registry}/migrations@sha256:${commit[0]!.repeat(64)}\n`,
+      ].join('\n'),
+    );
+  };
+  bundle(join(directory, 'release'), revision);
+  if (prior) {
+    const old = join(state, previous);
+    bundle(old, previous);
+    symlinkSync(old, join(state, 'current'));
+  }
+  const scenario = (options = {}) =>
+    writeFileSync(
+      join(directory, 'scenario.json'),
+      JSON.stringify({ revision, ...options }),
+    );
+  scenario();
+  const args = [script, '--env-file', envFile, '--state-dir', state];
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+  const run = (...extra: string[]) =>
+    spawnSync('bash', [...args, ...extra], {
+      env,
+      encoding: 'utf8',
+      timeout: 10000,
+    });
+  const events = () =>
+    existsSync(join(directory, 'events'))
+      ? readFileSync(join(directory, 'events'), 'utf8')
+          .trim()
+          .split('\n')
+          .map(
+            (line) =>
+              JSON.parse(line) as { args: string[]; candidate?: boolean },
+          )
+      : [];
+  return { directory, state, args, env, run, scenario, events };
+}
+
+describe('staging deployment transaction', () => {
+  test('switches only after digest pulls, validation, migration and health; next poll is a no-op', () => {
+    const f = fixture();
+    const result = f.run();
+    expect(result.status, result.stderr).toBe(0);
+    expect(readlinkSync(join(f.state, 'current'))).toContain(revision);
+    expect(readlinkSync(join(f.state, 'previous'))).toContain(previous);
+    const events = f.events();
+    const migration = events.findIndex((e) => e.args.at(-1) === 'migrate');
+    const restart = events.findIndex(
+      (e) => e.args.includes('up') && e.args.includes('api'),
+    );
+    expect(migration).toBeGreaterThan(0);
+    expect(restart).toBeGreaterThan(migration);
+    expect(
+      events
+        .slice(0, migration)
+        .filter((e) => e.args.includes('up') && e.args.includes('api')),
+    ).toEqual([]);
+    const count = events.length;
+    expect(f.run().status).toBe(0);
+    expect(
+      f
+        .events()
+        .slice(count)
+        .some((e) => e.args.includes('compose')),
+    ).toBe(false);
+    expect(events.flatMap((e) => e.args)).not.toContain('down');
+    expect(existsSync(join(f.state, 'pending'))).toBe(false);
+  });
+
+  test.each(['registry', 'pull', 'config', 'caddy', 'migration'])(
+    '%s failure leaves previous applications and state untouched',
+    (fail) => {
+      const f = fixture();
+      f.scenario({ fail });
+      const result = f.run();
+      expect(result.status).not.toBe(0);
+      expect(readlinkSync(join(f.state, 'current'))).toContain(previous);
+      expect(
+        f
+          .events()
+          .filter((e) => e.args.includes('up') && e.args.includes('api')),
+      ).toEqual([]);
+      expect(result.stdout + result.stderr).not.toContain(
+        'synthetic-sensitive-detail',
+      );
+      if (fail === 'migration')
+        expect(existsSync(join(f.directory, 'migration-applied'))).toBe(true);
+    },
+  );
+
+  test('an incomplete release manifest fails before changing services', () => {
+    const f = fixture();
+    writeFileSync(
+      join(f.directory, 'release/images.env'),
+      `API_IMAGE=${registry}/api@sha256:${'b'.repeat(64)}\n`,
+    );
+    expect(f.run().status).not.toBe(0);
+    expect(f.events().some((e) => e.args.includes('up'))).toBe(false);
+  });
+
+  test.each(['restart', 'health'])(
+    '%s failure restores previous digests/config and retains migrations',
+    (fail) => {
+      const f = fixture();
+      f.scenario({ fail });
+      const result = f.run();
+      expect(result.status).not.toBe(0);
+      expect(readlinkSync(join(f.state, 'current'))).toContain(previous);
+      expect(readFileSync(join(f.directory, 'active'), 'utf8')).toBe(
+        'previous',
+      );
+      expect(existsSync(join(f.directory, 'migration-applied'))).toBe(true);
+      expect(existsSync(join(f.state, 'pending'))).toBe(false);
+      expect(f.events().flatMap((e) => e.args)).not.toContain('down');
+    },
+  );
+
+  test('first-start failure stops candidates and preserves the database', () => {
+    const f = fixture(false);
+    f.scenario({ fail: 'health' });
+    expect(f.run().status).not.toBe(0);
+    expect(
+      f.events().some((e) => e.args.includes('stop') && e.args.includes('api')),
+    ).toBe(true);
+    expect(f.events().some((e) => e.args.includes('down'))).toBe(false);
+    expect(existsSync(join(f.state, 'current'))).toBe(false);
+    expect(existsSync(join(f.state, 'first-failed'))).toBe(true);
+    f.scenario();
+    expect(f.run().status).not.toBe(0);
+    expect(f.run('--retry').status).toBe(0);
+  });
+
+  test('failed recovery retains its marker for the next invocation', () => {
+    const f = fixture();
+    f.scenario({ fail: 'health', recoveryFails: true });
+    expect(f.run().status).not.toBe(0);
+    expect(existsSync(join(f.state, 'pending'))).toBe(true);
+    f.scenario({ fail: 'registry' });
+    expect(f.run().status).not.toBe(0);
+    expect(existsSync(join(f.state, 'pending'))).toBe(false);
+    expect(readFileSync(join(f.directory, 'active'), 'utf8')).toBe('previous');
+  });
+
+  test('explicit compatible rollback skips historical migrations', () => {
+    const f = fixture();
+    expect(f.run('--rollback', revision).status).toBe(0);
+    expect(f.events().some((e) => e.args.at(-1) === 'migrate')).toBe(false);
+    expect(f.run('--rollback', 'invalid').status).not.toBe(0);
+  });
+
+  test.each(['SIGTERM', 'SIGKILL'] as const)(
+    'recovers %s during a candidate restart',
+    async (signal) => {
+      const f = fixture();
+      f.scenario({ hangRestart: true });
+      const child = spawn('bash', f.args, { env: f.env, stdio: 'ignore' });
+      const closed = new Promise((resolve) => child.once('close', resolve));
+      try {
+        for (
+          let count = 0;
+          !existsSync(join(f.directory, 'restarting'));
+          count++
+        ) {
+          if (count > 300) throw new Error('Restart not reached');
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        child.kill(signal);
+        await closed;
+        if (signal === 'SIGKILL') {
+          // The orphaned bounded CLI retains the lock until its operation exits.
+          await new Promise((resolve) => setTimeout(resolve, 1600));
+          expect(existsSync(join(f.state, 'pending'))).toBe(true);
+          f.scenario({ fail: 'registry' });
+          expect(f.run().status).not.toBe(0);
+        }
+        expect(readFileSync(join(f.directory, 'active'), 'utf8')).toBe(
+          'previous',
+        );
+        expect(existsSync(join(f.state, 'pending'))).toBe(false);
+      } finally {
+        child.kill('SIGKILL');
+        await closed;
+      }
+    },
+    10000,
+  );
+
+  test('a contended lock returns without querying the registry', async () => {
+    const f = fixture();
+    const holder = spawn('flock', [
+      '--no-fork',
+      join(f.state, 'deploy.lock'),
+      'sh',
+      '-c',
+      `touch '${f.directory}/locked'; exec /bin/sleep 5`,
+    ]);
+    const closed = new Promise((resolve) => holder.once('close', resolve));
+    try {
+      while (!existsSync(join(f.directory, 'locked')))
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(f.run().status).toBe(0);
+      expect(f.events()).toEqual([]);
+    } finally {
+      holder.kill('SIGTERM');
+      await closed;
+    }
+  });
+});
+
+test('staging has isolated proxy peers, no published ports or automatic seed', () => {
+  const compose = read('deploy/compose.staging.yml');
+  expect(compose).not.toMatch(/ports:|seed|build:|:latest\b/);
+  expect(compose).toContain('postgres:17.11-bookworm');
+  expect(compose).toContain('profiles: [tools]');
+  expect(compose).toContain('TRUSTED_PROXY_IP: 172.30.43.10');
+  expect(compose).toContain('ipv4_address: 172.30.44.11');
+  expect(read('deploy/caddy/Caddyfile.staging')).toContain(
+    'trusted_proxies static 172.30.44.11/32',
+  );
+  expect(read('deploy/caddy/api.staging.caddy')).toContain(
+    'header_up X-Forwarded-For {client_ip}',
+  );
+  expect(read('deploy/staging/apply.sh')).not.toMatch(
+    /dbmate down|down -v|db:seed/,
+  );
+});
+
+test('CI builds PR images without pushing and promotes a complete private main release', () => {
+  const workflow = read('.github/workflows/ci.yml');
+  expect(workflow).not.toContain('self-hosted');
+  expect(workflow).toContain('needs: check');
+  expect(
+    workflow.match(
+      /push: \$\{\{ github.event_name == 'push' && github.ref == 'refs\/heads\/main' \}\}/g,
+    ),
+  ).toHaveLength(4);
+  expect(workflow).toContain('git ls-remote origin refs/heads/main');
+  expect(workflow).toContain('test "$visibility" = private');
+  expect(workflow.indexOf('id: release')).toBeGreaterThan(
+    workflow.indexOf('id: migrations'),
+  );
+});
