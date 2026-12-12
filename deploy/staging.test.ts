@@ -101,7 +101,7 @@ function fixture(prior = true) {
               JSON.parse(line) as { args: string[]; candidate?: boolean },
           )
       : [];
-  return { directory, state, args, env, run, scenario, events };
+  return { directory, state, args, env, run, scenario, events, bundle };
 }
 
 describe('staging deployment transaction', () => {
@@ -183,6 +183,73 @@ describe('staging deployment transaction', () => {
     },
   );
 
+  test.each(['migration', 'restart', 'health'])(
+    'does not retry the same bundle after %s failure; --retry permits an explicit attempt',
+    (fail) => {
+      const f = fixture();
+      f.scenario({ fail });
+      expect(f.run().status).not.toBe(0);
+      const failed = readFileSync(join(f.state, 'failed'), 'utf8').trim();
+      expect(failed).toContain(revision);
+      const count = f.events().length;
+      const poll = f.run();
+      expect(poll.status, poll.stderr).toBe(0);
+      expect(poll.stdout).toContain(
+        'failed previously; waiting for a new release or --retry',
+      );
+      expect(
+        f
+          .events()
+          .slice(count)
+          .some((e) => e.args.includes('compose')),
+      ).toBe(false);
+      expect(readlinkSync(join(f.state, 'current'))).toContain(previous);
+      expect(readFileSync(join(f.state, 'failed'), 'utf8').trim()).toBe(failed);
+      f.scenario();
+      expect(f.run('--retry').status).toBe(0);
+      expect(readlinkSync(join(f.state, 'current'))).toBe(failed);
+      expect(existsSync(join(f.state, 'failed'))).toBe(false);
+    },
+  );
+
+  test('a different complete bundle clears a failed candidate without --retry', () => {
+    const f = fixture();
+    f.scenario({ fail: 'health' });
+    expect(f.run().status).not.toBe(0);
+    const next = 'c'.repeat(40);
+    f.bundle(join(f.directory, 'release'), next);
+    f.scenario({ revision: next });
+    expect(f.run().status).toBe(0);
+    expect(readlinkSync(join(f.state, 'current'))).toContain(next);
+    expect(existsSync(join(f.state, 'failed'))).toBe(false);
+  });
+
+  test('a marker moving back to the current healthy bundle clears a different failure', () => {
+    const f = fixture();
+    expect(f.run().status).toBe(0);
+    writeFileSync(join(f.state, 'failed'), '/synthetic/other-bundle\n');
+    const count = f.events().length;
+    expect(f.run().status).toBe(0);
+    expect(existsSync(join(f.state, 'failed'))).toBe(false);
+    expect(
+      f
+        .events()
+        .slice(count)
+        .some((e) => e.args.includes('compose')),
+    ).toBe(false);
+  });
+
+  test('an interruption after the healthy state commit does not mark that release failed', () => {
+    const f = fixture();
+    expect(f.run().status).toBe(0);
+    const current = readlinkSync(join(f.state, 'current'));
+    writeFileSync(join(f.state, 'pending'), `${current}\n`);
+    expect(f.run().status).toBe(0);
+    expect(readlinkSync(join(f.state, 'current'))).toBe(current);
+    expect(existsSync(join(f.state, 'failed'))).toBe(false);
+    expect(existsSync(join(f.state, 'pending'))).toBe(false);
+  });
+
   test('first-start failure stops candidates and preserves the database', () => {
     const f = fixture(false);
     f.scenario({ fail: 'health' });
@@ -245,6 +312,18 @@ describe('staging deployment transaction', () => {
           'previous',
         );
         expect(existsSync(join(f.state, 'pending'))).toBe(false);
+        expect(readFileSync(join(f.state, 'failed'), 'utf8')).toContain(
+          revision,
+        );
+        f.scenario();
+        const count = f.events().length;
+        expect(f.run().status).toBe(0);
+        expect(
+          f
+            .events()
+            .slice(count)
+            .some((e) => e.args.includes('compose')),
+        ).toBe(false);
       } finally {
         child.kill('SIGKILL');
         await closed;
@@ -295,16 +374,17 @@ test('staging has isolated proxy peers, no published ports or automatic seed', (
 
 test('CI builds PR images without pushing and promotes a complete private main release', () => {
   const workflow = read('.github/workflows/ci.yml');
+  const build = read('.github/actions/staging-images/action.yml');
   expect(workflow).not.toContain('self-hosted');
   expect(workflow).toContain('needs: check');
   expect(
-    workflow.match(
-      /push: \$\{\{ github.event_name == 'push' && github.ref == 'refs\/heads\/main' \}\}/g,
+    build.match(
+      /push: \$\{\{ inputs.publish == 'true' && github.event_name == 'push' && github.ref == 'refs\/heads\/main' \}\}/g,
     ),
   ).toHaveLength(4);
   expect(workflow).toContain('git ls-remote origin refs/heads/main');
   expect(workflow).toContain('test "$visibility" = private');
-  expect(workflow.indexOf('id: release')).toBeGreaterThan(
-    workflow.indexOf('id: migrations'),
+  expect(build.indexOf('id: release')).toBeGreaterThan(
+    build.indexOf('id: migrations'),
   );
 });

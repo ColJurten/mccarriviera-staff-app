@@ -26,17 +26,28 @@ const networks = (name: string) => {
 
 describe('AC1: CI images tagged by commit', () => {
   const workflow = read('.github/workflows/ci.yml');
+  const build = read('.github/actions/staging-images/action.yml');
+  const job = (name: string) => {
+    const body = workflow.match(
+      new RegExp(
+        `^  ${name}:\\n([\\s\\S]*?)(?=^  [a-z-]+:|$(?![\\s\\S]))`,
+        'm',
+      ),
+    );
+    expect(body, name).not.toBeNull();
+    return body![1]!;
+  };
   test.each(['api', 'web', 'migrations', 'release'])(
     '%s is tagged with the full commit SHA in GHCR',
     (image) => {
-      expect(workflow).toContain(
+      expect(build).toContain(
         `tags: \${{ steps.names.outputs.registry }}/${image}:\${{ github.sha }}`,
       );
     },
   );
 
   test('the web image is the staging Caddy target with the shared headers', () => {
-    expect(workflow).toMatch(
+    expect(build).toMatch(
       /file: deploy\/caddy\/Dockerfile\n\s+target: staging/,
     );
     const dockerfile = read('deploy/caddy/Dockerfile');
@@ -50,9 +61,40 @@ describe('AC1: CI images tagged by commit', () => {
   });
 
   test('registry login happens only for pushes to main', () => {
-    expect(workflow).toMatch(
-      /docker\/login-action@v3\n\s+if: github.event_name == 'push' && github.ref == 'refs\/heads\/main'/,
+    expect(build).toMatch(
+      /docker\/login-action@v3\n\s+if: inputs.publish == 'true' && github.event_name == 'push' && github.ref == 'refs\/heads\/main'/,
     );
+    expect(job('staging-promote')).toContain(
+      "if: github.event_name == 'push' && github.ref == 'refs/heads/main'",
+    );
+  });
+
+  test('PR builds have read-only permissions and cannot request publishing', () => {
+    const pr = job('staging-pr-images');
+    expect(pr).toContain("if: github.event_name == 'pull_request'");
+    expect(pr).toContain('permissions:\n      contents: read');
+    expect(pr).not.toContain('packages: write');
+    expect(pr).toContain('uses: ./.github/actions/staging-images');
+    expect(pr).toContain("publish: 'false'");
+    const main = job('staging-images');
+    expect(main).toContain(
+      "if: github.event_name == 'push' && github.ref == 'refs/heads/main'",
+    );
+    expect(main).toContain('packages: write');
+    expect(main).toContain("publish: 'true'");
+  });
+
+  test('every main build runs independently; only marker promotion is serialized', () => {
+    expect(workflow.split('\njobs:')[0]).not.toContain('concurrency:');
+    expect(job('check')).not.toContain('concurrency:');
+    expect(job('staging-pr-images')).not.toContain('concurrency:');
+    expect(job('staging-images')).not.toContain('concurrency:');
+    const promote = job('staging-promote');
+    expect(promote).toContain('needs: staging-images');
+    expect(promote).toContain('group: staging-promotion');
+    expect(promote).toContain('cancel-in-progress: false');
+    expect(promote).toContain('git ls-remote origin refs/heads/main');
+    expect(promote).toContain('needs.staging-images.outputs.release-digest');
   });
 });
 
@@ -130,15 +172,33 @@ describe('AC4: no self-hosted runner (F-35)', () => {
 });
 
 describe('AC6: no automatic seed', () => {
-  test('neither the release bundle nor the timer path can seed', () => {
+  test('neither the Compose startup nor the timer path invokes seed', () => {
     for (const file of [
       'deploy/compose.staging.yml',
       'deploy/staging/deploy.sh',
       'deploy/staging/apply.sh',
-      'deploy/staging/Dockerfile',
       'deploy/staging/mcr-staging.service',
     ])
       expect(read(file), file).not.toMatch(/db:seed|seed\.mjs|DB_DISPOSABLE/);
+  });
+
+  test('the release carries the guarded seed from its own commit for explicit operator use only', () => {
+    const dockerfile = read('deploy/staging/Dockerfile');
+    expect(dockerfile).toContain(
+      'COPY db/scripts/seed.mjs /release/deploy/staging/seed.mjs',
+    );
+    expect(dockerfile).not.toMatch(/^(?:RUN|CMD|ENTRYPOINT).*seed/m);
+    const guide = read('deploy/README.md');
+    expect(guide).toContain('--env-file /etc/mcr/seed.env');
+    expect(guide).toContain('-e DB_DISPOSABLE=1');
+    expect(guide).toContain('$release/deploy/staging/seed.mjs');
+  });
+
+  test('the monotonic timer promises no calendar catch-up behavior', () => {
+    const timer = read('deploy/staging/mcr-staging.timer');
+    expect(timer).toContain('OnBootSec=2min');
+    expect(timer).toContain('OnUnitInactiveSec=3min');
+    expect(timer).not.toContain('Persistent=');
   });
 });
 
@@ -152,6 +212,8 @@ describe('AC7: deploy/README.md staging runbook', () => {
     ['tunnel service URL', /`http:\/\/caddy:80`/],
     ['public hostname', /`stg\.renotech\.work`/],
     ['first start', /### First start and timer installation/],
+    ['bootstrap without a checkout', /docker cp.*\/release\/deploy\/staging/],
+    ['first main promotion check', /first main run[\s\S]*release:staging/],
     ['deploy log', /journalctl -u mcr-staging\.service/],
     ['commit rollback', /deploy\.sh --rollback FULL_40_CHARACTER_COMMIT_SHA/],
     ['24-hour incoming lifecycle', /`incoming` must have[\s\S]*`Days=1`/],

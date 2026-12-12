@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -225,6 +225,34 @@ try {
     { quiet: true },
   );
   assert.equal(manifest.split('\n').length, 3);
+  // The documented VM bootstrap copies files from a release, not a checkout.
+  const bootstrap = `${project}-bootstrap`;
+  const bootstrapDir = path.join(directory, 'bootstrap');
+  await mkdir(bootstrapDir);
+  probes.add(bootstrap);
+  await run('docker', ['create', '--name', bootstrap, `${project}-release`]);
+  await run('docker', [
+    'cp',
+    `${bootstrap}:/release/deploy/staging/.`,
+    bootstrapDir,
+  ]);
+  await run('docker', ['rm', bootstrap]);
+  probes.delete(bootstrap);
+  for (const file of [
+    'deploy.sh',
+    'mcr-staging.service',
+    'mcr-staging.timer',
+  ]) {
+    assert.equal(
+      await readFile(path.join(bootstrapDir, file), 'utf8'),
+      await readFile(path.join(root, 'deploy/staging', file), 'utf8'),
+    );
+  }
+  const deployedSeed = path.join(bootstrapDir, 'seed.mjs');
+  assert.equal(
+    await readFile(deployedSeed, 'utf8'),
+    await readFile(path.join(root, 'db/scripts/seed.mjs'), 'utf8'),
+  );
 
   await compose('up', '-d', '--wait', 'postgres', 'garage');
   await compose('run', '--rm', '--no-deps', 'garage-init');
@@ -344,24 +372,34 @@ try {
 
   // The runtime has no automatic seed. Invoke the guarded script explicitly.
   const ownerURL = `postgresql://mcr:${config.MCR_DB_PASSWORD}@postgres:5432/mcr?sslmode=disable`;
+  const seedEnv = path.join(directory, 'seed.env');
+  await writeFile(seedEnv, `MIGRATION_DATABASE_URL=${ownerURL}\n`, {
+    mode: 0o600,
+  });
   const seed = [
     'run',
     '--rm',
-    '--no-deps',
-    '-v',
-    `${path.join(root, 'db/scripts/seed.mjs')}:/app/api/seed.mjs:ro`,
-    '-e',
-    `MIGRATION_DATABASE_URL=${ownerURL}`,
+    '--network',
+    `${project}_backend`,
+    '--env-file',
+    seedEnv,
+    '--mount',
+    `type=bind,src=${deployedSeed},target=/app/api/seed.mjs,readonly`,
   ];
-  await assert.rejects(compose(...seed, 'api', 'node', '/app/api/seed.mjs'));
-  await compose(
+  await assert.rejects(
+    run('docker', [...seed, config.API_IMAGE, 'node', '/app/api/seed.mjs'], {
+      quiet: true,
+    }),
+  );
+  await run('docker', [
     ...seed,
     '-e',
     'DB_DISPOSABLE=1',
-    'api',
+    config.API_IMAGE,
     'node',
     '/app/api/seed.mjs',
-  );
+  ]);
+  await rm(seedEnv);
   assert.equal(await sql('SELECT count(*) FROM vehicles'), '2');
   const password = secret();
   await writeFile(path.join(directory, 'password'), password, { mode: 0o600 });

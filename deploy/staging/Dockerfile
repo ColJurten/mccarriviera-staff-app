@@ -11,6 +11,7 @@ RUN mkdir -p /release && printf 'API_IMAGE=%s/api@%s\nWEB_IMAGE=%s/web@%s\nMIGRA
     "$REGISTRY" "$API_DIGEST" "$REGISTRY" "$WEB_DIGEST" "$REGISTRY" "$MIGRATION_DIGEST" > /release/images.env
 COPY deploy/compose.staging.yml /release/deploy/compose.staging.yml
 COPY deploy/postgres/init.sh /release/deploy/postgres/init.sh
+COPY db/scripts/seed.mjs /release/deploy/staging/seed.mjs
 COPY deploy/staging/*.sh /release/deploy/staging/
 COPY deploy/staging/*.service deploy/staging/*.timer /release/deploy/staging/
 CMD ["/bin/true"]
