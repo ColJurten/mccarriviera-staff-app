@@ -5,6 +5,10 @@ umask 077
 state_dir=$STAGING_STATE_DIR
 mode=${1:?}
 log() { printf '%s\n' "$*"; }
+record_failure() {
+  printf '%s\n' "$1" > "$state_dir/.failed"
+  mv -f "$state_dir/.failed" "$state_dir/failed"
+}
 # Compose only sees the protected env files, never caller image overrides.
 compose() {
   local bundle=$1; shift
@@ -58,6 +62,10 @@ finish() {
   fi
   if ((status)); then
     log "Release $STAGING_REVISION failed during $phase" >&2
+    case "$phase" in
+      migrations|'application restart and health'|'state commit')
+        record_failure "$bundle" || log 'Could not persist the failed release marker' >&2 ;;
+    esac
     if $switching; then recover || status=1; fi
     if [[ ! -L "$state_dir/current" ]]; then touch "$state_dir/first-failed"; fi
   fi
@@ -107,5 +115,5 @@ ln -sfn "$bundle" "$state_dir/.current"
 mv -Tf "$state_dir/.current" "$state_dir/current"
 # An interruption here recovers current, which already points to the healthy release.
 switching=false
-rm -f "$state_dir/pending"
+rm -f "$state_dir/pending" "$state_dir/failed"
 log "Release $STAGING_REVISION healthy ($mode); applied migrations retained"

@@ -1,0 +1,102 @@
+name: Build staging images
+description: Build matching API, web, migration and release images; publish only for main.
+inputs:
+  publish:
+    description: Publish images (main push job only).
+    required: true
+outputs:
+  registry:
+    description: Private GHCR package prefix.
+    value: ${{ steps.names.outputs.registry }}
+  release-digest:
+    description: Complete release image digest.
+    value: ${{ steps.release.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - uses: docker/setup-buildx-action@v3
+    - name: Image coordinates
+      id: names
+      env:
+        REPOSITORY: ${{ github.repository }}
+      shell: bash
+      run: echo "registry=ghcr.io/${REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+    - uses: docker/login-action@v3
+      if: inputs.publish == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    - name: Refuse publishing into an existing public package
+      if: inputs.publish == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        OWNER: ${{ github.repository_owner }}
+        REPOSITORY: ${{ github.event.repository.name }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        for image in api web migrations release; do
+          package="${REPOSITORY,,}%2F$image"
+          if visibility=$(timeout 30 gh api "/users/$OWNER/packages/container/$package" --jq .visibility 2>"$RUNNER_TEMP/package-error"); then
+            test "$visibility" = private || { echo 'Existing GHCR package must be private'; exit 1; }
+          elif ! grep -q 'HTTP 404' "$RUNNER_TEMP/package-error"; then
+            echo 'Cannot verify GHCR package visibility'; exit 1
+          fi
+        done
+    - name: API image (PRs build without publishing)
+      id: api
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: api/Dockerfile
+        target: runtime
+        platforms: linux/amd64
+        push: ${{ inputs.publish == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        tags: ${{ steps.names.outputs.registry }}/api:${{ github.sha }}
+        labels: |
+          org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          org.opencontainers.image.revision=${{ github.sha }}
+    - name: Web image with staging Caddy and shared headers
+      id: web
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: deploy/caddy/Dockerfile
+        target: staging
+        platforms: linux/amd64
+        push: ${{ inputs.publish == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        tags: ${{ steps.names.outputs.registry }}/web:${{ github.sha }}
+        labels: |
+          org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          org.opencontainers.image.revision=${{ github.sha }}
+    - name: Release-matched dbmate migrations
+      id: migrations
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: api/Dockerfile
+        target: migrations
+        platforms: linux/amd64
+        push: ${{ inputs.publish == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        tags: ${{ steps.names.outputs.registry }}/migrations:${{ github.sha }}
+        labels: |
+          org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          org.opencontainers.image.revision=${{ github.sha }}
+    - name: Complete release (only exists after all image builds succeed)
+      id: release
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: deploy/staging/Dockerfile
+        platforms: linux/amd64
+        push: ${{ inputs.publish == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        tags: ${{ steps.names.outputs.registry }}/release:${{ github.sha }}
+        build-args: |
+          REVISION=${{ github.sha }}
+          REGISTRY=${{ steps.names.outputs.registry }}
+          API_DIGEST=${{ steps.api.outputs.digest }}
+          WEB_DIGEST=${{ steps.web.outputs.digest }}
+          MIGRATION_DIGEST=${{ steps.migrations.outputs.digest }}
+        labels: |
+          org.opencontainers.image.source=https://github.com/${{ github.repository }}

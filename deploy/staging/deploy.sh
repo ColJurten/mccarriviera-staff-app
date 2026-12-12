@@ -31,6 +31,13 @@ flock -n 9 || { echo 'Another deployment owns the lock'; exit 0; }
 export STAGING_ENV_FILE="$env_file" STAGING_STATE_DIR="$state_dir"
 # Recover a killed restart before polling the registry, even if it is offline.
 if [[ -e "$state_dir/pending" ]]; then
+  interrupted=$(cat "$state_dir/pending")
+  if [[ ! -L "$state_dir/current" || $(readlink "$state_dir/current") != "$interrupted" ]]; then
+    # Recovery may use an older release's apply.sh. Persist this in the
+    # bootstrap too, so a killed candidate cannot be restarted by the timer.
+    printf '%s\n' "$interrupted" > "$state_dir/.failed"
+    mv -f "$state_dir/.failed" "$state_dir/failed"
+  fi
   if [[ -L "$state_dir/current" ]]; then
     bash "$state_dir/current/deploy/staging/apply.sh" recover
   else
@@ -56,6 +63,13 @@ revision=$(timeout 30 docker image inspect --format '{{index .Config.Labels "org
 # A content-addressed directory preserves rollback config even on reruns.
 [[ "$image" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
 bundle="$state_dir/releases/$revision-${image#sha256:}"
+if [[ -f "$state_dir/failed" ]]; then
+  if [[ $(cat "$state_dir/failed") = "$bundle" ]] && ! $retry; then
+    echo "Release $revision failed previously; waiting for a new release or --retry"
+    exit 0
+  fi
+  rm -f "$state_dir/failed"
+fi
 if [[ -L "$state_dir/current" && $(readlink "$state_dir/current") = "$bundle" ]]; then
   echo "Release $revision already deployed"
   exit 0

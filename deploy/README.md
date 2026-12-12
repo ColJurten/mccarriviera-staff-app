@@ -383,7 +383,10 @@ Compose addresses, Caddy trust, API trust and their tests together.
 
 CI builds `api`, `web`, `migrations` and `release` under
 `ghcr.io/coljurten/mccarriviera-staff-app/`, tagged with the full commit SHA.
-PR builds never log in or push. After all checks and builds pass on main, CI
+PR builds run in a separate read-only job and never log in or push. Every main
+commit builds and pushes without a concurrency group; only the later promotion
+job is serialized, so a newer queued promotion cannot discard rollback images.
+After all checks and builds pass on main, CI
 publishes a complete-release bundle containing digest-pinned image references,
 Compose, the database initializer and the release's apply/recovery scripts.
 Only then does it move `release:staging`. Promotion is serialized and rechecks
@@ -433,8 +436,8 @@ values without printing them. Do not set `API_IMAGE`, `WEB_IMAGE` or
 `MIGRATION_IMAGE` here: the release supplies these by digest. Compose fixes
 `AUTH_BASE_URL` and `AUTH_TRUSTED_ORIGINS` to `https://stg.renotech.work`,
 `TRUSTED_PROXY_IP` to Caddy's `172.30.43.10` peer and health storage to the
-condition-photo bucket. The owner URL is present only in the explicitly run
-migration job; the running API receives only `mcr_runtime`. Database initialization
+condition-photo bucket. The owner URL is present only in an explicitly run
+migration or seed operator job; the running API receives only `mcr_runtime`. Database initialization
 creates roles and a database, never users or business fixtures. Editing passwords
 in the env file does not rotate existing PostgreSQL credentials: perform an
 explicit role-password rotation and coordinated service recreation instead.
@@ -483,15 +486,25 @@ and [Cloudflare visitor IP guidance](https://developers.cloudflare.com/support/t
 
 ### First start and timer installation
 
-From the reviewed source release, install the small bootstrap and unit files;
-use the same root identity for Docker login and deployment. This installs no
-runner, opens no port and starts no seed:
+No checkout is needed on the VM. After a successful main build, choose its
+reviewed full commit SHA. On the VM, open a root shell (`sudo -i`) and log in to
+GHCR as described above, then extract the bootstrap and unit files from that
+commit's release image. The container is created for copying only, never started.
+This installs no runner, opens no port and starts no seed:
 
 ```sh
-sudo install -d -m 700 /etc/mcr /var/lib/mcr-staging
-sudo install -d -m 755 /opt/mcr-staging
-sudo install -m 755 deploy/staging/deploy.sh /opt/mcr-staging/deploy.sh
-sudo install -m 644 deploy/staging/mcr-staging.service deploy/staging/mcr-staging.timer /etc/systemd/system/
+bootstrap_commit=FULL_40_CHARACTER_COMMIT_SHA
+bootstrap_image="ghcr.io/coljurten/mccarriviera-staff-app/release:$bootstrap_commit"
+timeout 120 docker pull "$bootstrap_image"
+bootstrap_dir=$(mktemp -d /var/tmp/mcr-staging-bootstrap-XXXXXX)
+bootstrap_container=$(docker create "$bootstrap_image")
+docker cp "$bootstrap_container:/release/deploy/staging/." "$bootstrap_dir/"
+docker rm "$bootstrap_container"
+install -d -m 700 /etc/mcr /var/lib/mcr-staging
+install -d -m 755 /opt/mcr-staging
+install -m 755 "$bootstrap_dir/deploy.sh" /opt/mcr-staging/deploy.sh
+install -m 644 "$bootstrap_dir/mcr-staging.service" "$bootstrap_dir/mcr-staging.timer" /etc/systemd/system/
+rm -r "$bootstrap_dir"
 # Securely populate /etc/mcr/staging.env, then validate/start once.
 sudo systemd-analyze verify /etc/systemd/system/mcr-staging.service /etc/systemd/system/mcr-staging.timer
 sudo /opt/mcr-staging/deploy.sh
@@ -513,12 +526,34 @@ apply/recovery logic and Compose always come from the selected release bundle.
 PostgreSQL is never automatically recreated, upgraded or removed; apply reviewed
 minor image upgrades separately during a maintenance window, retaining the volume.
 
-Use synthetic accounts/data only. The release intentionally contains no seed
-entry point and starts empty. For a deliberate seed, use the reviewed checkout
-and `DB_DISPOSABLE=1 pnpm db:seed` against an **isolated disposable synthetic
-local/test database**, with its external `MIGRATION_DATABASE_URL`; this is never
-part of VM installation, migration or the timer. Create a staging synthetic
-staff account explicitly with the owner-only staff command from
+Use synthetic accounts/data only. Staging starts empty. For a deliberate staging
+seed, the bundle contains `deploy/staging/seed.mjs`, copied from the **same commit**
+as the deployed images. It is never invoked by installation, startup, migrations
+or the timer. The existing seed refuses to run unless `DB_DISPOSABLE=1`; use that
+flag only after confirming this is the synthetic staging database, never production.
+
+As root, create a separate `/etc/mcr/seed.env`, mode `600`, containing only
+`MIGRATION_DATABASE_URL` with the staging owner connection (role `mcr`, the
+external `MCR_DB_PASSWORD`, host `postgres`, port `5432`, database `mcr`,
+`sslmode=disable`). Enter it privately from the password manager; do not put the
+URL in shell history or print either env file. Run the operator job explicitly:
+
+```sh
+release=$(readlink /var/lib/mcr-staging/current)
+api_image=$(sed -n 's/^API_IMAGE=//p' "$release/images.env")
+timeout 120 docker run --rm --network mcr-staging_backend \
+  --env-file /etc/mcr/seed.env -e DB_DISPOSABLE=1 \
+  --mount "type=bind,src=$release/deploy/staging/seed.mjs,target=/app/api/seed.mjs,readonly" \
+  "$api_image" node /app/api/seed.mjs
+```
+
+This seeds only invented clients, vehicles and a synthetic attribution profile;
+it creates no usable sign-in account. The seed is idempotent and uses the
+owner connection only inside this temporary job. Remove the temporary owner
+file after use. The VM still needs no Node installation or checkout. Local
+fixtures can instead use `DB_DISPOSABLE=1 pnpm db:seed` with their own external
+owner URL. Create a staging synthetic staff account explicitly with the
+owner-only staff command from
 [the account runbook](../docs/runbook.md), through a temporary operator job with
 the owner connection and password file; do not give that connection to the
 long-running API or copy real customer records.
@@ -537,7 +572,14 @@ output suppressed to avoid leaking URLs, SQL, tokens or secrets. Do not publish
 expanded Compose configuration, inspect output, env files or raw tunnel logs.
 For diagnosis use protected operator access and the API's sanitized structured
 logs; never attach private output to an issue. An exit error leaves systemd's
-service failed in the journal and the next timer run retries.
+service failed in the journal. Registry/image-pull availability failures retry
+on the next timer run. A migration, restart or health failure atomically records
+that complete bundle in `/var/lib/mcr-staging/failed`: subsequent polls log
+`failed previously; waiting for a new release or --retry` and leave the restored
+services untouched. With a healthy current release, a different complete bundle
+clears the marker and may deploy. After investigating a transient failure, run
+`sudo /opt/mcr-staging/deploy.sh --retry` to authorize another attempt of the same
+bundle; a successful deployment clears its failure marker.
 
 Migration policy approved 2026-12-12: **forward-only, expand/contract**. Each
 migration must remain compatible with the release already running, which stays
@@ -609,7 +651,17 @@ Unit tests exercise deploy locking, no-change polls, incomplete releases, pull,
 migration/restart/health failures, interruption, recovery and explicit rollback.
 The test tunnel does not contact Cloudflare.
 
-After #44 setup, a person verifies: private GHCR pulls; first empty startup;
+After #44 setup, check that the **first main run** completes both `staging-images`
+and `staging-promote`, and that `release:staging` moves to that commit (or the
+newer main commit if another merge overtook it). The private-visibility gates
+call the package metadata API with `GITHUB_TOKEN`. If visibility cannot be
+verified, promotion fails closed and the old marker stays in place. Inspect the
+failed Actions step and package/repository Actions access as the package owner,
+correct metadata access, then rerun the jobs. Do not bypass the privacy gate,
+make packages public, or substitute the VM's read-only PAT into CI. This hosted
+first-run check is required; local tests cannot confirm the token's account access.
+
+The person also verifies: private GHCR pulls; first empty startup;
 actual edge HTTPS and forged CF-Connecting-IP handling; Scaleway policies above;
 one merge/redeploy; sanitized journal entries; and a compatible commit rollback
 with the timer stopped. Record synthetic evidence only. No live infrastructure

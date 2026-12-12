@@ -386,6 +386,10 @@ remains and the existing API stays usable, including after recreation.
 `pnpm check` also runs process-boundary deployment tests for locking, no-change,
 incomplete/pull/validation/migration/restart/health failures, signal interruption,
 durable recovery before registry lookup and explicit compatible commit rollback.
+They also check that a failed bundle is skipped on subsequent polls until a
+different release or explicit `--retry`, and that PR jobs are read-only while
+only marker promotion uses concurrency. The commit-matched seed is exercised
+through an explicit operator container with an external owner env file.
 They assert no automatic schema reversal or volume removal, retained successful
 migration state, restored previous image/configuration and sanitized output.
 The real stack complements these isolated transaction tests.
