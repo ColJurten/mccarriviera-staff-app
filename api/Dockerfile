@@ -1,4 +1,10 @@
-FROM node:22.21.1-bookworm-slim
+FROM ghcr.io/amacneil/dbmate:2.37.0 AS migrations
+WORKDIR /app
+COPY db/migrations /app/db/migrations
+ENV DBMATE_NO_DUMP_SCHEMA=true
+CMD ["--wait", "up"]
+
+FROM node:22.21.1-bookworm-slim AS runtime
 RUN npm install --global pnpm@12.16.1
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./

@@ -58,7 +58,7 @@ with a persistent local CA, shared strict security headers and a fixed trusted
 proxy peer. The loopback-only Metro override uses the approved development-only
 eval/same-origin WebSocket exception; static/CI remain strict. Diagram 02 and
 its generated SVG/PDF record this local hosting path. Other diagrams describe
-planned hosted deployments; staging and production remain #43.
+planned hosted deployments; staging delivery is now #43 and production remains separate.
 `GET /api/health` (also HEAD) probes the app database and private storage; these
 are public API routes. US-010/012/015 now add the six exact sign-in/continuation
 POST exceptions; all other routes require a current active staff session.
@@ -106,3 +106,25 @@ Caddy peer may supply client IPs. Runtime cannot change profile activation.
 Ticket #8 (US-006, ADR-0014/0019/0007) adds the audited upload ledger,
 verification/use metadata and polymorphic consumer links. Uploaded bytes remain
 in private storage; record IDs, paths, sizes and hashes are the database evidence.
+
+
+## Staging delivery (US-004 part 2b, #43)
+
+Diagram 02 now records the public source repository, GitHub-hosted CI, private
+GHCR complete-release bundles and the VM's systemd pull timer. There is no VM
+runner. The remotely managed Cloudflare Tunnel terminates public HTTPS at the
+edge and reaches staging Caddy at `http://caddy:80`, with no published VM ports.
+Only the fixed cloudflared peer can supply `CF-Connecting-IP` to Caddy; only
+Caddy can supply the API's client address. Production in diagrams 01/04 remains
+the planned Scaleway deployment, including automatic TLS there.
+
+The timer applies forward-only migrations compatible with the running release,
+then restarts/probes the candidate. A failure retains applied migrations and
+restores previous images/configuration. Bundle configuration is versioned with
+image digests, so rollback does not use a newer checkout's Compose file.
+See [deployment and manual rollback](../../deploy/README.md#staging-pull-deployment-us-004-part-2b-ticket-43).
+
+For this focused diagram update, render `02-build-and-release.puml` with the
+same PlantUML options as `build_pdf.py`, then use `build_pdf.py --no-render` to
+rebuild the PDF from the checked-in SVGs. Other diagrams retain their existing
+sources and renderings.

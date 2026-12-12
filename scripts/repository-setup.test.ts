@@ -194,7 +194,7 @@ describe('ignore rules', () => {
     const names = new Set<string>();
     for (const [index, line] of lines.entries()) {
       if (!line || line.startsWith('#')) continue;
-      const match = line.match(/^([A-Z][A-Z0-9_]*)=.+$/);
+      const match = line.match(/^([A-Z][A-Z0-9_]*)=.*$/);
       expect(
         match,
         `Invalid configuration entry at line ${index + 1}`,
@@ -203,7 +203,8 @@ describe('ignore rules', () => {
       names.add(match![1]!);
     }
     expect(names.size).toBeGreaterThan(0);
-    const compose = read('deploy/compose.local.yml');
+    const compose =
+      read('deploy/compose.local.yml') + read('deploy/compose.staging.yml');
     for (const match of compose.matchAll(/\$\{([A-Z][A-Z0-9_]*)/g)) {
       expect(names.has(match[1]!)).toBe(true);
     }

@@ -40,6 +40,7 @@ jobs:
       - name: Migrations, schema drift and API integration
         run: |
           set -a
+          # shellcheck source=/dev/null
           source "$LOCAL_ENV_FILE"
           set +a
           pnpm db:migrate
@@ -56,6 +57,81 @@ jobs:
         run: docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml down -v
       - name: Build served web image and test HTTPS stack in Chromium
         run: timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:stack
+      - name: Validate staging and test proxy chain and deployment recovery
+        run: timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:staging
       - name: Remove disposable services and volumes
         if: always() && env.LOCAL_ENV_FILE != ''
         run: docker compose --env-file "$LOCAL_ENV_FILE" -f deploy/compose.local.yml down -v
+
+  staging-pr-images:
+    if: github.event_name == 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/staging-images
+        with:
+          publish: 'false'
+
+  staging-images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      registry: ${{ steps.images.outputs.registry }}
+      release-digest: ${{ steps.images.outputs.release-digest }}
+    # Every main commit builds/pushes, even if a newer commit is queued.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/staging-images
+        id: images
+        with:
+          publish: 'true'
+
+  staging-promote:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: staging-images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    # Only promotion is serialized; cancellation of a pending promotion must
+    # never discard a commit's immutable images or rollback bundle.
+    concurrency:
+      group: staging-promotion
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Require private GHCR packages and promote the current main release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY: ${{ needs.staging-images.outputs.registry }}
+          REVISION: ${{ github.sha }}
+          RELEASE_DIGEST: ${{ needs.staging-images.outputs.release-digest }}
+          OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          for image in api web migrations release; do
+            package="${REPOSITORY,,}%2F$image"
+            visibility=$(timeout 30 gh api "/users/$OWNER/packages/container/$package" --jq .visibility)
+            test "$visibility" = private || { echo 'GHCR package must be private'; exit 1; }
+          done
+          latest=$(timeout 30 git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$latest" != "$REVISION" ]; then
+            echo 'Main advanced; keeping commit images without moving the staging marker'
+            exit 0
+          fi
+          timeout 120 docker buildx imagetools create --tag "$REGISTRY/release:staging" "$REGISTRY/release@$RELEASE_DIGEST"

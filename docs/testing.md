@@ -359,3 +359,42 @@ and database integration sequentially because migration reversal checks change
 shared schema. Scaleway no-delete/versioning controls and physical lifecycle
 expiry require staging verification in #44; Garage cannot enforce those policies.
 No browser/iPhone feature acceptance applies to this backend slice.
+
+## Staging delivery (US-004 part 2b, ticket #43)
+
+Run `timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:staging`
+after the other schema-mutating integration suites. Requires Docker/Compose and
+`systemd-analyze`; it publishes no host ports, uses a unique project, synthetic
+external mode-600 configuration and test-owned volumes, and cleans up on exit.
+CI runs it before publishing main images; PR images are built without pushing.
+It validates the actual staging Compose file, built-image Caddy configuration
+and systemd service/timer (isolating the installed executable path), with invalid
+variants proving the validators reject errors. It builds runtime, web, migration
+and complete-release targets. The test substitutes Garage for Scaleway and a
+socket-aware HTTP tunnel fixture for cloudflared, never a real tunnel token.
+
+Real Caddy/API requests check that only cloudflared's fixed peer can supply
+CF-Connecting-IP, that Caddy replaces forged forwarding chains, and that only
+Caddy can supply API client IPs. Two synthetic peers keep independent password
+budgets; missing/malformed edge headers fall back to the tunnel peer. Shared CSP,
+HSTS and no-store/error headers and secure __Host- auth cookies remain enabled
+with the public HTTPS origin despite the internal HTTP transport. Empty startup
+creates no accounts/business fixtures; the guarded seed is tested explicitly.
+A compatible migration followed by a failing migration proves committed DDL
+remains and the existing API stays usable, including after recreation.
+
+`pnpm check` also runs process-boundary deployment tests for locking, no-change,
+incomplete/pull/validation/migration/restart/health failures, signal interruption,
+durable recovery before registry lookup and explicit compatible commit rollback.
+They also check that a failed bundle is skipped on subsequent polls until a
+different release or explicit `--retry`, and that PR jobs are read-only while
+only marker promotion uses concurrency. The commit-matched seed is exercised
+through an explicit operator container with an external owner env file.
+They assert no automatic schema reversal or volume removal, retained successful
+migration state, restored previous image/configuration and sanitized output.
+The real stack complements these isolated transaction tests.
+
+A person must complete #44 and follow the [staging deployment guide](../deploy/README.md#staging-pull-deployment-us-004-part-2b-ticket-43)
+for real private GHCR access, Cloudflare's edge header handling and HTTPS,
+Scaleway policy enforcement, first start, merge/redeploy and compatible rollback.
+CI cannot prove those external account settings. Production is out of scope.

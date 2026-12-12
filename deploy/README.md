@@ -2,15 +2,15 @@
 
 WSL2 with Docker Engine/Compose v2, OpenSSL, Node 22.21.1 and pnpm 12.16.1.
 Use synthetic data only. This implements the local slice of US-004 under
-ADR-0012, ADR-0014, ADR-0016, ADR-0019, ADR-0021, ADR-0022 and ADR-0023. Staging,
-production and signing integration come later. Business tables and server-side
+ADR-0012, ADR-0014, ADR-0016, ADR-0019, ADR-0021, ADR-0022 and ADR-0023. Staging
+is documented below; production and signing integration come later. Business tables and server-side
 staff sessions are now implemented by US-006 and US-010/012/015.
 
 ## First start
 
 From the repository root, choose a private directory outside **every checkout**
 (no spaces or shell characters in the path). Never copy `.env.example` into a
-usable configuration: its values are intentionally fake. Never print `local.env`
+usable configuration: its secret assignments are intentionally empty. Never print `local.env`
 or run Compose `config` without `--quiet` on a secret-bearing configuration.
 
 ```sh
@@ -116,8 +116,7 @@ externalizes its CSS reset. The style policy hashes only the empty style
 bootstrap used by React Native Web/Expo, after which their trusted scripts
 insert CSS through CSSOM. Nonempty inline styles, inline scripts and eval stay
 blocked. `security-headers.caddy` defines CSP, HSTS, nosniff, no-referrer and DENY
-once, including API/error responses and API `Cache-Control: no-store`; future
-staging/production sites import this same file. Hosted rollout remains #43.
+once, including API/error responses and API `Cache-Control: no-store`; staging imports the same file. Production rollout remains separate.
 
 Compose fixes Caddy at `172.30.40.10` on `172.30.40.0/24` and sets the API's
 `TRUSTED_PROXY_IP` to exactly that peer. The network must not overlap another
@@ -361,3 +360,309 @@ or grant browser PUTs to final buckets. The frontend's HTTPS development proxy
 must also make local storage reachable over HTTPS when the browser blocks mixed
 content. Browser/device upload screens and hosted resource changes remain with
 their feature/deployment tickets.
+
+## Staging pull deployment (US-004 part 2b, ticket #43)
+
+Staging uses `deploy/compose.staging.yml`, Cloudflare Tunnel and private GHCR
+images. It publishes **no VM ports**. Ticket #44 provisions the VM, tunnel,
+buckets and secrets; this ticket supplies the deployable configuration. Production,
+backups and Sentry remain separate work. Follow ADR-0016, ADR-0019, ADR-0021 and
+ADR-0022. Never install a GitHub Actions runner on this VM (F-35).
+
+### VM and registry requirements
+
+Use a dedicated **Linux amd64** VM with systemd, Docker Engine and Compose v2
+(2.24 or newer), Bash, GNU coreutils (`timeout`, `stat`, `realpath`), util-linux
+(`flock`) and outbound access to GHCR, Docker Hub, Cloudflare Tunnel and Scaleway
+Object Storage. Start with 4 GB RAM and enough disk for PostgreSQL and at least
+two complete image releases. No Node, pnpm, compiler, Git checkout or dbmate
+installation is needed on the VM. Leave the staging Docker subnets
+`172.30.43.0/24` and `172.30.44.0/24` free; these are container-only fixture
+addresses, not addresses of the home network. A subnet change must update the
+Compose addresses, Caddy trust, API trust and their tests together.
+
+CI builds `api`, `web`, `migrations` and `release` under
+`ghcr.io/coljurten/mccarriviera-staff-app/`, tagged with the full commit SHA.
+PR builds run in a separate read-only job and never log in or push. Every main
+commit builds and pushes without a concurrency group; only the later promotion
+job is serialized, so a newer queued promotion cannot discard rollback images.
+After all checks and builds pass on main, CI
+publishes a complete-release bundle containing digest-pinned image references,
+Compose, the database initializer and the release's apply/recovery scripts.
+Only then does it move `release:staging`. Promotion is serialized and rechecks
+main to avoid an older queued build replacing a newer release. Package visibility
+must be **private**, even though the source repository is public; CI refuses
+promotion if any package is public. In #44, verify all four packages and grant
+this repository's Actions write access if packages existed before this workflow.
+See [GitHub's container registry guide](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
+
+As the VM's root deploy user, log in once with a classic PAT restricted to
+`read:packages` and access to those packages. Use `docker login ghcr.io --username
+YOUR_GITHUB_LOGIN --password-stdin`, reading the PAT from the password manager
+through stdin. Do not put it in a command argument, shell history, checkout or
+staging.env. Protect `/root/.docker/config.json` (or its credential helper) as a
+secret. The timer only pulls; it cannot push. Retain the current/previous image
+digests and release bundles; do not prune them during a deploy. Monitor disk use
+and retire older unreferenced bundles/images deliberately.
+
+### Protected environment file
+
+Create `/etc/mcr/staging.env` outside every checkout, owned by root, mode `600`,
+inside a root-only directory. `.env.example` is an inventory: all secret
+assignments are empty. Do not use the local Garage generator for staging. Supply:
+
+| Setting                                    | Staging value or source                                               |
+| ------------------------------------------ | --------------------------------------------------------------------- |
+| `STAGING_REGISTRY`                         | `ghcr.io/coljurten/mccarriviera-staff-app` (no tag or trailing slash) |
+| `POSTGRES_PASSWORD`                        | Unique administrator password                                         |
+| `MCR_DB_PASSWORD`                          | Separate migration-owner password                                     |
+| `MCR_API_DB_PASSWORD`                      | Separate restricted runtime password                                  |
+| `AUTH_SECRET`                              | Stable, random server-only secret, at least 32 characters             |
+| `CLOUDFLARE_TUNNEL_TOKEN`                  | Token for the remotely managed staging tunnel                         |
+| `S3_ENDPOINT`                              | `https://s3.fr-par.scw.cloud`                                         |
+| `S3_REGION`                                | `fr-par`                                                              |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Dedicated staging API identity                                        |
+| `S3_CONDITION_PHOTOS_BUCKET`               | `mcr-staging-condition-photos`                                        |
+| `S3_CLIENT_DOCUMENTS_BUCKET`               | `mcr-staging-client-documents`                                        |
+| `S3_VEHICLE_DOCUMENTS_BUCKET`              | `mcr-staging-vehicle-documents`                                       |
+| `S3_SIGNATURES_BUCKET`                     | `mcr-staging-signatures`                                              |
+| `S3_CONTRACT_PDFS_BUCKET`                  | `mcr-staging-contract-pdfs`                                           |
+| `S3_INCOMING_BUCKET`                       | `mcr-staging-incoming`                                                |
+
+Use single-line Compose env-file assignments; generate database passwords as
+random hex so they are safe inside connection URLs. Never source staging.env in
+a shell. The deployer reads only `STAGING_REGISTRY`; Compose reads the remaining
+values without printing them. Do not set `API_IMAGE`, `WEB_IMAGE` or
+`MIGRATION_IMAGE` here: the release supplies these by digest. Compose fixes
+`AUTH_BASE_URL` and `AUTH_TRUSTED_ORIGINS` to `https://stg.renotech.work`,
+`TRUSTED_PROXY_IP` to Caddy's `172.30.43.10` peer and health storage to the
+condition-photo bucket. The owner URL is present only in an explicitly run
+migration or seed operator job; the running API receives only `mcr_runtime`. Database initialization
+creates roles and a database, never users or business fixtures. Editing passwords
+in the env file does not rotate existing PostgreSQL credentials: perform an
+explicit role-password rotation and coordinated service recreation instead.
+
+The six buckets must be private and in Paris. The permissions/versioning table
+in **Scaleway storage** above applies to these exact staging names: API read/write
+throughout; delete only in `client-documents`, `vehicle-documents`, `incoming`.
+Deny both `DeleteObject` and `DeleteObjectVersion` on evidence, enable evidence
+versioning, and keep administrator credentials off the VM. `incoming` must have
+one enabled whole-bucket expiration rule with `Days=1`, versioning off. Deletion
+is asynchronous, while the API independently refuses to file an upload older
+than 24 hours. CORS allows only `https://stg.renotech.work`: PUT plus Content-Type
+in incoming, GET/HEAD in final buckets; never wildcard origins or browser PUT
+on evidence. #44 verifies these policies with synthetic objects; local Garage
+cannot establish Scaleway policy enforcement.
+
+### Cloudflare dashboard and client-address trust
+
+Create a **remotely managed Cloudflare Tunnel**. Its published application
+hostname is exactly `stg.renotech.work`, with service type HTTP and service URL
+**`http://caddy:80`**. The Compose `cloudflared` container opens the outbound
+connection using `TUNNEL_TOKEN` from the external file. Enable edge HTTPS and
+Always Use HTTPS for this hostname, and bypass edge caching for the staging
+hostname (especially `/api/*`). Keep Pseudo IPv4 overwriting and request-header
+transforms/Workers that rewrite `CF-Connecting-IP` disabled for this route.
+Do not expose another origin port or an alternate dashboard route to the API.
+
+Developer decision, 2026-12-12: Cloudflare terminates HTTPS; the internal hop
+from cloudflared to Caddy uses plain HTTP. Staging Caddy listens on `:80` with
+`auto_https off`. It needs no certificate, DNS-01 module or Cloudflare DNS API
+token. ADR-0019's automatic Let's Encrypt provision remains for production.
+The shared strict CSP, HSTS and secure `__Host-` cookies remain enabled; Caddy
+normalizes upstream host/scheme to the public HTTPS origin.
+
+Caddy accepts `CF-Connecting-IP` only from cloudflared's immediate tunnel-network
+peer `172.30.44.11/32`. Other peers use their socket address. Caddy replaces
+X-Forwarded-For with that one resolved address and removes Forwarded,
+X-Real-IP and CF-Connecting-IP before proxying. The API trusts only Caddy's
+immediate API-network peer `172.30.43.10`; it never trusts an earlier forwarding
+chain. The database network is internal; cloudflared shares only the tunnel
+network with Caddy, and cannot directly reach API or Postgres. Do not broaden
+these trust ranges. Missing/malformed edge headers fall back to the tunnel
+peer's shared rate limit, rather than a caller-controlled address.
+See [Caddy client-IP configuration](https://caddyserver.com/docs/caddyfile/options#client-ip-headers)
+and [Cloudflare visitor IP guidance](https://developers.cloudflare.com/support/troubleshooting/restoring-visitor-ips/restoring-original-visitor-ips/).
+
+### First start and timer installation
+
+No checkout is needed on the VM. After a successful main build, choose its
+reviewed full commit SHA. On the VM, open a root shell (`sudo -i`) and log in to
+GHCR as described above, then extract the bootstrap and unit files from that
+commit's release image. The container is created for copying only, never started.
+This installs no runner, opens no port and starts no seed:
+
+```sh
+bootstrap_commit=FULL_40_CHARACTER_COMMIT_SHA
+bootstrap_image="ghcr.io/coljurten/mccarriviera-staff-app/release:$bootstrap_commit"
+timeout 120 docker pull "$bootstrap_image"
+bootstrap_dir=$(mktemp -d /var/tmp/mcr-staging-bootstrap-XXXXXX)
+bootstrap_container=$(docker create "$bootstrap_image")
+docker cp "$bootstrap_container:/release/deploy/staging/." "$bootstrap_dir/"
+docker rm "$bootstrap_container"
+install -d -m 700 /etc/mcr /var/lib/mcr-staging
+install -d -m 755 /opt/mcr-staging
+install -m 755 "$bootstrap_dir/deploy.sh" /opt/mcr-staging/deploy.sh
+install -m 644 "$bootstrap_dir/mcr-staging.service" "$bootstrap_dir/mcr-staging.timer" /etc/systemd/system/
+rm -r "$bootstrap_dir"
+# Securely populate /etc/mcr/staging.env, then validate/start once.
+sudo systemd-analyze verify /etc/systemd/system/mcr-staging.service /etc/systemd/system/mcr-staging.timer
+sudo /opt/mcr-staging/deploy.sh
+curl --fail --max-time 15 https://stg.renotech.work/api/health
+sudo systemctl daemon-reload
+sudo systemctl enable --now mcr-staging.timer
+sudo systemctl list-timers mcr-staging.timer
+```
+
+The script locks `/var/lib/mcr-staging/deploy.lock`, pulls the complete-release
+marker, extracts its matching configuration, pulls its three immutable digests,
+validates Compose/Caddy, starts or reuses PostgreSQL, runs dbmate `up`, then
+reconciles API, Caddy and cloudflared. It probes `/api/health` **through Caddy**
+before committing `current` atomically. `previous` keeps the preceding healthy
+release/configuration. Commands and health retries are bounded. The timer polls
+three minutes after each run, with up to 30 seconds jitter; boot starts after
+two minutes. Bootstrap/unit changes require a reviewed reinstall; application
+apply/recovery logic and Compose always come from the selected release bundle.
+PostgreSQL is never automatically recreated, upgraded or removed; apply reviewed
+minor image upgrades separately during a maintenance window, retaining the volume.
+
+Use synthetic accounts/data only. Staging starts empty. For a deliberate staging
+seed, the bundle contains `deploy/staging/seed.mjs`, copied from the **same commit**
+as the deployed images. It is never invoked by installation, startup, migrations
+or the timer. The existing seed refuses to run unless `DB_DISPOSABLE=1`; use that
+flag only after confirming this is the synthetic staging database, never production.
+
+As root, create a separate `/etc/mcr/seed.env`, mode `600`, containing only
+`MIGRATION_DATABASE_URL` with the staging owner connection (role `mcr`, the
+external `MCR_DB_PASSWORD`, host `postgres`, port `5432`, database `mcr`,
+`sslmode=disable`). Enter it privately from the password manager; do not put the
+URL in shell history or print either env file. Run the operator job explicitly:
+
+```sh
+release=$(readlink /var/lib/mcr-staging/current)
+api_image=$(sed -n 's/^API_IMAGE=//p' "$release/images.env")
+timeout 120 docker run --rm --network mcr-staging_backend \
+  --env-file /etc/mcr/seed.env -e DB_DISPOSABLE=1 \
+  --mount "type=bind,src=$release/deploy/staging/seed.mjs,target=/app/api/seed.mjs,readonly" \
+  "$api_image" node /app/api/seed.mjs
+```
+
+This seeds only invented clients, vehicles and a synthetic attribution profile;
+it creates no usable sign-in account. The seed is idempotent and uses the
+owner connection only inside this temporary job. Remove the temporary owner
+file after use. The VM still needs no Node installation or checkout. Local
+fixtures can instead use `DB_DISPOSABLE=1 pnpm db:seed` with their own external
+owner URL. Create a staging synthetic staff account explicitly with the
+owner-only staff command from
+[the account runbook](../docs/runbook.md), through a temporary operator job with
+the owner connection and password file; do not give that connection to the
+long-running API or copy real customer records.
+
+### Logs, failure and image rollback
+
+```sh
+sudo journalctl -u mcr-staging.service --since today --no-pager
+sudo systemctl status mcr-staging.timer mcr-staging.service
+sudo readlink /var/lib/mcr-staging/current
+sudo readlink /var/lib/mcr-staging/previous
+```
+
+The journal records commit IDs, phases and outcomes, with raw Docker/dbmate
+output suppressed to avoid leaking URLs, SQL, tokens or secrets. Do not publish
+expanded Compose configuration, inspect output, env files or raw tunnel logs.
+For diagnosis use protected operator access and the API's sanitized structured
+logs; never attach private output to an issue. An exit error leaves systemd's
+service failed in the journal. Registry/image-pull availability failures retry
+on the next timer run. A migration, restart or health failure atomically records
+that complete bundle in `/var/lib/mcr-staging/failed`: subsequent polls log
+`failed previously; waiting for a new release or --retry` and leave the restored
+services untouched. With a healthy current release, a different complete bundle
+clears the marker and may deploy. After investigating a transient failure, run
+`sudo /opt/mcr-staging/deploy.sh --retry` to authorize another attempt of the same
+bundle; a successful deployment clears its failure marker.
+
+Migration policy approved 2026-12-12: **forward-only, expand/contract**. Each
+migration must remain compatible with the release already running, which stays
+up while dbmate runs. Successfully committed migrations remain applied if a
+later migration fails. A failed migration leaves previous application images
+running and exits nonzero. A failed application restart or health probe restores
+previous image digests and Compose configuration, probes them and exits nonzero.
+No automatic `dbmate down`, database restore or volume deletion occurs. Interrupted
+restarts retain a durable `pending` marker; the next invocation recovers the
+last healthy release **before contacting the registry**. A migration job left
+behind by a killed CLI is stopped before the next attempt under the same lock.
+If recovery itself fails, pending remains and an operator must investigate.
+A failed first deployment has no previous applications: candidate services are
+stopped, database/migrations retained, and a deliberate `sudo /opt/mcr-staging/deploy.sh --retry` is required.
+
+For an intentional rollback, first disable the timer so it cannot redeploy the
+main marker. Review schema compatibility with the chosen **full 40-character
+commit SHA** (available only for releases built by this pipeline):
+
+```sh
+sudo systemctl stop mcr-staging.timer
+sudo /opt/mcr-staging/deploy.sh --rollback FULL_40_CHARACTER_COMMIT_SHA
+curl --fail --max-time 15 https://stg.renotech.work/api/health
+# Re-enable only after main contains the desired fix; next poll follows main again.
+sudo systemctl start mcr-staging.timer
+```
+
+Explicit rollback pulls that commit's complete bundle and restores its matching
+images/configuration **without running historical migrations**. Retain the
+database volume and all previously applied migrations. A health check cannot
+prove schema compatibility; the operator must review it beforehand. No-change
+polls do not recreate services. Stop an in-progress service before manual
+maintenance and wait for its bounded recovery; do not bypass the lock.
+
+A schema-breaking deployment or a rollback to an incompatible old commit is a
+**separate manual procedure**: stop the timer and service, stop cloudflared and
+API/Caddy using the current bundle (preserve Postgres and its volume), record
+the current image digests/schema versions privately, review the breaking SQL
+and recovery plan, and take/verify a protected snapshot using the operator's
+existing manual tooling. Either supply a compatible forward migration or
+explicitly approve a coordinated database restore with matching application
+images in a maintenance window. Review the synthetic data loss before a
+restore; never run an old binary against an incompatible schema. Validate the
+chosen combination in an isolated database, deploy while traffic is stopped,
+probe database/storage/auth and the public hostname, then restore traffic and
+the timer deliberately. Automated backups/restores remain US-008; the deployer
+never performs them.
+
+When invoking Compose manually, use the selected bundle and both env files,
+keep `-p mcr-staging`, and use `config --quiet` only. For example, stopping
+traffic for that manual procedure (as root):
+
+```sh
+release=$(readlink /var/lib/mcr-staging/current)
+docker compose -p mcr-staging --env-file /etc/mcr/staging.env --env-file "$release/images.env" -f "$release/deploy/compose.staging.yml" stop cloudflared api caddy
+```
+
+### Staging verification
+
+`pnpm --filter @mccarriviera/deploy test:staging` validates Compose, Caddy and
+systemd (including deliberately invalid variants), builds all image targets and
+uses a disposable Postgres/Garage stack without host ports. A test tunnel peer
+replaces caller headers with its actual socket address before reaching Caddy.
+Real HTTP tests exercise trusted/untrusted peers, forged forwarding chains,
+missing/malformed edge headers, independent sign-in budgets, shared strict
+headers and secure cookies. Migration tests retain a committed compatible DDL
+change when the next migration fails, then verify the previous API still works.
+Unit tests exercise deploy locking, no-change polls, incomplete releases, pull,
+migration/restart/health failures, interruption, recovery and explicit rollback.
+The test tunnel does not contact Cloudflare.
+
+After #44 setup, check that the **first main run** completes both `staging-images`
+and `staging-promote`, and that `release:staging` moves to that commit (or the
+newer main commit if another merge overtook it). The private-visibility gates
+call the package metadata API with `GITHUB_TOKEN`. If visibility cannot be
+verified, promotion fails closed and the old marker stays in place. Inspect the
+failed Actions step and package/repository Actions access as the package owner,
+correct metadata access, then rerun the jobs. Do not bypass the privacy gate,
+make packages public, or substitute the VM's read-only PAT into CI. This hosted
+first-run check is required; local tests cannot confirm the token's account access.
+
+The person also verifies: private GHCR pulls; first empty startup;
+actual edge HTTPS and forged CF-Connecting-IP handling; Scaleway policies above;
+one merge/redeploy; sanitized journal entries; and a compatible commit rollback
+with the timer stopped. Record synthetic evidence only. No live infrastructure
+verification is claimed by CI.
