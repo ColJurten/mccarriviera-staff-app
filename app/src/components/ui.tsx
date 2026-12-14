@@ -4,6 +4,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -79,6 +80,7 @@ export function Action({
     <Pressable
       disabled={disabled}
       onPress={onPress}
+      accessibilityState={{ disabled }}
       accessibilityRole={href ? 'link' : 'button'}
       style={
         href
@@ -185,3 +187,31 @@ export const styles = StyleSheet.create({
   },
   stack: { gap: theme.space.lg },
 });
+
+export function Field({
+  label,
+  ...props
+}: import('react-native').TextInputProps & { label: TranslationKey }) {
+  return (
+    <View style={{ gap: theme.space.sm }}>
+      <Label text={label} kind="overline" />
+      <TextInput
+        {...props}
+        accessibilityLabel={t(label)}
+        placeholderTextColor={theme.colors.placeholder}
+        style={[
+          styles.text,
+          {
+            minHeight: theme.size.control,
+            backgroundColor: theme.colors.field,
+            borderColor: theme.colors.borderField,
+            borderWidth: 1,
+            borderRadius: theme.radius.control,
+            padding: theme.space.md,
+          },
+          props.style,
+        ]}
+      />
+    </View>
+  );
+}

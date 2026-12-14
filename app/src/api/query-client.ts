@@ -1,38 +1,67 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
-import { ApiError, createApiClient, type Transport } from './client';
+import {
+  ApiError,
+  createApiClient,
+  type Transport,
+  type UnauthorizedContext,
+} from './client';
 
 export function createApiEnvironment(
-  redirectToSignIn: () => void,
+  onUnauthorized: (context: UnauthorizedContext) => void,
   transport?: Transport,
 ) {
+  const disposers = new Set<() => void>();
+  const clearMemory = () => {
+    api.cancelAll();
+    void queryClient.cancelQueries();
+    queryClient.clear();
+    for (const dispose of disposers) {
+      try {
+        dispose();
+      } catch {
+        /* Continue clearing the remaining resources. */
+      }
+    }
+    disposers.clear();
+  };
   let redirectPending = false;
-  const unauthorized = () => {
+  const unauthorized = (context: UnauthorizedContext = 'session') => {
+    if (context === 'authentication') return;
     if (redirectPending) return;
     redirectPending = true;
-    try {
-      // Cancellation signals are propagated by query functions; remove all in-memory data.
-      void queryClient.cancelQueries();
-      queryClient.clear();
-      redirectToSignIn();
-    } finally {
-      // Collapse this turn's client/cache callbacks, then allow later 401s.
-      setTimeout(() => {
-        redirectPending = false;
-      }, 0);
-    }
+    clearMemory();
+    onUnauthorized(context);
+    queueMicrotask(() => {
+      redirectPending = false;
+    });
   };
   const onError = (error: unknown) => {
     if (error instanceof ApiError && error.kind === 'unauthorized')
-      unauthorized();
+      unauthorized(error.unauthorizedContext);
   };
   const queryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
-      queries: { retry: false, refetchOnWindowFocus: false },
+      queries: {
+        retry: false,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+      },
       mutations: { retry: false },
     },
   });
   const api = createApiClient(unauthorized, transport);
-  return { queryClient, api };
+  return {
+    queryClient,
+    api,
+    clearMemory,
+    registerDisposer(dispose: () => void) {
+      disposers.add(dispose);
+      return () => {
+        disposers.delete(dispose);
+      };
+    },
+  };
 }
+export type ApiEnvironment = ReturnType<typeof createApiEnvironment>;

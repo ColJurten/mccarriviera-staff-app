@@ -1,4 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
+import { ended, mockSession } from './auth-fixtures';
+test.beforeEach(async ({ page }) => {
+  await mockSession(page);
+});
 
 test('responsive shell, route inventory and flow navigation', async ({
   page,
@@ -8,7 +12,6 @@ test('responsive shell, route inventory and flow navigation', async ({
   await expect(
     page.getByRole('heading', { name: 'Bienvenue à bord' }),
   ).toBeVisible();
-  await page.screenshot({ path: info.outputPath('home.png'), fullPage: true });
   const navigation = page.getByTestId(wide ? 'sidebar' : 'tab-bar');
   await expect(navigation).toBeVisible();
   await expect(page.getByTestId(wide ? 'tab-bar' : 'sidebar')).toHaveCount(0);
@@ -54,11 +57,13 @@ test('responsive shell, route inventory and flow navigation', async ({
     await expect(page).toHaveURL(/\/$/);
   }
   await page.getByRole('link', { name: 'Paramètres', exact: true }).click();
-  await page.getByRole('link', { name: 'Connexion', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Se déconnecter', exact: true })
+    .click();
   await expect(
     page.getByRole('heading', { name: 'Connexion', exact: true }),
   ).toBeVisible();
-  await expect(page.locator('input')).toHaveCount(0);
+  await expect(page.locator('input')).toHaveCount(2);
   await page.goto('/vehicles/demo');
   await expect(
     page.getByRole('heading', { name: 'Fiche véhicule' }),
@@ -102,15 +107,13 @@ test('local fonts and no browser persistence through a real API request', async 
         staffId: '123e4567-e89b-42d3-a456-426614174000',
         displayName: 'Agent fictif',
         mode: 'web',
-        expiresAt: '2026-12-01T00:00:00.000Z',
+        expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
       },
     }),
   );
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Vérifier la connexion' }).click();
-  await expect(
-    page.getByText('Connexion vérifiée.', { exact: true }),
-  ).toBeVisible();
+
+  await expect(page.getByText('Agent fictif', { exact: true })).toBeVisible();
   expect(external).toEqual([]);
   expect(fontRequests.some((url) => url.includes('Manrope'))).toBe(true);
   expect(fontRequests.some((url) => url.includes('Cormorant'))).toBe(true);
@@ -132,7 +135,7 @@ test('local fonts and no browser persistence through a real API request', async 
   });
 });
 
-test('401 redirects through the client to a generic French sign-in screen', async ({
+test('startup 401 opens plain Sign-in without an ended-session notice', async ({
   page,
 }) => {
   let requests = 0;
@@ -141,16 +144,60 @@ test('401 redirects through the client to a generic French sign-in screen', asyn
     return route.fulfill({ status: 401, body: 'PRIVATE SYNTHETIC 401' });
   });
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Vérifier la connexion' }).click();
-  await expect(page).toHaveURL(/sign-in\?reason=session-ended/);
+
+  await expect(page).toHaveURL(/sign-in/);
+  await expect(page.getByText(ended)).toHaveCount(0);
   await expect(
-    page.getByText('Votre session est terminée. Veuillez vous reconnecter.'),
+    page.getByRole('heading', { name: 'Connexion', exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.getByText('PRIVATE SYNTHETIC 401')).toHaveCount(0);
   expect(requests).toBe(1);
 });
 
-test('route error boundary hides server text and stack and can retry', async ({
+test('the route boundary hides response details and retries with a fresh query', async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route('**/api/auth/session', (route) => {
+    requests++;
+    if (requests === 2)
+      return route.fulfill({
+        status: 500,
+        body: 'PRIVATE SYNTHETIC NAME\nError: private stack',
+      });
+    return route.fulfill({
+      json: {
+        staffId: '123e4567-e89b-42d3-a456-426614174000',
+        displayName: 'Agent fictif',
+        mode: 'web',
+        expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+      },
+    });
+  });
+  await page.goto('/route-error');
+  await expect(page.getByTestId('safe-error')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Une erreur est survenue', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Veuillez réessayer dans quelques instants.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(
+    /PRIVATE|private stack|API request failed|at RouteErrorFixture/,
+  );
+  expect(requests).toBe(2);
+  await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
+  await expect(
+    page.getByText('Connexion vérifiée.', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId('safe-error')).toHaveCount(0);
+  expect(requests).toBe(3);
+});
+
+test('startup network errors hide server details and retry the session', async ({
   page,
 }) => {
   await page.route('**/api/auth/session', (route) =>
@@ -160,16 +207,17 @@ test('route error boundary hides server text and stack and can retry', async ({
     }),
   );
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Vérifier la connexion' }).click();
-  await expect(page.getByTestId('safe-error')).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Une erreur est survenue' }),
+    page.getByText(
+      'Connexion impossible. Vérifiez votre connexion et réessayez.',
+      { exact: true },
+    ),
   ).toBeVisible();
   await expect(page.locator('body')).not.toContainText('PRIVATE');
-  await expect(page.locator('body')).not.toContainText('stack');
-  await page.getByRole('button', { name: 'Réessayer' }).click();
+  await mockSession(page);
+  await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Paramètres', exact: true }),
+    page.getByRole('heading', { name: 'Bienvenue à bord' }),
   ).toBeVisible();
 });
 
@@ -235,36 +283,31 @@ test('invalid flow and unknown routes have French recovery links', async ({
   ).toBeVisible();
 });
 
-test('a later 401 redirects again after browser Back', async ({ page }) => {
-  let requests = 0;
-  await page.route('**/api/auth/session', (route) => {
-    requests++;
-    return route.fulfill({ status: 401, body: 'PRIVATE SYNTHETIC 401' });
-  });
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Paramètres', exact: true }).click();
-  await page.getByRole('button', { name: 'Vérifier la connexion' }).click();
-  await expect(page).toHaveURL(/sign-in\?reason=session-ended/);
+test('Back and deep links cannot restore protected content after a 401', async ({
+  page,
+}) => {
+  await page.goto('/settings');
   await expect(
-    page.getByRole('heading', { name: 'Connexion', exact: true }),
+    page.getByRole('heading', { name: 'Paramètres', exact: true }),
   ).toBeVisible();
+  await page.route('**/api/auth/sign-out', (route) =>
+    route.fulfill({ status: 401, body: 'PRIVATE' }),
+  );
+  await page
+    .getByRole('button', { name: 'Se déconnecter', exact: true })
+    .click();
+  await expect(page.getByText(ended, { exact: true })).toBeVisible();
   await page.goBack();
   await expect(
-    page.getByRole('heading', { name: 'Bienvenue à bord' }),
-  ).toBeVisible();
-  await page.getByRole('link', { name: 'Paramètres', exact: true }).click();
-  await page.getByRole('button', { name: 'Vérifier la connexion' }).click();
-  await expect(page).toHaveURL(/sign-in\?reason=session-ended/);
+    page.getByRole('heading', { name: 'Paramètres', exact: true }),
+  ).toHaveCount(0);
+  await page.route('**/api/auth/session', (route) =>
+    route.fulfill({ status: 401 }),
+  );
+  await page.goto('/depart/3');
   await expect(
     page.getByRole('heading', { name: 'Connexion', exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText('Votre session est terminée. Veuillez vous reconnecter.'),
-  ).toBeVisible();
-  await expect(
-    page.getByTestId('safe-error').filter({ visible: true }),
-  ).toHaveCount(0);
-  expect(requests).toBe(2);
 });
 
 test('a malformed URL returns 400 and leaves the SPA server running', async ({

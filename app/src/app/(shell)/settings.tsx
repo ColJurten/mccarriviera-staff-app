@@ -1,31 +1,25 @@
-import { useQuery } from '@tanstack/react-query';
-import { View } from 'react-native';
-import { useApi } from '../../api/ApiProvider';
-import { Action, Label, styles } from '../../components/ui';
-import { StubScreen } from '../../components/StubScreen';
-// Catch data errors at the screen so retry preserves the shell navigator.
-export { QueryErrorBoundary as ErrorBoundary } from '../../components/QueryErrorBoundary';
+import { Text, View } from 'react-native';
+import { useSession } from '../../auth/SessionProvider';
+import { buildVersion } from '../../auth/build-version';
+import { Action, Label, Panel, Title, styles } from '../../components/ui';
 export default function Settings() {
-  const api = useApi();
-  const session = useQuery({
-    queryKey: ['session'],
-    queryFn: ({ signal }) => api.getSession({}, signal),
-    enabled: false,
-  });
-  if (session.isError) throw session.error;
+  const { state, controller } = useSession();
   return (
     <View style={styles.stack}>
-      <StubScreen title="nav.settings" />
+      <Title text="nav.settings" />
+      <Panel>
+        <Label text="settings.staff" kind="overline" />
+        <Text style={styles.text}>{state.session?.displayName}</Text>
+        <Label text="settings.version" kind="overline" />
+        <Text style={styles.text}>{buildVersion}</Text>
+      </Panel>
       <Action
-        text={session.isFetching ? 'session.checking' : 'session.check'}
-        disabled={session.isFetching}
-        onPress={() => {
-          void session.refetch();
-        }}
+        text="auth.signOut"
         secondary
+        onPress={() => {
+          void controller.signOut();
+        }}
       />
-      {session.isSuccess && <Label text="session.valid" />}
-      <Action href="/sign-in" text="nav.signIn" secondary />
     </View>
   );
 }

@@ -28,7 +28,7 @@ The server provides invite-only Better Auth password login, Postgres sessions,
 native bearer and strict web-cookie modes, active-profile checks and sign-out.
 See [API contract](../../api/README.md) and [developer commands](../runbook.md).
 Server acceptance tests cover credentials, HTTP rate limits and revocation.
-Screens, Keychain integration and client cache cleanup remain frontend work;
+The web screens and memory cleanup are implemented in ticket #41; Keychain integration remains P7 work;
 the story checkboxes await review of the complete story.
 
 Every new native and web sign-in requires MFA (developer decision on PR #25).
@@ -36,6 +36,37 @@ Face ID remains the local unlock of the iPhone app.
 
 Settled on 2026-11-14:
 
-- **F-33:** ticket #38 removes the API's password account budget, including enrollment password checks, while preserving the shared native/web IP limits. Distributed wrong passwords cannot block a correct password from another address. Unknown and inactive accounts keep generic errors and real/dummy password hashing. The app shows a generic message when a session ends; screens remain frontend work.
+- **F-33:** ticket #38 removes the API's password account budget, including enrollment password checks, while preserving the shared native/web IP limits. Distributed wrong passwords cannot block a correct password from another address. Unknown and inactive accounts keep generic errors and real/dummy password hashing. The app shows a generic message when a session ends; web screens are implemented in ticket #41.
 - **T-08** (open, needed before the iPhone app): the API's native routes don't serve better-auth's Expo protocol, which ADR-0012 and the Keychain criterion assumed. The web app isn't concerned.
 - The web screens come first ([ADR-0025](../adr/0025-web-app-first.md)); the Keychain part belongs to the iPhone phase.
+
+## Web implementation (ticket #41)
+
+The shared Expo app now bootstraps the cookie session before protected screens,
+handles password → enrollment/challenge → TOTP/backup verification, and gates
+first-session business screens behind once-only backup-code confirmation.
+Setup offers a local QR and a selectable/copyable key for a same-phone
+authenticator. A startup 401 shows plain Sign-in. Refused passwords preserve the
+e-mail; refused codes preserve the current enrollment/challenge and clear only
+the submitted code, with one generic error. The same setup key remains valid for
+retry. Loss of an accepted session clears protected memory and shows
+« Session terminée. Reconnectez-vous. ». Sign-out immediately
+clears memory, revokes the server session, and offers retry if that request fails.
+
+Pending flows expire locally at ten minutes without renewal by retries. Expiry
+clears setup material and returns to password entry with the e-mail preserved;
+replacement setup tells staff to delete their old authenticator entry before
+scanning a new QR. See [flow and error handling](../../app/README.md).
+
+Typing, tapping and scrolling can renew the session at most once a minute.
+No timer or focus poll keeps an idle session alive. The local 30-minute idle
+clock and API-confirmed deadline drive the warning and screen cleanup; the API
+retains its 12-hour cap. Resume checks deadlines before protected content is
+shown again. Resource disposers, cache clearing and stale-response cancellation
+supply the memory-cleanup foundation for US-016; its documents/photos and full
+Départ/Retour storage criteria remain future work.
+
+See [app implementation](../../app/README.md) and [verification](../testing.md).
+Automated local-stack tests use synthetic accounts only. Staging demonstrations,
+same-phone authenticator usability and supported-browser checks still need human
+evidence; accepted ADRs and story checkboxes are unchanged.
