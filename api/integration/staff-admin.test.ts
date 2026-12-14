@@ -3,7 +3,7 @@ import { pendingAuthAudit } from '../src/auth-audit.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, writeFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
@@ -302,6 +302,53 @@ it('runs the developer CLI with protected file input and sanitized output', asyn
   } finally {
     await rm(directory, { recursive: true, force: true });
     await f.close();
+  }
+}, 60000);
+
+it('rejects symlink, group-readable and oversized password files at the CLI boundary', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'mcr-auth-protected-input-'));
+  const file = join(directory, 'password');
+  const link = join(directory, 'password-link');
+  const run = (input: string) =>
+    promisify(execFile)(
+      process.execPath,
+      [
+        '--import',
+        'tsx',
+        'scripts/staff.ts',
+        'create',
+        '--bootstrap',
+        '--email',
+        'protected-input@example.invalid',
+        '--name',
+        'Synthetic CLI',
+        '--password-file',
+        input,
+      ],
+      { timeout: 20000, maxBuffer: 4096 },
+    );
+  try {
+    await writeFile(file, randomBytes(18).toString('base64url'), {
+      mode: 0o600,
+    });
+    await symlink(file, link);
+    await expect(run(link)).rejects.toMatchObject({
+      stdout: '',
+      stderr: 'Staff command failed: command_failed.\n',
+    });
+    await chmod(file, 0o640);
+    await expect(run(file)).rejects.toMatchObject({
+      stdout: '',
+      stderr: 'Staff command failed: password_file_unprotected.\n',
+    });
+    await chmod(file, 0o600);
+    await writeFile(file, 'x'.repeat(1025));
+    await expect(run(file)).rejects.toMatchObject({
+      stdout: '',
+      stderr: 'Staff command failed: password_file_unprotected.\n',
+    });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 }, 60000);
 

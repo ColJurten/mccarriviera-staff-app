@@ -1,0 +1,27 @@
+{
+	auto_https off
+	servers {
+		trusted_proxies static 172.30.44.11/32
+		client_ip_headers CF-Connecting-IP
+		trusted_proxies_strict
+	}
+}
+
+import security-headers.caddy
+import api.staging.caddy
+
+:80 {
+	root * /srv
+	route {
+		import security-headers
+		import api-staging
+		handle {
+			try_files {path} /index.html
+			file_server
+		}
+	}
+	handle_errors {
+		import security-headers
+		respond "" {err.status_code}
+	}
+}

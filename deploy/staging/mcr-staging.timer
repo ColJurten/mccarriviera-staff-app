@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for a new staging release every three minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=3min
+RandomizedDelaySec=30s
+Unit=mcr-staging.service
+
+[Install]
+WantedBy=timers.target

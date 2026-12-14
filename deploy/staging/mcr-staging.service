@@ -1,0 +1,25 @@
+[Unit]
+Description=Pull and deploy a complete MC Car Riviera staging release
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/mcr-staging/deploy.sh
+User=root
+Group=root
+UMask=0077
+TimeoutStartSec=20min
+TimeoutStopSec=180
+# Keep Docker's child CLI alive while Bash restores the previous release.
+KillMode=mixed
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=read-only
+ProtectSystem=strict
+ReadWritePaths=/var/lib/mcr-staging
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

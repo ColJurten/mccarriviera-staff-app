@@ -20,7 +20,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 SVG_DIR = HERE / "svg"
 OUT = HERE / "architecture.pdf"
-VERSION = "Version 1.8 · 12 December 2026"
+VERSION = "Version 1.10 · 12 December 2026"
 DOC = "MC Car Riviera staff app · planned architecture"
 
 # ---------------------------------------------------------------- page content
@@ -61,14 +61,15 @@ PAGES = [
         "title": "Build, release and development",
         "subtitle": "UML deployment diagram · from the developer's PC to the staff phones",
         "diagrams": ["02-build-and-release"],
-        "layout": "side",
+        "layout": "below",
         "legend": ACCOUNTS_NO_OPTION,
         "notes": [
-            "Local web development uses https://localhost: Caddy serves the static export or proxies Metro and /api/ under one trusted local CA. Only the development config permits Metro eval and same-origin WebSockets (US-004 part 2a).",
-            "No Mac: EAS Build compiles the iOS app in the cloud. Builds are started on purpose; the free plan includes 15 iOS builds a month.",
-            "Every build is installed by Ad Hoc internal distribution, signed with the company's Apple certificate. EAS holds it through the developer's Admin access; if the collaboration ends, the company revokes it and issues a new one.",
-            "Staging runs on a VM on the developer's homelab, with synthetic data only. It serves the test iPhone and the Android emulator; production, at Scaleway, serves only the two staff phones.",
-            "CI checks every pull request, including contract PDFs rendered with Chromium. Staging is deployed on merge to main; production on a release tag after manual approval. JavaScript-only fixes go out as EAS Updates.",
+            "Local web development uses https://localhost: Caddy serves the static export or proxies Metro and /api/ under one trusted local CA. Only development permits Metro eval and same-origin WebSockets (US-004 part 2a).",
+            "No Mac: EAS Build compiles iOS in the cloud. Builds start on purpose; the free plan includes 15 iOS builds a month. JavaScript-only fixes go out as EAS Updates.",
+            "Ad Hoc builds use the company's Apple certificate. EAS holds it through the developer's Admin access; when the collaboration ends, the company revokes it and issues a new one.",
+            "Staging runs on a homelab VM with synthetic data, for the test iPhone and Android emulator; production at Scaleway serves the two staff phones. The same Expo code also serves web browsers first (ADR-0025).",
+            "The GitHub repository is public; CI runs on GitHub-hosted runners and checks every pull request, including contract PDFs rendered with Chromium. Main publishes private images; production deploys on a release tag after manual approval.",
+            "No VM runner: a timer pulls complete image/config bundles, applies compatible forward migrations and restores images after failed health. Cloudflare serves stg.renotech.work over edge HTTPS, reaching Caddy at http://caddy:80 with no published VM ports.",
         ],
         "refs": "ADR-0002 · ADR-0003 · ADR-0016 · ADR-0018 · ADR-0019 · US-001 · US-004 · US-005",
     },

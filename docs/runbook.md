@@ -79,6 +79,67 @@ unreadable. A deliberate rotation must revoke sessions/flows and reset affected
 factors through the commands before staff reenroll; key rotation automation and
 backup restoration belong to the deployment/operations stories.
 
+## First account on the staging VM (ticket #43)
+
+After the empty stack is healthy, use a root **Bash** shell (`sudo -i`, then
+`bash`) on the VM. The following commands run the current API digest as its
+default `node` user, numeric **1000:1000**. Verify that identity before creating
+the password file. Docker reads the root-owned env files; bind-mount only the
+single password file, owned by 1000:1000 and mode 0600. A mode-0600 root-owned
+password file cannot be opened by node and returns `password_file_unreadable`.
+
+This temporary owner env supplies both database URL settings for the operator
+process; its database operations use `MIGRATION_DATABASE_URL`. The API service
+continues to use its restricted runtime role. Enter the staging owner password
+from the password manager (the hex `MCR_DB_PASSWORD` from staging.env). These
+commands use hidden input and never source or print the staging file. Replace
+the synthetic identity for the intended synthetic staging user.
+
+```sh
+set -euo pipefail
+set +x
+umask 077
+release=$(readlink /var/lib/mcr-staging/current)
+api_image=$(sed -n 's/^API_IMAGE=//p' "$release/images.env")
+test "$(timeout 30 docker run --rm --network none "$api_image" id -u)" = 1000
+test "$(timeout 30 docker run --rm --network none "$api_image" id -g)" = 1000
+owner_env=$(mktemp /etc/mcr/staff-owner-XXXXXX)
+password_file=$(mktemp /var/lib/mcr-staging/staff-password-XXXXXX)
+trap 'rm -f -- "$password_file" "$owner_env"; unset owner_password staff_password' EXIT
+read -r -s -p 'Staging database owner password: ' owner_password
+printf '\n'
+printf 'MIGRATION_DATABASE_URL=postgresql://mcr:%s@postgres:5432/mcr?sslmode=disable\nDATABASE_URL=postgresql://mcr:%s@postgres:5432/mcr?sslmode=disable\n' "$owner_password" "$owner_password" > "$owner_env"
+unset owner_password
+read -r -s -p 'New synthetic staff password (12–128 characters): ' staff_password
+printf '\n'
+printf '%s\n' "$staff_password" > "$password_file"
+unset staff_password
+chown 1000:1000 "$password_file"
+chmod 600 "$password_file" "$owner_env"
+timeout 120 docker run --rm --network mcr-staging_backend \
+  --env-file /etc/mcr/staging.env --env-file "$owner_env" \
+  -e AUTH_BASE_URL=https://stg.renotech.work \
+  -e AUTH_TRUSTED_ORIGINS=https://stg.renotech.work \
+  -e "S3_HEALTH_BUCKET=$(sed -n 's/^S3_CONDITION_PHOTOS_BUCKET=//p' /etc/mcr/staging.env)" \
+  --mount "type=bind,src=$password_file,target=/run/staff-password,readonly" \
+  "$api_image" pnpm --filter @mccarriviera/api staff create --bootstrap \
+  --email staff@example.invalid --name 'Synthetic Staff' \
+  --password-file /run/staff-password
+rm -f -- "$password_file" "$owner_env"
+trap - EXIT
+```
+
+Record the printed profile UUID privately. `--bootstrap` works only for the
+first auth account; later creates use `--actor PROFILE_UUID` instead. Other
+staff commands use `--actor` and `--staff` as shown in the account commands above.
+Recreate and remove temporary inputs for each operation. Share initial passwords
+through a protected channel, and perform first sign-in/TOTP enrollment together
+with the staff member at `https://stg.renotech.work`. Password authentication
+alone grants no business access. Repeat paired enrollment after a factor reset;
+staff keep their backup codes privately.
+
+The stack must already be healthy and migrated. Follow [staging deployment](../deploy/README.md#first-start-and-timer-installation) for setup and the stable PostgreSQL initializer mount. Production bootstrap/handover remains US-093.
+
 ## Reading the audit trail (US-007, ticket #9)
 
 Use a protected SQL session with read access, never application logs. Audit JSON

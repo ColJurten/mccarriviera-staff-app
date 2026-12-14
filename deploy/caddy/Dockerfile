@@ -12,7 +12,12 @@ RUN pnpm --filter @mccarriviera/app build:web
 COPY deploy/caddy/prepare-export.mjs /tmp/prepare-export.mjs
 RUN node /tmp/prepare-export.mjs /workspace/app/dist
 
-FROM caddy:2.11.9-alpine
+FROM caddy:2.11.9-alpine AS base
 COPY --from=web /workspace/app/dist /srv
 COPY deploy/caddy/*.caddy /etc/caddy/
+
+FROM base AS staging
+COPY deploy/caddy/Caddyfile.staging /etc/caddy/Caddyfile
+
+FROM base AS local
 COPY deploy/caddy/Caddyfile.local /etc/caddy/Caddyfile
