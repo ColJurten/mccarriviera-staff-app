@@ -29,6 +29,8 @@ mkdir -p "$state_dir/releases"
 exec 9>"$state_dir/deploy.lock"
 flock -n 9 || { echo 'Another deployment owns the lock'; exit 0; }
 export STAGING_ENV_FILE="$env_file" STAGING_STATE_DIR="$state_dir"
+# Derive this from our state directory, never a caller or release descriptor.
+export STAGING_POSTGRES_INIT_FILE="$state_dir/postgres-init.sh"
 # Recover a killed restart before polling the registry, even if it is offline.
 if [[ -e "$state_dir/pending" ]]; then
   interrupted=$(cat "$state_dir/pending")
@@ -84,6 +86,7 @@ if [[ ! -d "$bundle" ]]; then
   mv "$temporary" "$bundle"
 fi
 export STAGING_REGISTRY="$registry" STAGING_REVISION="$revision" STAGING_BUNDLE="$bundle"
+# The release-matched apply script installs the stable init file before Compose.
 # Descriptor 9 stays open: the lock covers the entire apply/recovery operation.
 phase=apply
 exec bash "$bundle/deploy/staging/apply.sh" "$mode"

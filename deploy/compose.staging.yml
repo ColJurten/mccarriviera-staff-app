@@ -11,7 +11,12 @@ services:
       MCR_DB_PASSWORD: ${MCR_DB_PASSWORD:?Set external staging.env}
     volumes:
       - postgres:/var/lib/postgresql/data
-      - ./postgres/init.sh:/docker-entrypoint-initdb.d/01-databases.sh:ro
+      - type: bind
+        source: ${STAGING_POSTGRES_INIT_FILE:?Set absolute installed init file}
+        target: /docker-entrypoint-initdb.d/01-databases.sh
+        read_only: true
+        bind:
+          create_host_path: false
     networks: [backend]
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d postgres']

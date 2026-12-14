@@ -3,7 +3,24 @@ set -Eeuo pipefail
 umask 077
 : "${STAGING_ENV_FILE:?}" "${STAGING_STATE_DIR:?}"
 state_dir=$STAGING_STATE_DIR
+[[ "$state_dir" = /* ]] || exit 1
+postgres_init="$state_dir/postgres-init.sh"
+# Install once, outside release bundles. Keep its inode/content across releases
+# and pruning; PostgreSQL is never recreated by an automatic deployment.
+if [[ ! -e "$postgres_init" && ! -L "$postgres_init" ]]; then
+  source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../postgres" && pwd)
+  temporary=$(mktemp "$state_dir/.postgres-init-XXXXXX")
+  if ! install -m 0644 "$source_dir/init.sh" "$temporary" || ! mv -T "$temporary" "$postgres_init"; then
+    rm -f "$temporary"
+    echo 'Could not install PostgreSQL init file' >&2
+    exit 1
+  fi
+fi
+[[ -f "$postgres_init" && ! -L "$postgres_init" && $(stat -c %a "$postgres_init") = 644 ]] || {
+  echo 'PostgreSQL init file must be a regular mode-644 file' >&2; exit 1;
+}
 mode=${1:?}
+if [[ "$mode" = prepare ]]; then exit; fi
 log() { printf '%s\n' "$*"; }
 record_failure() {
   printf '%s\n' "$1" > "$state_dir/.failed"
@@ -14,6 +31,7 @@ compose() {
   local bundle=$1; shift
   timeout --signal=TERM --kill-after=10 180 env -i \
     PATH="$PATH" HOME="$HOME" DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}" \
+    STAGING_POSTGRES_INIT_FILE="$postgres_init" \
     docker compose -p mcr-staging --env-file "$STAGING_ENV_FILE" \
     --env-file "$bundle/images.env" -f "$bundle/deploy/compose.staging.yml" "$@" \
     >/dev/null 2>&1

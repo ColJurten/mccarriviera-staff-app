@@ -2,7 +2,15 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -34,11 +42,14 @@ const config = {
   WEB_IMAGE: `${project}-web`,
   MIGRATION_IMAGE: `${project}-migrations`,
   STAGING_FIXTURE_DIR: directory,
+  STAGING_POSTGRES_INIT_FILE: path.join(directory, 'state/postgres-init.sh'),
 };
 const base = [
   'compose',
   '-p',
   project,
+  '--project-directory',
+  path.join(root, 'deploy'),
   '--env-file',
   envFile,
   '-f',
@@ -46,7 +57,7 @@ const base = [
 ];
 const fixture = ['-f', 'deploy/fixtures/compose.staging-test.yml'];
 const probes = new Set();
-const run = (binary, args, { input, quiet = false } = {}) =>
+const run = (binary, args, { input, quiet = false, env = {} } = {}) =>
   new Promise((resolve, reject) => {
     let output = '';
     const child = spawn(
@@ -54,6 +65,7 @@ const run = (binary, args, { input, quiet = false } = {}) =>
       ['--signal=TERM', '--kill-after=10', '240', binary, ...args],
       {
         cwd: root,
+        env: { ...process.env, ...env },
         stdio: ['pipe', 'pipe', 'pipe'],
       },
     );
@@ -254,7 +266,31 @@ try {
     await readFile(path.join(root, 'db/scripts/seed.mjs'), 'utf8'),
   );
 
-  await compose('up', '-d', '--wait', 'postgres', 'garage');
+  // Exercise the real deployer's installer from an extracted bundle. Compose
+  // uses that bundle while the bind source lives outside all release paths.
+  const firstRelease = path.join(directory, 'releases/first');
+  await mkdir(firstRelease, { recursive: true });
+  await run('docker', ['create', '--name', bootstrap, `${project}-release`]);
+  probes.add(bootstrap);
+  await run('docker', ['cp', `${bootstrap}:/release/.`, firstRelease]);
+  await run('docker', ['rm', bootstrap]);
+  probes.delete(bootstrap);
+  const stateDir = path.join(directory, 'state');
+  await mkdir(stateDir);
+  const prepare = (release) =>
+    run('bash', [path.join(release, 'deploy/staging/apply.sh'), 'prepare'], {
+      env: {
+        STAGING_ENV_FILE: envFile,
+        STAGING_STATE_DIR: stateDir,
+        STAGING_POSTGRES_INIT_FILE: '/ignored/caller/path',
+      },
+    });
+  await prepare(firstRelease);
+  const initialStat = await stat(config.STAGING_POSTGRES_INIT_FILE);
+  assert.equal(initialStat.mode & 0o777, 0o644);
+  base[base.length - 1] = path.join(firstRelease, 'deploy/compose.staging.yml');
+
+  await compose('up', '-d', '--no-recreate', '--wait', 'postgres', 'garage');
   await compose('run', '--rm', '--no-deps', 'garage-init');
   await compose('run', '--rm', '--no-deps', 'migrate');
   await compose('run', '--rm', '--no-deps', 'migrate');
@@ -403,12 +439,14 @@ try {
   assert.equal(await sql('SELECT count(*) FROM vehicles'), '2');
   const password = secret();
   await writeFile(path.join(directory, 'password'), password, { mode: 0o600 });
-  await compose(
+  const bootstrapOutput = await compose(
     'run',
     '--rm',
     '--no-deps',
+    '--user',
+    `${process.getuid()}:${process.getgid()}`,
     '-v',
-    `${directory}:/fixtures:ro`,
+    `${path.join(directory, 'password')}:/run/staff-password:ro`,
     '-e',
     `MIGRATION_DATABASE_URL=${ownerURL}`,
     'api',
@@ -423,8 +461,81 @@ try {
     '--name',
     'Synthetic Agent',
     '--password-file',
-    '/fixtures/password',
+    '/run/staff-password',
   );
+  // VM operators keep the image's default node uid (1000). A root helper
+  // changes only this synthetic file's numeric owner, as in the runbook.
+  const passwordMount = `type=bind,src=${path.join(directory, 'password')},target=/run/staff-password`;
+  await run('docker', [
+    'run',
+    '--rm',
+    '--network',
+    'none',
+    '--user',
+    '0:0',
+    '--mount',
+    passwordMount,
+    config.API_IMAGE,
+    'node',
+    '-e',
+    "require('node:fs').chownSync('/run/staff-password',1000,1000)",
+  ]);
+  await run('docker', [
+    'run',
+    '--rm',
+    '--network',
+    'none',
+    '--mount',
+    `${passwordMount},readonly`,
+    config.API_IMAGE,
+    'node',
+    '-e',
+    "const fs=require('node:fs'),s=fs.statSync('/run/staff-password');if(process.getuid()!==1000||s.uid!==1000||(s.mode&0o777)!==0o600||!fs.readFileSync('/run/staff-password','utf8'))process.exit(1)",
+  ]);
+  // Follow the documented docker-run operator path too, using protected env
+  // files and the default node user. Later accounts must name an actor.
+  const actor = bootstrapOutput.match(/Staff profile: ([a-f0-9-]{36})/)?.[1];
+  assert.ok(actor);
+  const staffEnv = path.join(directory, 'staff-owner.env');
+  await writeFile(
+    staffEnv,
+    `MIGRATION_DATABASE_URL=${ownerURL}\nDATABASE_URL=${ownerURL}\n`,
+    { mode: 0o600 },
+  );
+  await run('docker', [
+    'run',
+    '--rm',
+    '--network',
+    `${project}_backend`,
+    '--env-file',
+    envFile,
+    '--env-file',
+    staffEnv,
+    '-e',
+    'AUTH_BASE_URL=https://stg.renotech.work',
+    '-e',
+    'AUTH_TRUSTED_ORIGINS=https://stg.renotech.work',
+    '-e',
+    `S3_HEALTH_BUCKET=${config.S3_CONDITION_PHOTOS_BUCKET}`,
+    '--mount',
+    `${passwordMount},readonly`,
+    config.API_IMAGE,
+    'pnpm',
+    '--filter',
+    '@mccarriviera/api',
+    'staff',
+    'create',
+    '--actor',
+    actor,
+    '--email',
+    'operator-agent@example.invalid',
+    '--name',
+    'Synthetic Operator',
+    '--password-file',
+    '/run/staff-password',
+  ]);
+  await rm(staffEnv);
+  await rm(path.join(directory, 'password'));
   await probe(
     'tunnel',
     '172.30.44.30',
@@ -477,6 +588,44 @@ try {
         `assert.equal((await request('cloudflared',8080,'/api/health')).status,200);`,
     );
   await health();
+  // Three release configurations share one PostgreSQL container. After the
+  // first bundle is obsolete/pruned, restart it with its original bind mount.
+  const postgresId = await compose('ps', '-q', 'postgres');
+  for (const name of ['second', 'third']) {
+    const release = path.join(directory, 'releases', name);
+    await cp(firstRelease, release, { recursive: true });
+    await prepare(release);
+    base[base.length - 1] = path.join(release, 'deploy/compose.staging.yml');
+    await compose('up', '-d', '--no-recreate', '--wait', 'postgres');
+    await compose(
+      'up',
+      '-d',
+      '--no-deps',
+      '--wait',
+      'api',
+      'caddy',
+      'cloudflared',
+    );
+  }
+  await rm(firstRelease, { recursive: true });
+  assert.equal(
+    (await stat(config.STAGING_POSTGRES_INIT_FILE)).ino,
+    initialStat.ino,
+  );
+  assert.equal(await compose('ps', '-q', 'postgres'), postgresId);
+  await compose('restart', 'postgres');
+  await compose('up', '-d', '--no-recreate', '--wait', 'postgres');
+  assert.equal(await compose('ps', '-q', 'postgres'), postgresId);
+  assert.equal(await sql('SELECT count(*) FROM vehicles'), '2');
+  assert.equal(await sql('SELECT count(*) FROM auth_users'), '2');
+  assert.equal(
+    await sql("SELECT to_regclass('staging_forward_probe')"),
+    'staging_forward_probe',
+  );
+  await health();
+  process.stdout.write(
+    'Stable init mount survived three releases, obsolete bundle pruning and PostgreSQL restart with data retained.\n',
+  );
   await compose('stop', 'api');
   await probe(
     'tunnel',

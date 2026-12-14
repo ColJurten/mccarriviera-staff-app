@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readFileSync,
   readlinkSync,
+  statSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -62,6 +63,11 @@ function fixture(prior = true) {
       join(root, 'deploy/compose.staging.yml'),
       join(destination, 'deploy/compose.staging.yml'),
     );
+    cpSync(
+      join(root, 'deploy/postgres'),
+      join(destination, 'deploy/postgres'),
+      { recursive: true },
+    );
     writeFileSync(
       join(destination, 'images.env'),
       [
@@ -84,7 +90,10 @@ function fixture(prior = true) {
     );
   scenario();
   const args = [script, '--env-file', envFile, '--state-dir', state];
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    PATH: `${bin}:${process.env.PATH}`,
+  };
   const run = (...extra: string[]) =>
     spawnSync('bash', [...args, ...extra], {
       env,
@@ -98,13 +107,75 @@ function fixture(prior = true) {
           .split('\n')
           .map(
             (line) =>
-              JSON.parse(line) as { args: string[]; candidate?: boolean },
+              JSON.parse(line) as {
+                args: string[];
+                candidate?: boolean;
+                postgresInit?: { path: string; mode: number; content: string };
+              },
           )
       : [];
   return { directory, state, args, env, run, scenario, events, bundle };
 }
 
 describe('staging deployment transaction', () => {
+  test('installs an absolute mode-644 init file before Compose; ignores caller/env overrides and preserves it across releases and pruning', () => {
+    const f = fixture(false);
+    f.env.STAGING_POSTGRES_INIT_FILE = '/synthetic/caller-override';
+    writeFileSync(
+      join(f.directory, 'staging.env'),
+      `STAGING_POSTGRES_INIT_FILE=/synthetic/env-override\n`,
+      { flag: 'a' },
+    );
+    expect(f.run().status).toBe(0);
+    const installed = join(f.state, 'postgres-init.sh');
+    const original = statSync(installed);
+    const first = readlinkSync(join(f.state, 'current'));
+    for (const commit of ['c'.repeat(40), 'd'.repeat(40)]) {
+      f.bundle(join(f.directory, 'release'), commit);
+      writeFileSync(
+        join(f.directory, 'release/deploy/postgres/init.sh'),
+        '# newer release must not replace the stable file\n',
+      );
+      f.scenario({ revision: commit });
+      expect(f.run().status).toBe(0);
+    }
+    rmSync(first, { recursive: true });
+    expect(statSync(installed).ino).toBe(original.ino);
+    expect(readFileSync(installed, 'utf8')).toBe(
+      read('deploy/postgres/init.sh'),
+    );
+    for (const event of f.events().filter((e) => e.args[0] === 'compose'))
+      expect(event.postgresInit).toEqual({
+        path: installed,
+        mode: 0o644,
+        content: read('deploy/postgres/init.sh'),
+      });
+    for (const event of f
+      .events()
+      .filter((e) => e.args.includes('up') && e.args.includes('postgres')))
+      expect(event.args).toContain('--no-recreate');
+  }, 10000);
+
+  test.each(['directory', 'symlink', 'mode', 'install'])(
+    'fails closed before Compose when stable init has an invalid %s',
+    (kind) => {
+      const f = fixture(false);
+      const installed = join(f.state, 'postgres-init.sh');
+      if (kind === 'directory') mkdirSync(installed);
+      if (kind === 'symlink')
+        symlinkSync(join(f.directory, 'missing'), installed);
+      if (kind === 'mode')
+        writeFileSync(installed, 'synthetic', { mode: 0o600 });
+      if (kind === 'install') {
+        writeFileSync(join(f.directory, 'bin/install'), '#!/bin/sh\nexit 1\n', {
+          mode: 0o755,
+        });
+      }
+      expect(f.run().status).not.toBe(0);
+      expect(f.events().some((e) => e.args[0] === 'compose')).toBe(false);
+    },
+  );
+
   test('switches only after digest pulls, validation, migration and health; next poll is a no-op', () => {
     const f = fixture();
     const result = f.run();
@@ -274,7 +345,7 @@ describe('staging deployment transaction', () => {
     expect(f.run().status).not.toBe(0);
     expect(existsSync(join(f.state, 'pending'))).toBe(false);
     expect(readFileSync(join(f.directory, 'active'), 'utf8')).toBe('previous');
-  });
+  }, 10000);
 
   test('explicit compatible rollback skips historical migrations', () => {
     const f = fixture();

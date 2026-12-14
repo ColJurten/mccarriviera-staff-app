@@ -286,6 +286,7 @@ describe('.env.example', () => {
       'S3_SECRET_ACCESS_KEY',
       'S3_SIGNATURES_BUCKET',
       'S3_VEHICLE_DOCUMENTS_BUCKET',
+      'STAGING_POSTGRES_INIT_FILE',
       'STAGING_REGISTRY',
       'TRUSTED_PROXY_IP',
       'WEB_IMAGE',

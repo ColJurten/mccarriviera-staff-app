@@ -427,7 +427,10 @@ through stdin. Do not put it in a command argument, shell history, checkout or
 staging.env. Protect `/root/.docker/config.json` (or its credential helper) as a
 secret. The timer only pulls; it cannot push. Retain the current/previous image
 digests and release bundles; do not prune them during a deploy. Monitor disk use
-and retire older unreferenced bundles/images deliberately.
+and retire older unreferenced bundles/images deliberately. Keep the stable
+`/var/lib/mcr-staging/postgres-init.sh` independently of release pruning. Before
+pruning an existing installation, complete the mount check below: an older
+PostgreSQL container may still reference its first release bundle.
 
 ### Protected environment file
 
@@ -457,11 +460,14 @@ Use single-line Compose env-file assignments; generate database passwords as
 random hex so they are safe inside connection URLs. Never source staging.env in
 a shell. The deployer reads only `STAGING_REGISTRY`; Compose reads the remaining
 values without printing them. Do not set `API_IMAGE`, `WEB_IMAGE` or
-`MIGRATION_IMAGE` here: the release supplies these by digest. Compose fixes
+`MIGRATION_IMAGE` here: the release supplies these by digest.
+`STAGING_POSTGRES_INIT_FILE` is derived from the deployer's `--state-dir`
+(default `/var/lib/mcr-staging/postgres-init.sh`); it overrides both caller and
+env-file values. Set that absolute path explicitly when running Compose by hand. Compose fixes
 `AUTH_BASE_URL` and `AUTH_TRUSTED_ORIGINS` to `https://stg.renotech.work`,
 `TRUSTED_PROXY_IP` to Caddy's `172.30.43.10` peer and health storage to the
 condition-photo bucket. The owner URL is present only in an explicitly run
-migration or seed operator job; the running API receives only `mcr_runtime`. Database initialization
+migration, staff or seed operator job; the running API receives only `mcr_runtime`. Database initialization
 creates roles and a database, never users or business fixtures. Editing passwords
 in the env file does not rotate existing PostgreSQL credentials: perform an
 explicit role-password rotation and coordinated service recreation instead.
@@ -539,14 +545,21 @@ sudo systemctl list-timers mcr-staging.timer
 ```
 
 The script locks `/var/lib/mcr-staging/deploy.lock`, pulls the complete-release
-marker, extracts its matching configuration, pulls its three immutable digests,
-validates Compose/Caddy, starts or reuses PostgreSQL, runs dbmate `up`, then
-reconciles API, Caddy and cloudflared. It probes `/api/health` **through Caddy**
+marker, extracts its matching configuration and installs the bundled
+`deploy/postgres/init.sh` once as the regular mode-0644
+`/var/lib/mcr-staging/postgres-init.sh`. It pulls the three immutable image
+digests, validates Compose/Caddy, starts or reuses PostgreSQL, runs dbmate `up`,
+then reconciles API, Caddy and cloudflared. It probes `/api/health` **through Caddy**
 before committing `current` atomically. `previous` keeps the preceding healthy
 release/configuration. Commands and health retries are bounded. The timer polls
 three minutes after each run, with up to 30 seconds jitter; boot starts after
 two minutes. Bootstrap/unit changes require a reviewed reinstall; application
 apply/recovery logic and Compose always come from the selected release bundle.
+The stable init file retains its contents and inode across releases; keep it
+when pruning bundles. With `--state-dir`, it lives in that directory. Never
+replace it with a directory or symlink. Reinstall bootstrap/unit files from a
+reviewed release using the extraction commands above when upgrading an existing
+VM, then run `systemctl daemon-reload`; the timer does not update `/opt` itself.
 PostgreSQL is never automatically recreated, upgraded or removed; apply reviewed
 minor image upgrades separately during a maintenance window, retaining the volume.
 
@@ -576,11 +589,110 @@ it creates no usable sign-in account. The seed is idempotent and uses the
 owner connection only inside this temporary job. Remove the temporary owner
 file after use. The VM still needs no Node installation or checkout. Local
 fixtures can instead use `DB_DISPOSABLE=1 pnpm db:seed` with their own external
-owner URL. Create a staging synthetic staff account explicitly with the
-owner-only staff command from
-[the account runbook](../docs/runbook.md), through a temporary operator job with
-the owner connection and password file; do not give that connection to the
-long-running API or copy real customer records.
+owner URL. Create the first synthetic sign-in account with the explicit
+operator job below.
+
+### First staging staff account (no checkout)
+
+After the empty stack is healthy, use a root **Bash** shell (`sudo -i`, then
+`bash`) on the VM. The following commands run the current API digest as its
+default `node` user, numeric **1000:1000**. Verify that identity before creating
+the password file. Docker reads the root-owned env files; bind-mount only the
+single password file, owned by 1000:1000 and mode 0600. A mode-0600 root-owned
+password file cannot be opened by node and returns `password_file_unreadable`.
+
+This temporary owner env supplies both database URL settings for the operator
+process; its database operations use `MIGRATION_DATABASE_URL`. The API service
+continues to use its restricted runtime role. Enter the staging owner password
+from the password manager (the hex `MCR_DB_PASSWORD` from staging.env). These
+commands use hidden input and never source or print the staging file. Replace
+the synthetic identity for the intended synthetic staging user.
+
+```sh
+set -euo pipefail
+set +x
+umask 077
+release=$(readlink /var/lib/mcr-staging/current)
+api_image=$(sed -n 's/^API_IMAGE=//p' "$release/images.env")
+test "$(timeout 30 docker run --rm --network none "$api_image" id -u)" = 1000
+test "$(timeout 30 docker run --rm --network none "$api_image" id -g)" = 1000
+owner_env=$(mktemp /etc/mcr/staff-owner-XXXXXX)
+password_file=$(mktemp /var/lib/mcr-staging/staff-password-XXXXXX)
+trap 'rm -f -- "$password_file" "$owner_env"; unset owner_password staff_password' EXIT
+read -r -s -p 'Staging database owner password: ' owner_password
+printf '\n'
+printf 'MIGRATION_DATABASE_URL=postgresql://mcr:%s@postgres:5432/mcr?sslmode=disable\nDATABASE_URL=postgresql://mcr:%s@postgres:5432/mcr?sslmode=disable\n' "$owner_password" "$owner_password" > "$owner_env"
+unset owner_password
+read -r -s -p 'New synthetic staff password (12–128 characters): ' staff_password
+printf '\n'
+printf '%s\n' "$staff_password" > "$password_file"
+unset staff_password
+chown 1000:1000 "$password_file"
+chmod 600 "$password_file" "$owner_env"
+timeout 120 docker run --rm --network mcr-staging_backend \
+  --env-file /etc/mcr/staging.env --env-file "$owner_env" \
+  -e AUTH_BASE_URL=https://stg.renotech.work \
+  -e AUTH_TRUSTED_ORIGINS=https://stg.renotech.work \
+  -e "S3_HEALTH_BUCKET=$(sed -n 's/^S3_CONDITION_PHOTOS_BUCKET=//p' /etc/mcr/staging.env)" \
+  --mount "type=bind,src=$password_file,target=/run/staff-password,readonly" \
+  "$api_image" pnpm --filter @mccarriviera/api staff create --bootstrap \
+  --email staff@example.invalid --name 'Synthetic Staff' \
+  --password-file /run/staff-password
+rm -f -- "$password_file" "$owner_env"
+trap - EXIT
+```
+
+Record the printed profile UUID privately. `--bootstrap` works only for the
+first auth account; later creates use `--actor PROFILE_UUID` instead. Other
+staff commands use `--actor` and `--staff` as shown in [the account runbook](../docs/runbook.md).
+Recreate and remove temporary inputs for each operation. Share initial passwords
+through a protected channel, and perform first sign-in/TOTP enrollment together
+with the staff member at `https://stg.renotech.work`. Password authentication
+alone grants no business access. Repeat paired enrollment after a factor reset;
+staff keep their backup codes privately.
+
+### Existing PostgreSQL mount maintenance
+
+Updating Compose does not change the mounts of an existing container. Before
+pruning an old installation, stop the timer and service and inspect only the
+initializer mount (no credentials):
+
+```sh
+systemctl stop mcr-staging.timer mcr-staging.service
+docker inspect mcr-staging-postgres-1 --format '{{range .Mounts}}{{if eq .Destination "/docker-entrypoint-initdb.d/01-databases.sh"}}{{println .Source}}{{end}}{{end}}'
+```
+
+For new installations the result is `/var/lib/mcr-staging/postgres-init.sh`
+(or the selected state directory). If it still names `releases/...`, retain
+that entire bundle until this deliberate maintenance procedure is complete.
+Choose a reviewed current release with the stable-mount Compose change, install
+the updated bootstrap as above, and ensure the stable regular file exists with
+mode 0644. If it has not been installed, copy the existing initializer once:
+
+```sh
+release=$(readlink /var/lib/mcr-staging/current)
+export STAGING_POSTGRES_INIT_FILE=/var/lib/mcr-staging/postgres-init.sh
+if test ! -e "$STAGING_POSTGRES_INIT_FILE" && test ! -L "$STAGING_POSTGRES_INIT_FILE"; then
+  install -m 644 "$release/deploy/postgres/init.sh" "$STAGING_POSTGRES_INIT_FILE"
+fi
+test -f "$STAGING_POSTGRES_INIT_FILE" && test ! -L "$STAGING_POSTGRES_INIT_FILE"
+test "$(stat -c %a "$STAGING_POSTGRES_INIT_FILE")" = 644
+staging_compose() { docker compose -p mcr-staging --env-file /etc/mcr/staging.env --env-file "$release/images.env" -f "$release/deploy/compose.staging.yml" "$@"; }
+staging_compose config --quiet
+staging_compose stop cloudflared caddy api
+staging_compose stop postgres
+# Recreate only the container; keep the existing mcr-staging_postgres volume.
+staging_compose up -d --no-deps --force-recreate --wait --wait-timeout 90 postgres
+docker inspect mcr-staging-postgres-1 --format '{{range .Mounts}}{{if eq .Destination "/docker-entrypoint-initdb.d/01-databases.sh"}}{{println .Source}}{{end}}{{end}}'
+staging_compose up -d --no-deps --wait api caddy cloudflared
+curl --fail --max-time 15 https://stg.renotech.work/api/health
+systemctl start mcr-staging.timer
+```
+
+Confirm the inspected source is the stable file before retiring the old bundle.
+Keep the Compose project name and database volume unchanged throughout; never
+use `down -v` or delete/reinitialize the database for this mount change. It
+requires a short maintenance window and does not apply or reverse migrations.
 
 ### Logs, failure and image rollback
 
@@ -658,6 +770,7 @@ traffic for that manual procedure (as root):
 
 ```sh
 release=$(readlink /var/lib/mcr-staging/current)
+export STAGING_POSTGRES_INIT_FILE=/var/lib/mcr-staging/postgres-init.sh
 docker compose -p mcr-staging --env-file /etc/mcr/staging.env --env-file "$release/images.env" -f "$release/deploy/compose.staging.yml" stop cloudflared api caddy
 ```
 

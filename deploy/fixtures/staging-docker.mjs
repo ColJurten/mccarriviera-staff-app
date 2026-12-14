@@ -1,5 +1,11 @@
 // Docker boundary for deployment transaction tests. All data is synthetic.
-import { appendFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { setTimeout } from 'node:timers';
@@ -17,7 +23,18 @@ if (args[0] === 'compose') {
 const candidate = bundle?.includes(scenario.revision);
 appendFileSync(
   join(directory, 'events'),
-  JSON.stringify({ args, bundle, candidate }) + '\n',
+  JSON.stringify({
+    args,
+    bundle,
+    candidate,
+    postgresInit: bundle
+      ? {
+          path: process.env.STAGING_POSTGRES_INIT_FILE,
+          mode: statSync(process.env.STAGING_POSTGRES_INIT_FILE).mode & 0o777,
+          content: readFileSync(process.env.STAGING_POSTGRES_INIT_FILE, 'utf8'),
+        }
+      : undefined,
+  }) + '\n',
 );
 const fail = () => {
   process.stderr.write('synthetic-sensitive-detail-must-not-be-logged\n');

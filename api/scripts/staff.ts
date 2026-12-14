@@ -13,14 +13,20 @@ class CommandFailure extends Error {
 }
 async function readPassword(path: string | undefined) {
   if (!path) throw new CommandFailure('password_file_required');
-  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
-    const stat = await file.stat();
-    if (!stat.isFile() || (stat.mode & 0o077) !== 0 || stat.size > 1024)
-      throw new CommandFailure('password_file_unprotected');
-    return (await file.readFile('utf8')).replace(/\r?\n$/, '');
-  } finally {
-    await file.close();
+    const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+    try {
+      const stat = await file.stat();
+      if (!stat.isFile() || (stat.mode & 0o077) !== 0 || stat.size > 1024)
+        throw new CommandFailure('password_file_unprotected');
+      return (await file.readFile('utf8')).replace(/\r?\n$/, '');
+    } finally {
+      await file.close();
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EACCES')
+      throw new CommandFailure('password_file_unreadable');
+    throw error;
   }
 }
 let database: ReturnType<typeof createDatabase> | undefined;

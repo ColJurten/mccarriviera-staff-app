@@ -121,6 +121,14 @@ describe('AC2: staging stack and external secrets', () => {
     expect(compose).toMatch(/^ {2}backend:\n {4}internal: true$/m);
   });
 
+  test('PostgreSQL mounts the required stable init file without creating missing bind sources', () => {
+    expect(service('postgres')).toContain(
+      'source: ${STAGING_POSTGRES_INIT_FILE:?',
+    );
+    expect(service('postgres')).toContain('create_host_path: false');
+    expect(service('postgres')).not.toContain('./postgres/init.sh');
+  });
+
   test('reads no env file from the repository and lists every input in .env.example', () => {
     expect(compose).not.toMatch(/env_file:/);
     const example = read('.env.example');

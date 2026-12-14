@@ -93,6 +93,10 @@ HEAD routes and a negative test with misleading metadata). The global guard
 resolves current database sessions and active profiles, failing closed on storage
 errors. Unit checks also cover auth schemas, sanitized dependency errors and
 address normalization. Health and OpenAPI generation remain service-free.
+The staff-command boundary mocks filesystem EACCES on open/read, so a root
+test runner cannot hide unreadable-password failures. It asserts the fixed
+`password_file_unreadable` output, no path/secret leakage or account write,
+closed handles, and the unchanged bounded regular-file/mode checks.
 
 `pnpm --filter @mccarriviera/api test:integration` requires the external local
 environment and migrated services from [deploy/README.md](../deploy/README.md).
@@ -408,6 +412,12 @@ Run `timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deplo
 after the other schema-mutating integration suites. Requires Docker/Compose and
 `systemd-analyze`; it publishes no host ports, uses a unique project, synthetic
 external mode-600 configuration and test-owned volumes, and cleans up on exit.
+The bootstrap job runs as the host test process's numeric UID/GID, preserving
+mode 0600 on its single password-file bind mount even on GitHub's uid-1001
+runner. A separate default-node-user check reads the same synthetic file with
+numeric owner 1000:1000 and executes a later account command with protected
+operator env files, matching the VM account commands. Run this suite under
+uid 1001 when checking that regression locally; do not make passwords world-readable.
 CI runs it before publishing main images; PR images are built without pushing.
 It validates the actual staging Compose file, built-image Caddy configuration
 and systemd service/timer (isolating the installed executable path), with invalid
@@ -424,6 +434,13 @@ with the public HTTPS origin despite the internal HTTP transport. Empty startup
 creates no accounts/business fixtures; the guarded seed is tested explicitly.
 A compatible migration followed by a failing migration proves committed DDL
 remains and the existing API stays usable, including after recreation.
+Three release configurations retain one PostgreSQL container and a stable
+absolute mode-0644 initializer installed by the real deployer. After pruning
+the first bundle, PostgreSQL restarts with the same container ID, preserved
+synthetic rows/schema and healthy API. No automatic PostgreSQL recreation is
+used. Process tests also verify installation before Compose, custom state
+directories, ignored caller/env overrides, retained inode/content and fail-closed
+installation or invalid-file errors.
 
 `pnpm check` also runs process-boundary deployment tests for locking, no-change,
 incomplete/pull/validation/migration/restart/health failures, signal interruption,
