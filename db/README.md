@@ -188,3 +188,24 @@ No bytes, signed URLs or file names are stored. Creation attribution is stamped
 from the transaction actor. Database tests cover constraints, denied grants,
 missing actors, concurrent single confirmation/use, ownership/kind/expiry,
 rollback and exact audit snapshots; the catalog audit discovers uploads too.
+
+## Vehicle management (ticket #34, US-022/024/025)
+
+`20261216000000_vehicle_management.sql` locks vehicles and requires every existing
+`current_fuel` to be present before setting NOT NULL. It deliberately adds no
+fuel default/backfill: a legacy null aborts the transaction with SQLSTATE 23502
+and a correction hint. Correct legacy values explicitly before retrying; never
+infer a customer's fuel level. Down drops the functions and removes NOT NULL
+without modifying records. The uppercase check and plate index (ignoring ASCII
+spaces/dashes) remain unchanged. Regenerate Kysely types after migrating.
+
+`archive_vehicle(uuid)` and `restore_vehicle(uuid)` are SECURITY DEFINER
+functions with a fixed `pg_catalog, public, pg_temp` path and PUBLIC execution
+revoked. Only the owner and API role can execute them. Each requires a valid
+transaction actor, locks the row, checks the source status, then updates it.
+Archive accepts available/maintenance; restore accepts archived and makes it
+available. Missing rows raise P0002; invalid source states raise 55000. Existing
+audit triggers retain the current staff actor and before/after row. Runtime's
+column grants still forbid direct status updates. Km/fuel edit restrictions are
+checked under a vehicle row lock by the API; contract/maintenance transitions
+remain separate stories.

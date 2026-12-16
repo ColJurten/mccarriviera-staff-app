@@ -271,7 +271,7 @@ it('uses server signature times and audits file references without image/PDF/str
     const lower = (await owner.query('SELECT clock_timestamp() AS at')).rows[0]
       .at as Date;
     await owner.query(
-      "INSERT INTO vehicles(id,created_by,plate,make_model) VALUES ($1,$2,$3,'Synthetic car')",
+      "INSERT INTO vehicles(id,created_by,plate,current_fuel,make_model) VALUES ($1,$2,$3,8,'Synthetic car')",
       [vehicle, creator, vehicle.slice(0, 20).toUpperCase()],
     );
     await owner.query(

@@ -43,7 +43,7 @@ beforeAll(async () => {
   await asActor(
     owner,
     actor,
-    "INSERT INTO vehicles(id,created_by,plate,make_model) VALUES ($1,$2,$3,'Example car')",
+    "INSERT INTO vehicles(id,created_by,plate,current_fuel,make_model) VALUES ($1,$2,$3,8,'Example car')",
     [vehicle, actor, `A-${vehicle.slice(0, 8).toUpperCase()}`],
   );
 });

@@ -18,3 +18,10 @@ As a staff member, I want to correct a vehicle's details, so that the next contr
 - [ ] Current km and fuel level can be edited only when the vehicle isn't rented, since the Retour normally updates them.
 - [ ] Signed contracts keep the vehicle values printed at signature (snapshot). Editing the vehicle never changes them.
 - [ ] Every edit is recorded in the audit trail.
+
+## API implementation (ticket #34)
+
+The partial-edit API permits identity fields in every status, locks the row before refusing rented km/fuel edits, retains last-write-wins audit history and leaves signed snapshots unchanged.
+See [the API contract](../../api/README.md#vehicles-ticket-34-us-020025) and
+[verification](../testing.md#vehicle-api-ticket-34-us-020025). Screens and linked
+feature workflows remain separate tickets; acceptance checkboxes await human review.

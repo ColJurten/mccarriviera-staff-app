@@ -457,3 +457,36 @@ A person must complete #44 and follow the [staging deployment guide](../deploy/R
 for real private GHCR access, Cloudflare's edge header handling and HTTPS,
 Scaleway policy enforcement, first start, merge/redeploy and compatible rollback.
 CI cannot prove those external account settings. Production is out of scope.
+
+## Vehicle API (ticket #34, US-020–025)
+
+Shared tests cover required/strict fields, uppercase preservation, length and
+integer boundaries, nonempty patches and bounded query defaults. Injected API
+requests check all six endpoints plus generated HEADs, actual session hooks,
+validation, actor forwarding, no-store responses, typed failures, sanitized logs
+and OpenAPI regeneration without a database.
+
+On the disposable PostgreSQL 17/Garage stack, run these **sequentially** after
+loading the external local configuration and applying migrations:
+
+```sh
+export DB_DISPOSABLE=1
+pnpm test --filter db
+pnpm --filter @mccarriviera/api test:integration
+pnpm db:check
+pnpm check
+```
+
+Database tests cover restricted status functions, legal/illegal transitions,
+missing actors/rows, attributed audit snapshots and reversal/reapplication of
+the fuel NOT NULL migration, including refusal of legacy nulls without a
+backfill. API integration uses synthetic vehicles and real staff sessions for
+creation/duplicate races, accent/separator/literal search, every filter/sort,
+pagination/ties, nullable projections, existing reference/damage/history data,
+last-write-wins audits, unchanged signed snapshots, atomic rented km/fuel
+refusal and a concurrent rental transition blocked by the row lock. Archive and
+restore retain history and respect default visibility. Every method and HEAD
+rejects anonymous, pending-factor, expired/revoked and inactive-profile sessions;
+valid browser access and trusted-Origin write protections are also checked.
+Schema-mutating database suites must finish before API integration starts.
+This ticket has no screens; browser/device acceptance follows in the web ticket.

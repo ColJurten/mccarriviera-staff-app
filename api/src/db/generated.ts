@@ -505,7 +505,7 @@ export interface Vehicles {
   created_at: Generated<Timestamp>;
   created_by: string;
   current_baseline_id: string | null;
-  current_fuel: number | null;
+  current_fuel: number;
   current_km: Generated<number>;
   fuel_type: Generated<string>;
   id: Generated<string>;

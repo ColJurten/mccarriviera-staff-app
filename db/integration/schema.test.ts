@@ -84,7 +84,7 @@ beforeAll(async () => {
   await asActor(
     owner,
     actor,
-    "INSERT INTO vehicles(id,created_by,plate,make_model) VALUES ($1,$2,$3,'Example car')",
+    "INSERT INTO vehicles(id,created_by,plate,current_fuel,make_model) VALUES ($1,$2,$3,8,'Example car')",
     [vehicle, actor, `T-${vehicle.slice(0, 8).toUpperCase()}`],
   );
   await asActor(
@@ -342,7 +342,7 @@ describe('US-006 database catalog and constraints', () => {
       await asActor(
         owner,
         actor,
-        "INSERT INTO vehicles(id,created_by,plate,make_model) VALUES ($1,$2,$3,'Synthetic held car')",
+        "INSERT INTO vehicles(id,created_by,plate,current_fuel,make_model) VALUES ($1,$2,$3,8,'Synthetic held car')",
         [heldVehicle, actor, `H-${heldVehicle.slice(0, 8).toUpperCase()}`],
       );
       await asActor(
@@ -375,7 +375,7 @@ describe('US-006 database catalog and constraints', () => {
         await asActor(
           owner,
           actor,
-          "INSERT INTO vehicles(id,created_by,plate,make_model) VALUES ($1,$2,$3,'Synthetic available car')",
+          "INSERT INTO vehicles(id,created_by,plate,current_fuel,make_model) VALUES ($1,$2,$3,8,'Synthetic available car')",
           [id, actor, `H-${id.slice(0, 8).toUpperCase()}`],
         );
         const holdingContract = randomUUID();

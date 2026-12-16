@@ -22,6 +22,10 @@ export const errorResponseSchema = z.strictObject({
     'upload_changed',
     'upload_not_committed',
     'invalid_file_key',
+    'vehicles_unavailable',
+    'vehicle_plate_exists',
+    'vehicle_rented',
+    'vehicle_status_conflict',
   ]),
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
