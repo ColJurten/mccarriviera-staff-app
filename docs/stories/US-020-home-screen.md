@@ -22,3 +22,10 @@ As a staff member, I want the two main actions at the top and the fleet with its
 - [ ] On wide screens the fleet is a table: vehicle, plate, km, status and, for a rented vehicle, the planned return.
 - [ ] The data refreshes when the app or the browser tab comes back to the foreground, and on request: pull-to-refresh on a phone, a refresh control on wide screens. Without a connection, a banner says the app needs one, and actions that change data are disabled ([ADR-0005](../adr/0005-online-only.md)).
 - [ ] Tapping a vehicle opens its detail ([US-023](US-023-vehicle-detail.md)).
+
+## API implementation (ticket #34)
+
+The authenticated vehicle list supplies fleet row data for Home, including status, reference-set presence and nullable active renter/planned return.
+See [the API contract](../../api/README.md#vehicles-ticket-34-us-020025) and
+[verification](../testing.md#vehicle-api-ticket-34-us-020025). Screens and linked
+feature workflows remain separate tickets; acceptance checkboxes await human review.

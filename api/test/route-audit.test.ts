@@ -10,6 +10,26 @@ const ok = async () => {};
 const options = { database: ok, storage: ok, timeoutMs: 50 };
 
 describe('route inventory', () => {
+  it('protects the complete vehicle route inventory including generated HEADs', async () => {
+    const { app, routes } = await buildApp(options);
+    try {
+      await app.ready();
+      const vehicles = routes.filter((r) => r.url.startsWith('/api/vehicles'));
+      expect(vehicles.map((r) => `${r.method} ${r.url}`).sort()).toEqual([
+        'GET /api/vehicles',
+        'GET /api/vehicles/:id',
+        'HEAD /api/vehicles',
+        'HEAD /api/vehicles/:id',
+        'PATCH /api/vehicles/:id',
+        'POST /api/vehicles',
+        'POST /api/vehicles/:id/archive',
+        'POST /api/vehicles/:id/restore',
+      ]);
+      expect(vehicles.every((r) => r.sessionCheck)).toBe(true);
+    } finally {
+      await app.close();
+    }
+  });
   it('declares only health and the exact sign-in/continuation methods as public', () => {
     expect([...publicRoutes].sort()).toEqual([
       'GET /api/health',

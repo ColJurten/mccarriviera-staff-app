@@ -51,7 +51,7 @@ async function indexDefinition() {
 async function newVehicle() {
   const id = randomUUID();
   await owner.query(
-    "INSERT INTO vehicles(id,created_by,plate,make_model) VALUES ($1,$2,$3,'Synthetic migration car')",
+    "INSERT INTO vehicles(id,created_by,plate,current_fuel,make_model) VALUES ($1,$2,$3,8,'Synthetic migration car')",
     [id, actor, `M-${id.slice(0, 8).toUpperCase()}`],
   );
   return id;

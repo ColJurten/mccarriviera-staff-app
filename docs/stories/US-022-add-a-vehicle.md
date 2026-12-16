@@ -30,3 +30,10 @@ As a staff member, I want to add a vehicle with the information the contract nee
 - [ ] « Pièces jointes » lets staff attach the vehicle's papers, right after creation or later ([US-027](US-027-vehicle-documents.md)). None is required.
 - [ ] A duplicate plate is rejected with a clear message.
 - [ ] The creation is recorded in the audit trail.
+
+## API implementation (ticket #34)
+
+The vehicle creation API validates the contract fields, preserves uppercased plate formatting, rejects normalized duplicates and audits the staff actor. Current fuel is required in the API and database.
+See [the API contract](../../api/README.md#vehicles-ticket-34-us-020025) and
+[verification](../testing.md#vehicle-api-ticket-34-us-020025). Screens and linked
+feature workflows remain separate tickets; acceptance checkboxes await human review.

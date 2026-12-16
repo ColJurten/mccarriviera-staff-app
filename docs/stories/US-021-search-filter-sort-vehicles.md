@@ -19,3 +19,10 @@ As a staff member, I want to find a vehicle by plate or model and filter it by s
 - [ ] Status filters: Tous, Disponible, En cours, Maintenance, Archivé.
 - [ ] Sort by plate, model, status or planned return. By default, rented cars come first, soonest return first (default for N-03).
 - [ ] A rental is overdue once its planned return time has passed or, when no time was given, once the planned return date has passed (end of day). Overdue rentals are highlighted.
+
+## API implementation (ticket #34)
+
+The vehicle list API implements literal case/accent-insensitive search, plate separator normalization, status filters, deterministic sorting and bounded pagination.
+See [the API contract](../../api/README.md#vehicles-ticket-34-us-020025) and
+[verification](../testing.md#vehicle-api-ticket-34-us-020025). Screens and linked
+feature workflows remain separate tickets; acceptance checkboxes await human review.

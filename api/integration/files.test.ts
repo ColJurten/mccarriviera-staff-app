@@ -117,6 +117,7 @@ async function insertPhoto(
   await trx
     .insertInto('vehicles')
     .values({
+      current_fuel: 8,
       id: vehicleId,
       created_by: f.staffId,
       plate: `S-${vehicleId.slice(0, 8).toUpperCase()}`,

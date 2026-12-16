@@ -27,3 +27,10 @@ As a staff member, I want to see a vehicle's current condition, status and histo
   - archived: « Restaurer ».
 
   What « Modifier » allows is in [US-024](US-024-edit-a-vehicle.md).
+
+## API implementation (ticket #34)
+
+Vehicle detail reads identity, current reference metadata, open/repaired damages, active contract and newest-first closed/void contract and maintenance histories. Absent linked features return typed empty arrays or null objects.
+See [the API contract](../../api/README.md#vehicles-ticket-34-us-020025) and
+[verification](../testing.md#vehicle-api-ticket-34-us-020025). Screens and linked
+feature workflows remain separate tickets; acceptance checkboxes await human review.

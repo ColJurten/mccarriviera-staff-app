@@ -272,3 +272,79 @@ Existing external config files need only those three nonsecret settings updated;
 retain all generated credentials. Cookie and Origin policies remain enforced.
 The stack acceptance test provisions a synthetic account with the existing
 staff command and checks the pending-factor cookie through real TLS/Caddy.
+
+## Vehicles (ticket #34, US-020–025)
+
+ADR-0007/0019/0024. All routes require a complete, active staff session and
+return `Cache-Control: no-store`, including errors. Browser writes retain the
+trusted-Origin requirement above. Vehicle writes use the session's staff ID in
+an attributed transaction; the database triggers record before/after values.
+
+| Method/path                      | Input                           | Success                                |
+| -------------------------------- | ------------------------------- | -------------------------------------- |
+| POST `/api/vehicles`             | Vehicle creation fields         | 201 vehicle                            |
+| GET `/api/vehicles`              | List query below                | 200 `{ items, total, page, pageSize }` |
+| GET `/api/vehicles/:id`          | UUID                            | 200 vehicle detail                     |
+| PATCH `/api/vehicles/:id`        | Nonempty partial vehicle fields | 200 vehicle                            |
+| POST `/api/vehicles/:id/archive` | UUID, no body                   | 200 vehicle                            |
+| POST `/api/vehicles/:id/restore` | UUID, no body                   | 200 vehicle                            |
+
+Creation requires `plate`, `makeModel` (the existing combined make/model field),
+`currentKm` (integer 0–2147483647) and `currentFuel` (integer eighths 0–8).
+`fuelType` defaults to `unleaded_95`; supported codes are `unleaded_95`,
+`unleaded_98`, `diesel`, `electric`, `hybrid`, `lpg`, `other`. Optional `colour`
+and `notes` default to null. Limits: plate 20 characters, make/model and colour
+80, notes 500. Plates are uppercased, preserving entered separators and outer
+spaces; uniqueness ignores ASCII spaces and dashes. Empty or separator-only
+plates and blank make/model are refused; no registration format is imposed.
+Unknown keys are refused. Create/edit have an 8192-byte body limit to fit the
+maximum Unicode field lengths. Other routes keep the app's 1024-byte limit.
+
+PATCH accepts the same fields, without defaults. Null clears colour/notes;
+other fields cannot be null. Identity fields can change in every status.
+Km/fuel edits on rented vehicles fail atomically, even in a mixed patch.
+The row is locked before checking status. Last write wins; every successful
+edit remains in the audit trail. Signed contract snapshots are never updated.
+Archive accepts only available/maintenance vehicles; restore accepts only
+archived vehicles and makes them available. SQL functions perform those status
+changes; runtime still has no direct UPDATE privilege on status. Records and
+history are retained.
+
+List query defaults: `search=`, `status=all`, `sort=default`, `direction=asc`,
+`page=1`, `pageSize=25`. Page is bounded to 1–1000000; page size to 1–100.
+Search is at most 80 characters, case/accent-insensitive, and matches literal
+substrings of plate or make/model. Plate search ignores ASCII spaces/dashes;
+`%` and `_` are literal characters. Accent folding uses PostgreSQL's Unicode
+normalization, without an additional extension. Filters: `all` excludes archived;
+`available`, `rented`, `maintenance`, `archived` select exactly that status.
+Sorts: `plate`, `model`, `status`, `plannedReturn` accept `asc`/`desc`.
+The default always puts rented vehicles first, then soonest planned return;
+`direction` applies only to explicit sorts. Missing returns sort last in both
+directions. Plate ascending and UUID ascending break ties. Filtering/sorting
+precede pagination; items and total share a repeatable-read snapshot.
+
+List items contain ID, plate, make/model, current km, status,
+`hasReferenceSet`, nullable `renterName` and nullable `plannedReturn`.
+Rental data comes from the active contract's current revision, only for rented
+vehicles. A contract awaiting signature leaves the vehicle available; departure
+eligibility is US-050. Detail contains all vehicle fields and creation metadata,
+nullable `currentReference` (ID, takenAt, author ID/display name), `openDamages`,
+`repairedDamages`, nullable `activeContract`, `contractHistory` (closed/void
+contracts, newest creation first) and `maintenanceHistory` (newest start first).
+Damage summaries include photo row IDs, comment, found date/stage/contract,
+nullable decimal-string estimate/mode and repair date/maintenance ID. Contract
+summaries include ID, number/status, renter, departure/planned return, completed
+return and creation dates. Maintenance summaries include ID, kind, description,
+start/finish dates, km and creation date. Deterministic IDs break date ties.
+Existing linked records are read; absent features return typed empty arrays or
+null objects. Photo-set/document/contract/maintenance creation workflows and the
+web screens remain separate tickets. Photos use the existing row-ID download
+route; storage keys are never returned here.
+
+Errors use the shared `{ error }` contract: 400 `invalid_request`, 401
+`unauthorized`, 404 `not_found`, 409 `vehicle_plate_exists` (create/edit),
+`vehicle_rented` (km/fuel edit), or `vehicle_status_conflict` (archive/restore).
+Offline schema generation does not open a database; an authenticated request
+without an injected service gets 503 `vehicles_unavailable`. Unexpected failures
+return sanitized 500 `internal_error`; session storage outages retain the
+existing 503 behavior.

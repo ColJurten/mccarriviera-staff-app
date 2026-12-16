@@ -12,11 +12,14 @@ import { registerAuth } from './routes/auth.js';
 import { AuthFailure, type Authentication } from './auth.js';
 import { registerFiles, type Files } from './routes/files.js';
 import { FileFailure } from './uploads.js';
+import { VehicleFailure, type Vehicles } from './vehicles.js';
+import { registerVehicles } from './routes/vehicles.js';
 
 export async function buildApp(
   options: HealthOptions & {
     auth?: Authentication;
     files?: Files;
+    vehicles?: Vehicles;
     trustedProxyIp?: string | undefined;
   },
   logStream?: { write: (text: string) => void },
@@ -48,7 +51,11 @@ export async function buildApp(
   app.setSerializerCompiler(serializerCompiler);
   const routes = installRoutePolicy(app, options.auth);
   app.setErrorHandler((error, _request, reply) => {
-    if (error instanceof AuthFailure || error instanceof FileFailure)
+    if (
+      error instanceof AuthFailure ||
+      error instanceof FileFailure ||
+      error instanceof VehicleFailure
+    )
       return reply.code(error.status).send({ error: error.code });
     const validation = (error as { validation?: unknown }).validation;
     return reply
@@ -75,5 +82,6 @@ export async function buildApp(
   registerHealth(app, options);
   registerAuth(app, options.auth);
   registerFiles(app, options.files);
+  registerVehicles(app, options.vehicles);
   return { app, routes };
 }

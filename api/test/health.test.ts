@@ -190,6 +190,10 @@ describe('health contract', () => {
         '/api/uploads/{id}/confirm',
         '/api/photos/{id}/download',
         '/api/client-documents/{id}/download',
+        '/api/vehicles',
+        '/api/vehicles/{id}',
+        '/api/vehicles/{id}/archive',
+        '/api/vehicles/{id}/restore',
       ]);
       expect(spec.paths?.['/api/health']?.get?.responses).toHaveProperty('503');
       expect(spec).toEqual(

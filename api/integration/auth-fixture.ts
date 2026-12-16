@@ -12,6 +12,7 @@ import { publicSession } from '../src/session.js';
 import { createStorage } from '../src/storage.js';
 import { createUploads } from '../src/uploads.js';
 import { createFileDownloads } from '../src/file-downloads.js';
+import { createVehicles } from '../src/vehicles.js';
 
 export async function authFixture(trustedProxyIp?: string) {
   if (process.env.DB_DISPOSABLE !== '1' || !process.env.MIGRATION_DATABASE_URL)
@@ -54,6 +55,7 @@ export async function authFixture(trustedProxyIp?: string) {
       storage: async () => {},
       timeoutMs: 1000,
       auth,
+      vehicles: createVehicles(runtime.db),
       files: { uploads, downloads: createFileDownloads(runtime.db, storage) },
       trustedProxyIp,
     },
