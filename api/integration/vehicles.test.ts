@@ -641,6 +641,40 @@ test('archive/restore enforce statuses, retain history and audit the current sta
       .statusCode,
   ).toBe(404);
 });
+test('re-spelling a vehicle’s own plate is not a duplicate and is stored in capitals as typed', async () => {
+  const suffix = randomUUID().slice(0, 5);
+  const v = await create({ plate: `AB-123-CD-${suffix}` });
+  const respelled = await edit(v.id, { plate: `ab 123 cd ${suffix}` });
+  expect(respelled.statusCode, respelled.body).toBe(200);
+  expect(vehicleSchema.parse(respelled.json()).plate).toBe(
+    `AB 123 CD ${suffix.toUpperCase()}`,
+  );
+  expect((await list({ search: `AB123CD${suffix}` })).items).toMatchObject([
+    { id: v.id, plate: `AB 123 CD ${suffix.toUpperCase()}` },
+  ]);
+});
+test('a vehicle held by a contract awaiting signature stays available without renter or return', async () => {
+  const v = await create();
+  const held = await contract(
+    v.id,
+    '2026-09-01T10:00:00Z',
+    'awaiting_signature',
+  );
+  expect(held).toBeTruthy();
+  expect((await list({ search: v.plate })).items).toMatchObject([
+    {
+      id: v.id,
+      status: 'available',
+      renterName: null,
+      plannedReturn: null,
+    },
+  ]);
+  const d = await detail(v.id);
+  expect(d.status).toBe('available');
+  expect(d.activeContract).toBeNull();
+  // Telemetry stays editable: only a rented vehicle refuses km and fuel.
+  expect((await edit(v.id, { currentKm: 42 })).statusCode).toBe(200);
+});
 test('web sessions work and browser Origin protections apply to vehicle writes', async () => {
   await f.resetLimits();
   const flow = await f.web();
