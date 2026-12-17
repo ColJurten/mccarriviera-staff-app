@@ -7,7 +7,6 @@ export const destinations = [
   { href: '/contracts', label: 'nav.contracts', icon: 'document-text-outline' },
 ] as const;
 export const collections = {
-  vehicles: { title: 'nav.vehicles', detail: 'detail.vehicle' },
   clients: { title: 'nav.clients', detail: 'detail.client' },
   contracts: { title: 'nav.contracts', detail: 'detail.contract' },
 } as const satisfies Record<

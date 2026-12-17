@@ -101,7 +101,9 @@ five-column table above. The + menu offers Nouveau véhicule and a disabled
 Nouveau client. Véhicules supports server search, five filters, four explicit
 sorts plus the API default, directions and 25-row pagination. The list remains
 beside a selected detail on wide screens; narrow details have their own route.
-Search/filter/page selection stays in memory across these routes.
+Search/filter/page selection stays in memory across these routes. Overdue
+highlighting waits for the contracts ticket and an API signal distinguishing a
+return date from an explicitly entered return time; this slice does not infer it.
 
 Every row reserves the same 72 × 52 px themed vehicle placeholder, including
 vehicles with a reference set. The developer approved this deferral to #36 and
@@ -111,8 +113,9 @@ detail with a set shows its date/author and the deferred viewer notice.
 
 Detail includes identity, km/fuel, notes and the reference, damage, document,
 active-contract and history sections. Missing features have empty states.
-Add/edit share schema validation and localized field errors. The plate is sent
-as typed; the API stores capitals. Rented km/fuel are read-only and omitted from
+Add/edit share schema validation and localized field errors. New vehicles
+require an explicit fuel level; only the fuel type defaults to Sans plomb 95.
+The plate is sent as typed; the API stores capitals. Rented km/fuel are read-only and omitted from
 PATCH. Archived detail offers only Restaurer. Archive/restore use a themed
 confirmation window and refresh server state after success or a conflict.
 Deferred handover, photo, document and maintenance actions are absent.
@@ -122,3 +125,9 @@ pull-to-refresh on the shell scroll container. Offline writes are disabled with
 a connection banner. Queries, form values and pending requests stay in memory;
 session cleanup cancels late responses and unmounts the protected tree. No
 browser persistence or service worker is added (ADR-0005/0013/0021/0025).
+
+Crossing the 800 px breakpoint preserves the mounted scroll content, including
+unsaved add/edit values and open detail sections. Search, filter, sort and page
+requests keep the previous rows in memory with a loading notice until the next
+response; pagination waits for that response. Filter, sort and fuel buttons
+expose their pressed state to assistive technology; the + menu is named Ajouter.

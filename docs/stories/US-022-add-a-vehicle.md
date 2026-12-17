@@ -53,3 +53,6 @@ including vehicles with a reference set. Reference-photo thumbnails wait for
 #36 and its web follow-up to expose the photo IDs, replacing the same slot.
 Only vehicles without a set show « Photos de référence manquantes ». This
 slice does not change the final reference-photo requirements above.
+
+The fuel level starts empty and must be entered explicitly. Only the fuel type
+has a default (Sans plomb 95); the form does not assume a full tank.

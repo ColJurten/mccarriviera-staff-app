@@ -104,15 +104,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           testID="shell-scroll"
           contentContainerStyle={s.scroll}
           refreshControl={
-            !wide ? (
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={() => {
-                  void refresh();
-                }}
-                tintColor={theme.colors.accent}
-              />
-            ) : undefined
+            <RefreshControl
+              enabled={!wide}
+              refreshing={!wide && refreshing}
+              onRefresh={() => {
+                void refresh();
+              }}
+              tintColor={theme.colors.accent}
+            />
           }
         >
           <View style={[s.content, wide && s.wideContent]}>

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { vehicleIdSchema, type VehicleListQuery } from '@mccarriviera/shared';
 import { useApi } from '../api/ApiProvider';
 
@@ -33,6 +33,7 @@ export function useVehicles(query: VehicleListQuery, enabled = true) {
   const visible = useVisible();
   return useQuery({
     queryKey: vehicleKeys.list(query),
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) => api.listVehicles(query, signal),
     enabled: visible && enabled,
   });

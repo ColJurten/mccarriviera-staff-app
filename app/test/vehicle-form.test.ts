@@ -6,8 +6,9 @@ const fields = () => ({
   plate: ' ab-123-cd ',
   makeModel: 'Évasion synthétique',
   currentKm: '0',
+  currentFuel: '8',
 });
-test('validates without transforming plate spelling and supplies default fuel', () => {
+test('validates without transforming plate spelling and supplies the default fuel type', () => {
   const result = validateVehicleForm(fields());
   expect(result.errors).toEqual({});
   expect(result.input).toMatchObject({
@@ -64,4 +65,18 @@ test('rented edits omit km/fuel entirely even if stale fields are invalid', () =
   expect(result.errors).toEqual({});
   expect(result.input).not.toHaveProperty('currentKm');
   expect(result.input).not.toHaveProperty('currentFuel');
+});
+
+test('new fuel level requires an explicit value while edits retain the recorded level', () => {
+  expect(initialFields()).toMatchObject({
+    fuelType: 'unleaded_95',
+    currentFuel: '',
+  });
+  expect(
+    validateVehicleForm({
+      ...fields(),
+      currentFuel: initialFields().currentFuel,
+    }).errors.currentFuel,
+  ).toBe('vehicle.invalidFuel');
+  expect(initialFields({ currentFuel: 0 } as Vehicle).currentFuel).toBe('0');
 });

@@ -94,6 +94,7 @@ export const fr = {
   'settings.version': 'Version de l’application',
   'vehicle.overline': 'GESTION DU PARC',
   'vehicle.fleet': 'Votre flotte',
+  'vehicle.addMenu': 'Ajouter',
   'vehicle.plus': '+',
   'vehicle.addTitle': 'Nouveau véhicule',
   'vehicle.newClient': 'Nouveau client',

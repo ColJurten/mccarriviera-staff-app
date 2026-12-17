@@ -31,7 +31,7 @@ export function initialFields(vehicle?: Vehicle): FormFields {
     colour: vehicle?.colour ?? '',
     fuelType: vehicle?.fuelType ?? 'unleaded_95',
     currentKm: vehicle ? String(vehicle.currentKm) : '',
-    currentFuel: vehicle ? String(vehicle.currentFuel) : '8',
+    currentFuel: vehicle ? String(vehicle.currentFuel) : '',
     notes: vehicle?.notes ?? '',
   };
 }

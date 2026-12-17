@@ -120,11 +120,13 @@ export function FleetPagination({
   total,
   pageSize,
   change,
+  pending = false,
 }: {
   page: number;
   total: number;
   pageSize: number;
   change: (page: number) => void;
+  pending?: boolean;
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
@@ -139,7 +141,7 @@ export function FleetPagination({
       <Action
         text="nav.previous"
         secondary
-        disabled={page <= 1}
+        disabled={pending || page <= 1}
         onPress={() => change(page - 1)}
       />
       <Text style={styles.text}>
@@ -151,7 +153,7 @@ export function FleetPagination({
       <Action
         text="nav.next"
         secondary
-        disabled={page >= pages}
+        disabled={pending || page >= pages}
         onPress={() => change(page + 1)}
       />
     </View>

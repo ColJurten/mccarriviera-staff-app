@@ -66,6 +66,7 @@ async function valid() {
   await input('Immatriculation', 'ab 123 cd');
   await input('Marque et modèle', 'Synthétique');
   await input('Kilométrage actuel', '12');
+  await input('Niveau de carburant (0 à 8)', '6');
 }
 test('form validates before sending and attaches a duplicate to the plate field', async () => {
   await save();

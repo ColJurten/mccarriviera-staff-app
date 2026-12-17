@@ -25,7 +25,12 @@ export function NewVehicleMenu() {
   const router = useRouter();
   return (
     <View style={{ gap: theme.space.sm }}>
-      <Action text="vehicle.plus" secondary onPress={() => setOpen(!open)} />
+      <Action
+        text="vehicle.plus"
+        label="vehicle.addMenu"
+        secondary
+        onPress={() => setOpen(!open)}
+      />
       {open && (
         <Panel>
           <Action
@@ -45,9 +50,10 @@ export function NewVehicleMenu() {
 export function HomeFleet() {
   const [page, setPage] = useState(1);
   const query = useVehicles({ ...defaultVehicleQuery, page });
-  const lastPage = query.data
-    ? Math.max(1, Math.ceil(query.data.total / query.data.pageSize))
-    : page;
+  const lastPage =
+    query.data && !query.isPlaceholderData
+      ? Math.max(1, Math.ceil(query.data.total / query.data.pageSize))
+      : page;
   useEffect(() => {
     if (page > lastPage) setPage(lastPage);
   }, [page, lastPage]);
@@ -64,7 +70,9 @@ export function HomeFleet() {
           void refresh();
         }}
       />
-      {query.isPending && <Label text="loading.label" />}
+      {(query.isPending || query.isPlaceholderData) && (
+        <Label text="loading.label" />
+      )}
       {query.isError && (
         <Panel>
           <Label text="vehicle.failed" />
@@ -79,7 +87,11 @@ export function HomeFleet() {
       {query.data && (
         <>
           <VehicleList data={query.data} table />
-          <FleetPagination {...query.data} change={setPage} />
+          <FleetPagination
+            {...query.data}
+            pending={query.isPlaceholderData}
+            change={setPage}
+          />
         </>
       )}
     </View>
@@ -90,9 +102,10 @@ export function VehiclesScreen({ id }: { id?: string }) {
   const router = useRouter();
   const { listQuery, setListQuery, refresh, refreshing, online } = useFleet();
   const query = useVehicles(listQuery, wide || !id);
-  const lastPage = query.data
-    ? Math.max(1, Math.ceil(query.data.total / query.data.pageSize))
-    : listQuery.page;
+  const lastPage =
+    query.data && !query.isPlaceholderData
+      ? Math.max(1, Math.ceil(query.data.total / query.data.pageSize))
+      : listQuery.page;
   useEffect(() => {
     if (listQuery.page > lastPage)
       setListQuery({ ...listQuery, page: lastPage });
@@ -205,7 +218,9 @@ export function VehiclesScreen({ id }: { id?: string }) {
                 void refresh();
               }}
             />
-            {query.isPending && <Label text="loading.label" />}
+            {(query.isPending || query.isPlaceholderData) && (
+              <Label text="loading.label" />
+            )}
             {query.isError && (
               <Panel>
                 <Label text="vehicle.failed" />
@@ -222,6 +237,7 @@ export function VehiclesScreen({ id }: { id?: string }) {
                 <VehicleList data={query.data} selected={id} />
                 <FleetPagination
                   {...query.data}
+                  pending={query.isPlaceholderData}
                   change={(page) => setListQuery({ ...listQuery, page })}
                 />
               </>

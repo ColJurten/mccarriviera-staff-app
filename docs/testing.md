@@ -519,6 +519,13 @@ service workers through the journey and after sign-out/session loss. Client and
 form tests cover shared validation boundaries, original plate spelling, typed
 errors, malformed responses, cancellation and late-response rejection.
 
+`vehicles-rework.spec.ts` keeps unsaved add/edit fields and their DOM nodes
+across 390/900/799/800 px, and checks that Home pagination and expanded repaired
+damages survive resizing. Delayed responses verify that search/filter/sort/page
+requests keep the previous rows visible, show loading feedback and wait before
+paging again. Browser assertions cover pressed filter/sort/fuel states and the
+catalogue name Ajouter for the + menu; new vehicles require explicit fuel entry.
+
 A person must still check `https://localhost` and staging
 (`https://stg.renotech.work`) in current Chrome, Edge, Firefox and Safari at both
 widths, and real touch pull-to-refresh in iOS Safari and Android Chrome. Confirm

@@ -112,7 +112,7 @@ test('Home: fleet under Départ/Retour with badges, rented renter/return, table 
   await expect(pane.getByText(/^12\s000 km$/)).toBeVisible();
 });
 
-test('Add: fuel defaults to unleaded 95 and required fields and limits block sending', async ({
+test('Add: fuel type defaults to unleaded 95 and required fields and limits block sending', async ({
   page,
 }) => {
   await mockSession(page);
@@ -133,9 +133,12 @@ test('Add: fuel defaults to unleaded 95 and required fields and limits block sen
       'inputmode',
       'numeric',
     );
-  await page
-    .getByLabel('Niveau de carburant (0 à 8)', { exact: true })
-    .fill('');
+  await expect(
+    page.getByLabel('Niveau de carburant (0 à 8)', { exact: true }),
+  ).toHaveValue('');
+  await expect(
+    page.getByRole('button', { name: 'Sans plomb 95', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   const save = page.getByRole('button', { name: 'Enregistrer', exact: true });
   await save.click();
   const required =

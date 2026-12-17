@@ -36,3 +36,7 @@ add/edit and confirmed archive/restore. See [screens](../screens.md#fleet-web-sl
 and [verification](../testing.md#vehicle-web-ticket-59-us-020025).
 The broader story criteria and checkboxes await human acceptance and the linked
 photo/document, contract and maintenance feature tickets.
+
+Overdue highlighting is deferred to the contracts ticket and an API signal that
+distinguishes a date-only planned return from an explicitly entered return time;
+the web fleet slice does not infer this rule from the datetime alone.
