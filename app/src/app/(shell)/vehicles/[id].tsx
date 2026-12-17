@@ -1,4 +1,6 @@
-import { CollectionScreen } from '../../../components/CollectionScreen';
-export default function Screen() {
-  return <CollectionScreen collection="vehicles" detail={true} />;
+import { useLocalSearchParams } from 'expo-router';
+import { VehiclesScreen } from '../../../vehicles/VehiclesScreen';
+export default function VehicleRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <VehiclesScreen id={id} />;
 }

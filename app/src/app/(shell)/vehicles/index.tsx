@@ -1,4 +1,1 @@
-import { CollectionScreen } from '../../../components/CollectionScreen';
-export default function Screen() {
-  return <CollectionScreen collection="vehicles" detail={false} />;
-}
+export { VehiclesScreen as default } from '../../../vehicles/VehiclesScreen';

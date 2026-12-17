@@ -1,7 +1,9 @@
 import { expect, test } from './test';
+import { mockFleet, vehicleId } from './vehicle-fixtures';
 import { ended, mockSession } from './auth-fixtures';
 test.beforeEach(async ({ page }) => {
   await mockSession(page);
+  await mockFleet(page);
 });
 
 test('responsive shell, route inventory and flow navigation', async ({
@@ -21,19 +23,27 @@ test('responsive shell, route inventory and flow navigation', async ({
     const link = navigation.getByRole('link', { name: label, exact: true });
     await expect(link).toHaveAttribute('href', hrefs[index]!);
   }
-  for (const [index, area] of ['vehicles', 'clients', 'contracts'].entries()) {
+  for (const [index, area] of ['clients', 'contracts'].entries()) {
     await navigation
-      .getByRole('link', { name: labels[index + 1]!, exact: true })
+      .getByRole('link', { name: labels[index + 2]!, exact: true })
       .click();
     await page
       .getByRole('link', { name: 'Ouvrir une fiche de démonstration' })
       .click();
     await expect(page).toHaveURL(new RegExp(`/${area}/demo$`));
     await expect(
-      navigation.getByRole('link', { name: labels[index + 1]!, exact: true }),
+      navigation.getByRole('link', { name: labels[index + 2]!, exact: true }),
     ).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('link', { name: 'Revenir à la liste' }).click();
   }
+  await navigation
+    .getByRole('link', { name: 'Véhicules', exact: true })
+    .click();
+  await page
+    .getByRole('link', { name: 'AB-123-CD · Évasion synthétique', exact: true })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/vehicles/${vehicleId}$`));
+  await page.getByRole('link', { name: 'Revenir à la liste' }).click();
   await navigation.getByRole('link', { name: 'Accueil', exact: true }).click();
   for (const [flow, label, count] of [
     ['depart', 'Départ', 5],
@@ -64,7 +74,7 @@ test('responsive shell, route inventory and flow navigation', async ({
     page.getByRole('heading', { name: 'Connexion', exact: true }),
   ).toBeVisible();
   await expect(page.locator('input')).toHaveCount(2);
-  await page.goto('/vehicles/demo');
+  await page.goto(`/vehicles/${vehicleId}`);
   await expect(
     page.getByRole('heading', { name: 'Fiche véhicule' }),
   ).toBeVisible();
@@ -72,7 +82,7 @@ test('responsive shell, route inventory and flow navigation', async ({
   await expect(page.getByTestId('tab-bar')).toBeVisible();
   await page.setViewportSize({ width: 800, height: 1000 });
   await expect(page.getByTestId('sidebar')).toBeVisible();
-  await expect(page).toHaveURL(/vehicles\/demo$/);
+  await expect(page).toHaveURL(new RegExp(`vehicles/${vehicleId}$`));
 });
 
 test('local fonts and no browser persistence through a real API request', async ({

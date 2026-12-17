@@ -53,6 +53,8 @@ export const theme = {
     sidebar: 232,
     content: 1200,
     icon: 22,
+    vehicleThumbnailWidth: 72,
+    vehicleThumbnailHeight: 52,
   },
   space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, wide: 40, huge: 64 },
   layout: { breakpoint: 800 },

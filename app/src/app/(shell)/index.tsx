@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Action, Label, Panel, Title, useWide } from '../../components/ui';
+import { HomeFleet } from '../../vehicles/VehiclesScreen';
 import { theme } from '../../theme/tokens';
 export default function Home() {
   const wide = useWide();
@@ -24,6 +25,7 @@ export default function Home() {
           </Panel>
         </View>
       </View>
+      <HomeFleet />
     </View>
   );
 }

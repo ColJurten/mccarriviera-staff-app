@@ -37,3 +37,19 @@ The vehicle creation API validates the contract fields, preserves uppercased pla
 See [the API contract](../../api/README.md#vehicles-ticket-34-us-020025) and
 [verification](../testing.md#vehicle-api-ticket-34-us-020025). Screens and linked
 feature workflows remain separate tickets; acceptance checkboxes await human review.
+
+
+## Web implementation (ticket #59)
+
+The web fleet slice is implemented at phone and laptop widths using the typed
+vehicle API: Home fleet, search/filter/sort/pagination, responsive detail,
+add/edit and confirmed archive/restore. See [screens](../screens.md#fleet-web-slice-ticket-59)
+and [verification](../testing.md#vehicle-web-ticket-59-us-020025).
+The broader story criteria and checkboxes await human acceptance and the linked
+photo/document, contract and maintenance feature tickets.
+
+The developer approved a themed 72 × 52 px vehicle placeholder in every row,
+including vehicles with a reference set. Reference-photo thumbnails wait for
+#36 and its web follow-up to expose the photo IDs, replacing the same slot.
+Only vehicles without a set show « Photos de référence manquantes ». This
+slice does not change the final reference-photo requirements above.

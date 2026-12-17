@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { expect, test } from './test';
+import { mockFleet, vehicleId } from './vehicle-fixtures';
 import { mockSession, pace } from './auth-fixtures';
 
 test('static CSP renders the app and refuses injected scripts and frames', async ({
   page,
 }) => {
   await mockSession(page);
+  await mockFleet(page);
   const violations: string[] = [];
   const fontTypes: string[] = [];
   page.on('response', (response) => {
@@ -17,7 +19,7 @@ test('static CSP renders the app and refuses injected scripts and frames', async
     if (/content security policy/i.test(message.text()))
       violations.push(message.text());
   });
-  const response = await page.goto('/vehicles/demo');
+  const response = await page.goto(`/vehicles/${vehicleId}`);
   const csp = response!.headers()['content-security-policy']!;
   expect(csp).toContain("script-src 'self';");
   expect(/unsafe-inline|unsafe-eval/.test(csp)).toBe(false);

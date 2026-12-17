@@ -1,8 +1,17 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode, type ComponentRef } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link, usePathname } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFleet } from '../vehicles/VehicleProvider';
+import { observePullRefresh } from '../platform/fleet-events';
 import { t } from '../i18n';
 import { destinations, isDestinationSelected } from '../navigation/routes';
 import { theme } from '../theme/tokens';
@@ -11,6 +20,14 @@ import { Action, Wordmark, useWide } from './ui';
 export function AppShell({ children }: { children: ReactNode }) {
   const wide = useWide();
   const path = usePathname();
+  const { online, refresh, refreshing } = useFleet();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (!wide && scroll.current)
+      return observePullRefresh(scroll.current, () => {
+        void refresh();
+      });
+  }, [wide, path, refresh]);
   const navigation = (
     <View
       testID={wide ? 'sidebar' : 'tab-bar'}
@@ -77,7 +94,27 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Wordmark />
           </View>
         )}
-        <ScrollView contentContainerStyle={s.scroll}>
+        {!online && (
+          <View accessibilityRole="alert" style={s.offline}>
+            <Text style={s.navText}>{t('vehicle.offline')}</Text>
+          </View>
+        )}
+        <ScrollView
+          ref={scroll}
+          testID="shell-scroll"
+          contentContainerStyle={s.scroll}
+          refreshControl={
+            !wide ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => {
+                  void refresh();
+                }}
+                tintColor={theme.colors.accent}
+              />
+            ) : undefined
+          }
+        >
           <View style={[s.content, wide && s.wideContent]}>
             {children}
             {!wide && <Action href="/settings" text="nav.settings" secondary />}
@@ -102,6 +139,7 @@ const s = StyleSheet.create({
     borderColor: theme.colors.borderFaint,
   },
   scroll: { flexGrow: 1 },
+  offline: { padding: theme.space.md, backgroundColor: theme.colors.selected },
   content: {
     width: '100%',
     maxWidth: theme.size.content,

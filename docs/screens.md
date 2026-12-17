@@ -1,9 +1,10 @@
 # Screens and navigation · US-003
 
 Expo Router owns navigation. The route groups `(shell)` and `(flows)` do not
-appear in URLs. The shell and flows require an API-confirmed session at startup. These business
-screens remain French placeholders with synthetic `/demo` links; sign-in and
-Settings are implemented for the web (US-010/US-015, ticket #41).
+appear in URLs. The shell and flows require an API-confirmed session at startup. Home and the vehicle screens use the authenticated vehicle API (ticket #59,
+US-020–025). Clients, contracts and handover flows remain French placeholders
+with synthetic `/demo` links. Sign-in and Settings are implemented for the web
+(US-010/US-015, ticket #41).
 Loss of an accepted session, sign-out or local session expiry clears memory, cancels requests and unmounts
 protected screens before returning to Sign-in. Back/deep links cannot restore
 that screen tree. Startup without a session opens plain Sign-in. Credential/factor
@@ -15,6 +16,8 @@ errors never expose API bodies or account status.
 |---|---|---|
 | `/` | `(shell)/index.tsx` | Accueil |
 | `/vehicles` | `(shell)/vehicles/index.tsx` | Véhicules |
+| `/vehicles/new` | `(shell)/vehicles/new.tsx` | Nouveau véhicule |
+| `/vehicles/:id/edit` | `(shell)/vehicles/[id]/edit.tsx` | Modifier le véhicule |
 | `/vehicles/:id` | `(shell)/vehicles/[id].tsx` | Fiche véhicule |
 | `/clients` | `(shell)/clients/index.tsx` | Clients |
 | `/clients/:id` | `(shell)/clients/[id].tsx` | Fiche client |
@@ -59,6 +62,8 @@ flowchart TD
   Shell <--> Clients["/clients · Clients"]
   Shell <--> Contracts["/contracts · Contrats"]
   Shell <--> Settings["/settings · Paramètres"]
+  Vehicles --> NewVehicle["/vehicles/new · Nouveau véhicule"]
+  Vehicle --> EditVehicle["/vehicles/:id/edit · Modifier le véhicule"]
   Vehicles <--> Vehicle["/vehicles/:id · Fiche véhicule"]
   Clients <--> Client["/clients/:id · Fiche client"]
   Contracts <--> Contract["/contracts/:id · Détail du contrat"]
@@ -87,3 +92,33 @@ Tokens and structure follow the [design reference](design/README.md), ADR-0002,
 ADR-0011, ADR-0021 and ADR-0025. Business-query errors use the generic French error screen with Réessayer;
 retry removes cached queries before remounting. Authentication failures use
 generic catalogue feedback inside the sign-in card.
+
+
+## Fleet web slice (ticket #59)
+
+Home shows the active fleet below Départ/Retour, as cards below 800 px and a
+five-column table above. The + menu offers Nouveau véhicule and a disabled
+Nouveau client. Véhicules supports server search, five filters, four explicit
+sorts plus the API default, directions and 25-row pagination. The list remains
+beside a selected detail on wide screens; narrow details have their own route.
+Search/filter/page selection stays in memory across these routes.
+
+Every row reserves the same 72 × 52 px themed vehicle placeholder, including
+vehicles with a reference set. The developer approved this deferral to #36 and
+its web follow-up, which will expose reference-photo IDs. No photo download is
+requested here. « Photos de référence manquantes » appears only without a set;
+detail with a set shows its date/author and the deferred viewer notice.
+
+Detail includes identity, km/fuel, notes and the reference, damage, document,
+active-contract and history sections. Missing features have empty states.
+Add/edit share schema validation and localized field errors. The plate is sent
+as typed; the API stores capitals. Rented km/fuel are read-only and omitted from
+PATCH. Archived detail offers only Restaurer. Archive/restore use a themed
+confirmation window and refresh server state after success or a conflict.
+Deferred handover, photo, document and maintenance actions are absent.
+
+Fleet queries refresh on foreground, reconnect, explicit refresh and phone
+pull-to-refresh on the shell scroll container. Offline writes are disabled with
+a connection banner. Queries, form values and pending requests stay in memory;
+session cleanup cancels late responses and unmounts the protected tree. No
+browser persistence or service worker is added (ADR-0005/0013/0021/0025).

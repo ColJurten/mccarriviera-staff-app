@@ -490,3 +490,37 @@ rejects anonymous, pending-factor, expired/revoked and inactive-profile sessions
 valid browser access and trusted-Origin write protections are also checked.
 Schema-mutating database suites must finish before API integration starts.
 This ticket has no screens; browser/device acceptance follows in the web ticket.
+
+## Vehicle web (ticket #59, US-020–025)
+
+Run `pnpm check`, `pnpm --filter @mccarriviera/app build:ios` and the existing
+disposable-stack suite:
+
+```sh
+timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:stack
+```
+
+CI runs this same browser suite. `deploy/e2e/vehicle-fixtures.sql` is loaded only
+by the disposable harness, with synthetic available/rented/maintenance/archived
+vehicles, a reference metadata fixture and enough rows for pagination. Dedicated
+synthetic staff accounts exercise real cookie authentication and vehicle writes.
+No production seed, API route, database rule or accepted ADR is changed.
+
+At 390 and 1440 px, `vehicles.spec.ts` covers Home, the + menu, normalized and
+accented search, every filter/sort/direction, paging/reset, responsive selection,
+creation, duplicate plate errors, editing, confirmed archive/restore and empty
+feature sections. Reference metadata presence is distinct from image rendering:
+both presence cases show the fixed 72 × 52 placeholder; only absent sets show
+« Photos de référence manquantes ». No photo downloads occur until #36 and its
+web follow-up supply the photo IDs. Targeted mock responses cover rented edits,
+transition conflicts, refresh events, offline writes and a mutation 401. Storage
+instrumentation checks local/session storage, IndexedDB, Cache Storage and
+service workers through the journey and after sign-out/session loss. Client and
+form tests cover shared validation boundaries, original plate spelling, typed
+errors, malformed responses, cancellation and late-response rejection.
+
+A person must still check `https://localhost` and staging
+(`https://stg.renotech.work`) in current Chrome, Edge, Firefox and Safari at both
+widths, and real touch pull-to-refresh in iOS Safari and Android Chrome. Confirm
+keyboard/modal focus, French labels, control targets, wrapping and no horizontal
+overflow. These checks do not require or authorize a production deployment.
