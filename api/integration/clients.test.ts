@@ -196,6 +196,26 @@ test('search finds each key, case/accent variants and decomposed accents, and tr
     city: c.city,
   });
 });
+test('accented and mixed-case searches find clients stored without accents', async () => {
+  const suffix = unique();
+  const c = await create({
+    firstName: `Helene${suffix}`,
+    lastName: `Lefevre${suffix}`,
+  });
+  for (const search of [
+    `Hélène${suffix}`,
+    `LEFÈVRE${suffix}`,
+    `Léfèvre${suffix}`,
+    `hélène${suffix} lefèvre${suffix}`,
+  ]) {
+    const found = await list({ search });
+    expect(
+      found.items.map((item) => item.id),
+      search,
+    ).toEqual([c.id]);
+    expect(found.total).toBe(1);
+  }
+});
 test('empty-query alphabetical listing and stable last-name/first-name/UUID pagination', async () => {
   const group = unique();
   const a = await create({ lastName: `AA-${group}`, firstName: 'Alex' });
