@@ -373,8 +373,8 @@ value. For example, `06 12 34 56 78`, `06.12.34.56.78` and `0612345678` match
 each other. Separator-only searches cannot match through number fields; name
 punctuation remains literal. There is no country-prefix conversion. These rules
 (ticket #64, US-030/031) affect comparisons only; stored values stay as typed.
-Empty search lists all clients. Results contain only UUID, first/last name, birth date
-and city, ordered by last name, first name and UUID. Defaults are page 1 and
+Empty search lists all clients. Results contain only UUID, first/last name,
+birth date and city, ordered by last name, first name and UUID. Defaults are page 1 and
 page size 25; size is 1–100, page is 1–1,000,000, and search is at most 161
 characters (a full name at its field limits). Count and page share a repeatable
 read transaction.
@@ -390,8 +390,8 @@ Unknown fields/queries, invalid UUIDs and invalid input return 400
 `invalid_request`; missing valid UUIDs return 404 `not_found`.
 
 Before insertion, the API checks the same first/last name plus a supplied birth
-date, or a supplied matching licence/ID number. Name comparisons ignore surrounding
-spaces, case and accents. Licence/ID equality uses the same separator removal,
+date, or a supplied matching licence/ID number. Name comparisons ignore
+surrounding spaces, case and accents. Licence/ID equality uses the same separator removal,
 case and accent folding as number search. Missing dates and numbers that are
 blank or empty after separator removal never supply a duplicate criterion.
 Candidate summaries have the same shape as search results, with one

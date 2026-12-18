@@ -28,7 +28,10 @@ afterAll(async () => {
     // another run (including the timezone check) can reuse the disposable DB.
     if (matchingFixtureIds.length)
       await withActor(f.owner, f.actorId, (trx) =>
-        trx.deleteFrom('clients').where('id', 'in', matchingFixtureIds).execute(),
+        trx
+          .deleteFrom('clients')
+          .where('id', 'in', matchingFixtureIds)
+          .execute(),
       );
   } finally {
     await f.close();
@@ -233,9 +236,18 @@ test('accented and mixed-case searches find clients stored without accents', asy
   }
 });
 test('every name word matches either name in any order, with partial words, whitespace and accents', async () => {
-  const c = await createMatchingFixture({ firstName: 'Jean', lastName: 'Dupont' });
-  await createMatchingFixture({ firstName: 'Jean', lastName: `Other-${unique()}` });
-  await createMatchingFixture({ firstName: 'Camille', lastName: `Dupart-${unique()}` });
+  const c = await createMatchingFixture({
+    firstName: 'Jean',
+    lastName: 'Dupont',
+  });
+  await createMatchingFixture({
+    firstName: 'Jean',
+    lastName: `Other-${unique()}`,
+  });
+  await createMatchingFixture({
+    firstName: 'Camille',
+    lastName: `Dupart-${unique()}`,
+  });
   for (const search of [
     'Dupont Jean',
     'jean dupont',
@@ -261,7 +273,9 @@ test('every name word matches either name in any order, with partial words, whit
     firstName: `Éloïse${suffix}`,
     lastName: `Du\u0302pre\u0301${suffix}`,
   });
-  const surnameOnly = await createMatchingFixture({ lastName: `Éloïse Dupre${suffix}` });
+  const surnameOnly = await createMatchingFixture({
+    lastName: `Éloïse Dupre${suffix}`,
+  });
   for (const search of [
     `DUPRÉ${suffix} E\u0301loi\u0308se${suffix}`,
     `eloise${suffix} dupre${suffix}`,
@@ -284,16 +298,17 @@ test('home and local phones match every separator spelling in both directions an
     '06-12-34-56-78',
     '06/12/34/56/78',
   ];
-  const ids: string[] = [];
+  const fixtures = [];
   for (const [field, column] of [
     ['phone', 'phone'],
     ['localPhone', 'local_phone'],
   ] as const) {
     for (const value of spellings) {
-      const c = await createMatchingFixture({ lastName: `Phone-${unique()}`, [field]: value });
-      ids.push(c.id);
-      expect(await detail(c.id)).toMatchObject({ [field]: value });
-      expect(await stored(c.id)).toMatchObject({ [column]: value });
+      const c = await createMatchingFixture({
+        lastName: `Phone-${unique()}`,
+        [field]: value,
+      });
+      fixtures.push({ id: c.id, field, column, value });
     }
   }
   const unrelated = await createMatchingFixture({
@@ -301,13 +316,16 @@ test('home and local phones match every separator spelling in both directions an
     phone: '0899001122',
     localPhone: '0899001122',
   });
+  const ids = fixtures.map((c) => c.id).sort();
   for (const search of [...spellings, '06-12/34.56 78', '12/34-56']) {
     const found = await list({ search });
-    expect(found.items.map((item) => item.id).sort(), search).toEqual(
-      ids.sort(),
-    );
+    expect(found.items.map((item) => item.id).sort(), search).toEqual(ids);
     expect(found.total).toBe(ids.length);
     expect(found.items.map((item) => item.id)).not.toContain(unrelated.id);
+  }
+  for (const { id, field, column, value } of fixtures) {
+    expect(await detail(id)).toMatchObject({ [field]: value });
+    expect(await stored(id)).toMatchObject({ [column]: value });
   }
 });
 test.each([
@@ -381,7 +399,10 @@ test('name and number searches keep wildcards, quotes and SQL-looking text liter
         lastName: `Safe-${unique()}`,
         [field]: `${marker}${literal}`,
       });
-      await createMatchingFixture({ lastName: `Safe-${unique()}`, [field]: `${marker}ab` });
+      await createMatchingFixture({
+        lastName: `Safe-${unique()}`,
+        [field]: `${marker}ab`,
+      });
       const found = await list({ search: `${marker}${literal}` });
       expect(found.items.map((item) => item.id)).toEqual([c.id]);
       expect(found.total).toBe(1);
@@ -456,10 +477,14 @@ test.each([
 ] as const)(
   '%s duplicates ignore separators in both directions; confirmation preserves values and attributes the insert',
   async (field, column) => {
-    for (const reverse of [false, true]) {
+    for (const [existing, incoming] of [
+      ['12AB 34567', '12ab-34567'],
+      ['12ab-34567', '12AB 34567'],
+      ['12AB 34-56.7/', '12ab34567'],
+      ['12ab34567', '12AB 34-56.7/'],
+    ]) {
       const suffix = unique();
-      const spellings = [`12AB 34567${suffix}`, `12ab-34567${suffix}`];
-      if (reverse) spellings.reverse();
+      const spellings = [`${existing}${suffix}`, `${incoming}${suffix}`];
       const original = await createMatchingFixture({
         lastName: `Original-${unique()}`,
         [field]: spellings[0],
@@ -484,7 +509,10 @@ test.each([
         expect(warning.candidates.map((c) => c.id)).toEqual([original.id]);
         expect(await counts()).toEqual(baseline);
       }
-      const saved = await createMatchingFixture({ ...input, confirmDuplicates: true });
+      const saved = await createMatchingFixture({
+        ...input,
+        confirmDuplicates: true,
+      });
       expect(saved.id).not.toBe(original.id);
       expect(await detail(saved.id)).toMatchObject(input);
       expect(await stored(saved.id)).toMatchObject({
