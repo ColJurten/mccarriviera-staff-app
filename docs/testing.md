@@ -453,6 +453,12 @@ They assert no automatic schema reversal or volume removal, retained successful
 migration state, restored previous image/configuration and sanitized output.
 The real stack complements these isolated transaction tests.
 
+The first-start failure/retry case runs the deployment CLI three times, including
+all failed health probes. It uses a bounded 10-second test deadline, like the
+other longer process cases, to allow subprocess startup alongside the app's DOM
+tests in `pnpm check`. Each CLI invocation retains its own 10-second timeout;
+deployment health/retry behaviour and assertions are unchanged.
+
 A person must complete #44 and follow the [staging deployment guide](../deploy/README.md#staging-pull-deployment-us-004-part-2b-ticket-43)
 for real private GHCR access, Cloudflare's edge header handling and HTTPS,
 Scaleway policy enforcement, first start, merge/redeploy and compatible rollback.

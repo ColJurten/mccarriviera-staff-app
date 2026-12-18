@@ -321,6 +321,8 @@ describe('staging deployment transaction', () => {
     expect(existsSync(join(f.state, 'pending'))).toBe(false);
   });
 
+  // Three CLI runs, including all failed health probes, need startup headroom
+  // when this process-boundary test shares a runner with the app's DOM tests.
   test('first-start failure stops candidates and preserves the database', () => {
     const f = fixture(false);
     f.scenario({ fail: 'health' });
@@ -334,7 +336,7 @@ describe('staging deployment transaction', () => {
     f.scenario();
     expect(f.run().status).not.toBe(0);
     expect(f.run('--retry').status).toBe(0);
-  });
+  }, 10000);
 
   test('failed recovery retains its marker for the next invocation', () => {
     const f = fixture();
