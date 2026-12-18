@@ -12,11 +12,19 @@ export function sourceFiles(directory: string): string[] {
         : [],
   );
 }
-const sharedUi = ['src/app', 'src/components', 'src/auth', 'src/vehicles']
+const sharedUi = [
+  'src/app',
+  'src/components',
+  'src/auth',
+  'src/vehicles',
+  'src/clients',
+]
   .flatMap(sourceFiles)
   .filter(
     (file) =>
-      (!file.startsWith('src/auth/') && !file.startsWith('src/vehicles/')) ||
+      (!file.startsWith('src/auth/') &&
+        !file.startsWith('src/vehicles/') &&
+        !file.startsWith('src/clients/')) ||
       file.endsWith('.tsx'),
   );
 test.each(sharedUi)('%s follows shared UI conventions', (path) => {

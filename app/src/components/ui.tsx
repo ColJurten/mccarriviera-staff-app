@@ -123,7 +123,7 @@ export function Action({
         style={[styles.buttonText, secondary && styles.secondaryButtonText]}
       >
         {t(text)}
-        {!!count && `${t('vehicle.separator')}${count}`}
+        {!!count && `${t('common.separator')}${count}`}
       </Text>
     </Pressable>
   );

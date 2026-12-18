@@ -12,6 +12,7 @@ import {
   styles,
   useWide,
 } from '../components/ui';
+import { useClients } from '../clients/ClientProvider';
 import { t } from '../i18n';
 import { theme } from '../theme/tokens';
 import { useVehicles, defaultVehicleQuery } from './queries';
@@ -22,6 +23,7 @@ import { statusLabels } from './VehicleStatusBadge';
 
 function NewVehicleMenu({ close }: { close: () => void }) {
   const { online } = useFleet();
+  const { online: clientsOnline } = useClients();
   const router = useRouter();
   return (
     <Panel>
@@ -33,7 +35,15 @@ function NewVehicleMenu({ close }: { close: () => void }) {
           router.push('/vehicles/new');
         }}
       />
-      <Action text="vehicle.newClient" secondary disabled />
+      <Action
+        text="client.addTitle"
+        secondary
+        disabled={!clientsOnline}
+        onPress={() => {
+          close();
+          router.push('/clients/new');
+        }}
+      />
     </Panel>
   );
 }
@@ -150,12 +160,24 @@ export function VehiclesScreen({ id }: { id?: string }) {
       {(wide || !id) && (
         <>
           <Label text="vehicle.overline" kind="overline" />
-          <Title text="nav.vehicles" />
-          <Action
-            text="vehicle.addTitle"
-            disabled={!online}
-            onPress={() => router.push('/vehicles/new')}
-          />
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: theme.space.sm,
+            }}
+          >
+            <Title text="nav.vehicles" />
+            <View>
+              <Action
+                compact
+                text="vehicle.addTitle"
+                disabled={!online}
+                onPress={() => router.push('/vehicles/new')}
+              />
+            </View>
+          </View>
         </>
       )}
       <View

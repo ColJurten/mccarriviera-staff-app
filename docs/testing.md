@@ -206,7 +206,7 @@ physical finger/trackpad and supported-browser usability belong to #32.
 pnpm --filter @mccarriviera/app build:ios
 pnpm --filter @mccarriviera/app exec playwright install --with-deps chromium
 sudo apt-get install libnss3-tools
-timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:stack
+timeout --signal=TERM --kill-after=60 900 pnpm --filter @mccarriviera/deploy test:stack
 ```
 
 The harness builds the production web image and starts a disposable HTTPS
@@ -503,7 +503,7 @@ Run `pnpm check`, `pnpm --filter @mccarriviera/app build:ios` and the existing
 disposable-stack suite:
 
 ```sh
-timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:stack
+timeout --signal=TERM --kill-after=60 900 pnpm --filter @mccarriviera/deploy test:stack
 ```
 
 CI runs this same browser suite. `deploy/e2e/vehicle-fixtures.sql` is loaded only
@@ -590,3 +590,58 @@ Tests keep `%`, `_`, quotes and SQL-looking text literal in names and number
 fields. Duplicate warnings leave row/audit counts unchanged; explicit
 confirmation creates a distinct attributed record. Detail and database reads
 verify the exact entered strings, and captured logs exclude the new values.
+
+## Client web (ticket #65, US-030–032)
+
+Run `pnpm check` for the workspace checks and
+`timeout --signal=TERM --kill-after=60 900 pnpm --filter @mccarriviera/deploy test:stack`
+for the disposable browser stack. The expanded serial suite has a 600-second
+browser limit within the 900-second stack limit, including image builds and cleanup.
+Unit tests cover typed API responses (including duplicate warnings),
+calendar dates, shared validation, changed fields and explicit nulls, draft
+retention, session cleanup and late replies.
+
+At 390 and 1440 px, `app/e2e/clients.spec.ts` drives the real local API and
+database using `deploy/e2e/client-fixtures.sql`: invented clients, including
+namesakes, incomplete records and enough rows for pagination.
+`app/e2e/clients-acceptance.spec.ts` mocks the session and client API for
+refresh timing, offline state, session loss, modal behavior, attention colour
+and title-button geometry. Both use synthetic data only.
+
+To check the real client journey for navigation races, run:
+
+```sh
+timeout --signal=TERM --kill-after=60 900 pnpm --filter @mccarriviera/deploy test:stack clients.spec.ts --project=laptop --repeat-each=5
+```
+
+The harness forwards Playwright arguments and provisions a separate first-time
+enrollment account for each client repeat and layout. Newly created clients use
+repeat-specific names and document numbers, keeping the fixed search fixtures
+and intended duplicate warnings stable. Other real-auth journeys still use
+single-run accounts; repeating the vehicle or auth suites needs separate isolation.
+After returning from a record, the client and vehicle tests wait for the list
+route and its content before typing or changing list criteria: the outgoing
+wide record also contains those controls.
+
+- Search names in either order and without accents, spaced phone numbers,
+  licence and ID numbers. Distinguish namesakes by birth date and city.
+  Check paging, responsive record selection and « Nouveau client » with no matches.
+- Start from Home’s + menu and Clients. Save with only Nom and with every field.
+  Type date digits sequentially to check automatic JJ/MM/AAAA separators and
+  ISO request values; prefilled dates remain editable and can be cleared.
+  Reject a future birth date. Exercise all three duplicate choices, including
+  cancelling and confirming draft loss before opening a candidate, and visible
+  confirmation errors inside the duplicate window.
+- Edit and clear a field. Complete the missing Départ fields and check that
+  the notice disappears. Check refresh, the offline banner and disabled writes.
+  Inspect the page URL for search text and local storage, session storage and
+  IndexedDB for client data after the journey and session loss.
+- Check compact client and vehicle add buttons on the title row at both widths
+  and compact back and refresh controls on wide vehicle records. Keep the
+  full-width checks for Départ, Retour and « Enregistrer » in the vehicle suite.
+
+Manual verification remains pending on `https://localhost` and
+`https://stg.renotech.work` in a laptop browser and a real phone browser.
+Repeat the journeys with synthetic records, checking keyboard types, autofill,
+draft preservation on resize, foreground refresh and sign-out. The installed
+iPhone check follows in the native phase (ADR-0025).

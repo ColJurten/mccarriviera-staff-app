@@ -54,5 +54,19 @@ optional. Null/empty/whitespace text is missing. This does not block saving and
 introduces no age or licence-age rule (R-04). Attributed creation uses #9 audit
 triggers. See [the API contract](../../api/README.md#clients-ticket-35-us-030032)
 and [test coverage](../testing.md#client-api-ticket-35-us-030032).
-Web form/age display and signature enforcement remain their own work; acceptance
-boxes stay pending for review.
+
+## Web implementation (ticket #65)
+
+Home’s + menu and Clients open the same form. Staff choose M. or Mme and
+Passeport or Carte d’identité. Country labels remain neutral (R-03 Q3).
+The form requests e-mail, phone and numeric date keyboards. It inserts
+JJ/MM/AAAA separators as digits are typed; pasted dates work too. It checks
+shared limits and future birth dates before sending ISO dates. Only Nom is
+required.
+
+The duplicate window lists each candidate’s name, birth date and city over
+the filled form. « Revenir au formulaire » keeps the draft. « Ouvrir cette
+fiche » asks before discarding it. « Créer quand même » resubmits with
+`confirmDuplicates: true`; failures are shown inside the window. Successful
+creation opens the record, which shows age without restrictions and lists
+missing Départ fields in French only when needed. Enforcement at signature belongs to the Départ flow.

@@ -1,9 +1,11 @@
+import { clientId, mockClients } from './client-fixtures';
 import { expect, test } from './test';
 import { mockFleet, vehicleId } from './vehicle-fixtures';
 import { ended, mockSession } from './auth-fixtures';
 test.beforeEach(async ({ page }) => {
   await mockSession(page);
   await mockFleet(page);
+  await mockClients(page);
 });
 
 test('responsive shell, route inventory and flow navigation', async ({
@@ -27,10 +29,15 @@ test('responsive shell, route inventory and flow navigation', async ({
     await navigation
       .getByRole('link', { name: labels[index + 2]!, exact: true })
       .click();
-    await page
-      .getByRole('link', { name: 'Ouvrir une fiche de démonstration' })
-      .click();
-    await expect(page).toHaveURL(new RegExp(`/${area}/demo$`));
+    if (area === 'clients')
+      await page.getByTestId(`client-row-${clientId}`).click();
+    else
+      await page
+        .getByRole('link', { name: 'Ouvrir une fiche de démonstration' })
+        .click();
+    await expect(page).toHaveURL(
+      new RegExp(`/${area}/${area === 'clients' ? clientId : 'demo'}$`),
+    );
     await expect(
       navigation.getByRole('link', { name: labels[index + 2]!, exact: true }),
     ).toHaveAttribute('aria-selected', 'true');

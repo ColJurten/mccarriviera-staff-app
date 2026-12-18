@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useClients } from '../clients/ClientProvider';
 import { useFleet } from '../vehicles/VehicleProvider';
 import { observePullRefresh } from '../platform/fleet-events';
 import { t } from '../i18n';
@@ -20,7 +21,11 @@ import { Action, Wordmark, useWide } from './ui';
 export function AppShell({ children }: { children: ReactNode }) {
   const wide = useWide();
   const path = usePathname();
-  const { online, refresh, refreshing } = useFleet();
+  const fleet = useFleet();
+  const clients = useClients();
+  const { online, refresh, refreshing } = path.startsWith('/clients')
+    ? clients
+    : fleet;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
     if (!wide && scroll.current)
