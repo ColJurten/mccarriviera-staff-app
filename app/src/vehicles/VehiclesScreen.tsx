@@ -150,12 +150,24 @@ export function VehiclesScreen({ id }: { id?: string }) {
       {(wide || !id) && (
         <>
           <Label text="vehicle.overline" kind="overline" />
-          <Title text="nav.vehicles" />
-          <Action
-            text="vehicle.addTitle"
-            disabled={!online}
-            onPress={() => router.push('/vehicles/new')}
-          />
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: theme.space.sm,
+            }}
+          >
+            <Title text="nav.vehicles" />
+            <View>
+              <Action
+                compact
+                text="vehicle.addTitle"
+                disabled={!online}
+                onPress={() => router.push('/vehicles/new')}
+              />
+            </View>
+          </View>
         </>
       )}
       <View

@@ -249,6 +249,50 @@ test('Home fleet actions are compact, aligned with the title and still open the 
   expect(await storageState(page)).toEqual(emptyStorage);
 });
 
+test('vehicle title and wide record actions are compact', async ({
+  page,
+}, info) => {
+  await mockSession(page);
+  await mockFleet(page);
+  await page.goto('/vehicles');
+  const row = page.getByTestId(`vehicle-row-${vehicleId}`);
+  await expect(row).toBeVisible();
+  const title = (await page
+    .getByRole('heading', { name: 'Véhicules', exact: true })
+    .boundingBox())!;
+  const add = (await page
+    .getByRole('button', { name: 'Nouveau véhicule', exact: true })
+    .boundingBox())!;
+  const overline = (await page
+    .getByText('GESTION DU PARC', { exact: true })
+    .boundingBox())!;
+  expect(add.height).toBe(44);
+  expect(add.width).toBeLessThan(200);
+  expect(add.x).toBeGreaterThan(title.x + title.width);
+  expect(add.x + add.width).toBeCloseTo(overline.x + overline.width, 0);
+  expect(add.y + add.height / 2).toBeCloseTo(title.y + title.height / 2, 0);
+  await row.click();
+  const pane = page.getByTestId('vehicle-detail');
+  await expect(pane).toBeVisible();
+  const back = pane.getByRole('link', {
+    name: 'Revenir à la liste',
+    exact: true,
+  });
+  if (info.project.name === 'laptop') {
+    const refresh = pane.getByRole('button', {
+      name: 'Actualiser',
+      exact: true,
+    });
+    for (const control of [back, refresh]) {
+      const box = (await control.boundingBox())!;
+      expect(box.height).toBe(44);
+      expect(box.width).toBeLessThan(200);
+    }
+  }
+  await back.click();
+  await expect(row).toBeVisible();
+});
+
 test('phone criteria start folded with the first row in view; count, selections and wide controls survive resizing', async ({
   page,
 }, info) => {
