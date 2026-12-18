@@ -148,6 +148,29 @@ try {
   await compose('run', '--build', '--rm', '--no-deps', 'garage-init');
   await run('pnpm', ['db:migrate']);
   await run('pnpm', ['db:seed']);
+  await run(
+    'docker',
+    [
+      ...composeArgs,
+      'exec',
+      '-T',
+      'postgres',
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'mcr',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-q',
+    ],
+    {
+      input: await readFile(
+        path.join(root, 'deploy/e2e/vehicle-fixtures.sql'),
+        'utf8',
+      ),
+    },
+  );
   const password = randomBytes(24).toString('hex');
   const passwordFile = path.join(directory, 'password');
   await writeFile(passwordFile, password, { mode: 0o600 });
@@ -164,7 +187,14 @@ try {
     '--password-file',
     passwordFile,
   ]);
-  for (const layout of ['phone', 'laptop', 'expiry-phone', 'expiry-laptop']) {
+  for (const layout of [
+    'phone',
+    'laptop',
+    'expiry-phone',
+    'expiry-laptop',
+    'fleet-phone',
+    'fleet-laptop',
+  ]) {
     await run('pnpm', [
       '--filter',
       '@mccarriviera/api',
@@ -328,7 +358,13 @@ try {
     DB_DISPOSABLE: '1',
   };
   // Serial real-auth journeys include deliberate pacing against the IP limiter.
-  await run('pnpm', ['--filter', '@mccarriviera/app', 'test:browser'], {}, 420);
+  // Optional Playwright arguments support focused local verification; CI runs every spec.
+  await run(
+    'pnpm',
+    ['--filter', '@mccarriviera/app', 'test:browser', ...process.argv.slice(2)],
+    {},
+    420,
+  );
   await compose('stop', 'api');
   const unavailable = await get('/api/health');
   assert.equal(unavailable.status, 502);

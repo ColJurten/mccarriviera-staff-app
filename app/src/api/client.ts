@@ -8,6 +8,15 @@ import {
   webSignInResponseSchema,
   enrollmentResponseSchema,
   signOutResponseSchema,
+  createVehicleSchema,
+  editVehicleSchema,
+  vehicleIdSchema,
+  vehicleListQuerySchema,
+  vehicleSchema,
+  vehicleListSchema,
+  vehicleDetailSchema,
+  errorResponseSchema,
+  type ErrorCode,
 } from '@mccarriviera/shared';
 import { sessionRequest } from '../platform/session';
 
@@ -23,6 +32,8 @@ export class ApiError extends Error {
   constructor(
     public readonly kind: ApiFailure,
     public readonly unauthorizedContext: UnauthorizedContext = 'session',
+    public readonly status?: number,
+    public readonly code?: ErrorCode,
   ) {
     super('API request failed');
     this.name = 'ApiError';
@@ -41,10 +52,11 @@ export function createApiClient(
   async function request<I, O>(
     path: `/api/${string}`,
     input: I,
-    schema: z.ZodType<I>,
+    schema: z.ZodType<unknown, I>,
     output: z.ZodType<O>,
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PATCH',
     signal?: AbortSignal,
+    bodyless = false,
   ): Promise<O> {
     if (!schema.safeParse(input).success) throw new ApiError('request');
     const controller = new AbortController();
@@ -63,11 +75,13 @@ export function createApiClient(
           cache: 'no-store',
           headers: {
             Accept: 'application/json',
-            ...(method === 'POST'
+            ...(method !== 'GET' && !bodyless
               ? { 'Content-Type': 'application/json' }
               : {}),
           },
-          ...(method === 'POST' ? { body: JSON.stringify(input) } : {}),
+          ...(method !== 'GET' && !bodyless
+            ? { body: JSON.stringify(input) }
+            : {}),
           signal: controller.signal,
         });
       } catch {
@@ -84,7 +98,17 @@ export function createApiClient(
         throw new ApiError('unauthorized', context);
       }
       if (response.status === 429) throw new ApiError('rate-limited');
-      if (!response.ok) throw new ApiError('request');
+      if (!response.ok) {
+        let code: ErrorCode | undefined;
+        try {
+          code = errorResponseSchema.parse(await response.json()).error;
+        } catch {
+          /* Never retain untrusted bodies. */
+        }
+        if (epoch !== generation || controller.signal.aborted)
+          throw new ApiError('cancelled');
+        throw new ApiError('request', 'session', response.status, code);
+      }
       let value: O;
       try {
         value = output.parse(await response.json());
@@ -99,7 +123,84 @@ export function createApiClient(
       active.delete(controller);
     }
   }
+  function vehiclePath(id: string): `/api/vehicles/${string}` {
+    if (!vehicleIdSchema.safeParse({ id }).success)
+      throw new ApiError('request');
+    return `/api/vehicles/${id}`;
+  }
   return {
+    listVehicles: (
+      input: z.input<typeof vehicleListQuerySchema> = {},
+      signal?: AbortSignal,
+    ) => {
+      const query = vehicleListQuerySchema.safeParse(input);
+      if (!query.success) return Promise.reject(new ApiError('request'));
+      const params = new URLSearchParams(
+        Object.entries(query.data).map(([key, value]) => [key, String(value)]),
+      );
+      return request(
+        `/api/vehicles?${params}`,
+        {},
+        emptyAuthSchema,
+        vehicleListSchema,
+        'GET',
+        signal,
+      );
+    },
+    getVehicle: (id: string, signal?: AbortSignal) =>
+      request(
+        vehiclePath(id),
+        {},
+        emptyAuthSchema,
+        vehicleDetailSchema,
+        'GET',
+        signal,
+      ),
+    createVehicle: (
+      input: z.input<typeof createVehicleSchema>,
+      signal?: AbortSignal,
+    ) =>
+      request(
+        '/api/vehicles',
+        input,
+        createVehicleSchema,
+        vehicleSchema,
+        'POST',
+        signal,
+      ),
+    editVehicle: (
+      id: string,
+      input: z.input<typeof editVehicleSchema>,
+      signal?: AbortSignal,
+    ) =>
+      request(
+        vehiclePath(id),
+        input,
+        editVehicleSchema,
+        vehicleSchema,
+        'PATCH',
+        signal,
+      ),
+    archiveVehicle: (id: string, signal?: AbortSignal) =>
+      request(
+        `${vehiclePath(id)}/archive`,
+        {},
+        emptyAuthSchema,
+        vehicleSchema,
+        'POST',
+        signal,
+        true,
+      ),
+    restoreVehicle: (id: string, signal?: AbortSignal) =>
+      request(
+        `${vehiclePath(id)}/restore`,
+        {},
+        emptyAuthSchema,
+        vehicleSchema,
+        'POST',
+        signal,
+        true,
+      ),
     cancelAll() {
       generation++;
       for (const controller of active) controller.abort();

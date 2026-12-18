@@ -189,3 +189,162 @@ test('authentication 401s are sanitized and retryable without replacing a pendin
     '/api/auth/web/verify',
   ]);
 });
+
+const vehicle = {
+  id: '00000000-0000-4000-9000-000000000100',
+  plate: 'AB-123-CD',
+  makeModel: 'Évasion synthétique',
+  colour: null,
+  fuelType: 'unleaded_95',
+  currentKm: 0,
+  currentFuel: 8,
+  status: 'available',
+  notes: null,
+  createdAt: '2026-01-01T10:00:00.000Z',
+  createdBy: session.staffId,
+};
+test('all six vehicle methods validate schemas, preserve typed plates and send bodyless transitions', async () => {
+  const input = {
+    plate: 'ab 123 cd',
+    makeModel: vehicle.makeModel,
+    currentKm: 0,
+    currentFuel: 8,
+  };
+  const fetcher = vi
+    .fn()
+    .mockImplementation(async (path: string, init: RequestInit) => {
+      if (path.includes('?'))
+        return Response.json({ items: [], total: 0, page: 2, pageSize: 25 });
+      if (init.method === 'GET')
+        return Response.json({
+          ...vehicle,
+          currentReference: null,
+          openDamages: [],
+          repairedDamages: [],
+          activeContract: null,
+          contractHistory: [],
+          maintenanceHistory: [],
+        });
+      return Response.json(vehicle);
+    });
+  const api = createApiClient(vi.fn(), fetcher);
+  await api.listVehicles({
+    search: 'Évasion &+',
+    status: 'available',
+    sort: 'model',
+    direction: 'desc',
+    page: 2,
+  });
+  const url = new URL(fetcher.mock.calls[0]![0], 'https://example.invalid');
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    search: 'Évasion &+',
+    status: 'available',
+    sort: 'model',
+    direction: 'desc',
+    page: '2',
+    pageSize: '25',
+  });
+  await api.getVehicle(vehicle.id);
+  await api.createVehicle(input);
+  await api.editVehicle(vehicle.id, { plate: input.plate });
+  await api.archiveVehicle(vehicle.id);
+  await api.restoreVehicle(vehicle.id);
+  expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual([
+    'GET',
+    'GET',
+    'POST',
+    'PATCH',
+    'POST',
+    'POST',
+  ]);
+  expect(JSON.parse(fetcher.mock.calls[2]![1].body).plate).toBe(input.plate);
+  expect(JSON.parse(fetcher.mock.calls[3]![1].body)).toEqual({
+    plate: input.plate,
+  });
+  for (const [, init] of fetcher.mock.calls)
+    expect(init).toMatchObject({ cache: 'no-store', credentials: 'include' });
+  for (const [, init] of fetcher.mock.calls.slice(4)) {
+    expect(init).not.toHaveProperty('body');
+    expect(init.headers).not.toHaveProperty('Content-Type');
+  }
+  await expect(api.listVehicles({ page: 0 })).rejects.toMatchObject({
+    kind: 'request',
+  });
+  await expect(api.editVehicle(vehicle.id, {})).rejects.toMatchObject({
+    kind: 'request',
+  });
+  await expect(
+    api.createVehicle({ ...input, currentFuel: 9 }),
+  ).rejects.toMatchObject({ kind: 'request' });
+  expect(() => api.getVehicle('not-an-id')).toThrow(ApiError);
+  expect(fetcher).toHaveBeenCalledTimes(6);
+});
+test('vehicle errors decode only the shared envelope and reject malformed success data', async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValue(
+      Response.json({ error: 'vehicle_plate_exists' }, { status: 409 }),
+    );
+  const api = createApiClient(vi.fn(), fetcher);
+  await expect(
+    api.editVehicle(vehicle.id, { plate: 'AB 123 CD' }),
+  ).rejects.toMatchObject({
+    kind: 'request',
+    status: 409,
+    code: 'vehicle_plate_exists',
+  });
+  fetcher.mockResolvedValue(
+    Response.json({ error: 'PRIVATE' }, { status: 500 }),
+  );
+  await expect(api.getVehicle(vehicle.id)).rejects.toMatchObject({
+    kind: 'request',
+    code: undefined,
+  });
+  fetcher.mockResolvedValue(
+    Response.json({ items: [vehicle], total: 1, page: 1, pageSize: 25 }),
+  );
+  await expect(api.listVehicles()).rejects.toMatchObject({
+    kind: 'invalid-response',
+  });
+});
+test.each(['list', 'create'] as const)(
+  'vehicle %s 401 ends the session; cancellation rejects late responses',
+  async (method) => {
+    const unauthorized = vi.fn();
+    const api = createApiClient(
+      unauthorized,
+      async () => new Response('PRIVATE', { status: 401 }),
+    );
+    const request = () =>
+      method === 'list'
+        ? api.listVehicles()
+        : api.createVehicle({
+            plate: 'A',
+            makeModel: 'Fictif',
+            currentKm: 0,
+            currentFuel: 8,
+          });
+    await expect(request()).rejects.toMatchObject({ kind: 'unauthorized' });
+    expect(unauthorized).toHaveBeenCalledWith('session');
+    let finish!: (response: Response) => void;
+    const late = createApiClient(
+      vi.fn(),
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const pending =
+      method === 'list'
+        ? late.listVehicles()
+        : late.createVehicle({
+            plate: 'A',
+            makeModel: 'Fictif',
+            currentKm: 0,
+            currentFuel: 8,
+          });
+    late.cancelAll();
+    finish(Response.json(vehicle));
+    await expect(pending).rejects.toMatchObject({ kind: 'cancelled' });
+  },
+);

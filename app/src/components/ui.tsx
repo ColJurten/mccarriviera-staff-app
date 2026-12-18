@@ -65,22 +65,32 @@ export function Action({
   onPress,
   secondary = false,
   disabled = false,
+  selected,
+  label,
 }: {
   text: TranslationKey;
   href?: Href;
   onPress?: () => void;
   secondary?: boolean;
   disabled?: boolean;
+  selected?: boolean;
+  label?: TranslationKey;
 }) {
   const buttonStyle = StyleSheet.flatten([
     styles.button,
     secondary && styles.secondaryButton,
+    disabled && styles.pressed,
   ]);
   const button = (
     <Pressable
       disabled={disabled}
+      accessibilityLabel={label ? t(label) : undefined}
+      aria-pressed={href ? undefined : selected}
       onPress={onPress}
-      accessibilityState={{ disabled }}
+      accessibilityState={{
+        disabled,
+        ...(selected === undefined ? {} : { selected }),
+      }}
       accessibilityRole={href ? 'link' : 'button'}
       style={
         href
