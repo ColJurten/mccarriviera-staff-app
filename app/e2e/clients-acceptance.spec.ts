@@ -48,6 +48,67 @@ test('manual and foreground refresh retrieve the latest client and offline block
   await expect(button(page, 'Modifier')).toBeEnabled();
 });
 
+test('compact « Nouveau client » sits right on the title row; missing Départ fields use the attention colour', async ({
+  page,
+}) => {
+  await page.goto('/clients/' + clientId);
+  const detail = page.getByTestId('client-detail');
+  const missing = detail.getByTestId('client-missing');
+  await expect(missing).toBeVisible();
+  for (const label of [
+    'À compléter avant un départ',
+    'Rue',
+    'Code postal',
+    'Numéro de permis',
+    'Numéro de pièce d’identité',
+  ])
+    expect(
+      await missing
+        .getByText(label, { exact: true })
+        .evaluate((node) => getComputedStyle(node).color),
+    ).toBe('rgb(224, 137, 74)');
+  // Age is plain text beside the birth date, with no warning attached.
+  await expect(
+    detail.getByText(
+      '01/01/1990 · ' + (new Date().getUTCFullYear() - 1990) + ' ans',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(detail.getByText('—', { exact: true }).first()).toBeVisible();
+  const title = (await page
+    .getByRole('heading', { name: 'Clients', exact: true })
+    .boundingBox())!;
+  const add = (await button(page, 'Nouveau client').boundingBox())!;
+  const content = (await page.getByTestId('shell-scroll').boundingBox())!;
+  const panel = (await detail.boundingBox())!;
+  expect(add.height).toBe(44);
+  expect(add.width).toBeLessThan(230);
+  expect(add.x).toBeGreaterThanOrEqual(title.x + title.width);
+  expect(
+    Math.abs(add.y + add.height / 2 - title.y - title.height / 2),
+  ).toBeLessThan(5);
+  expect(add.x + add.width).toBeLessThanOrEqual(content.x + content.width);
+  // Right edge lines up with the page content (the record's right edge).
+  expect(Math.abs(add.x + add.width - (panel.x + panel.width))).toBeLessThan(2);
+  await page.route('**/api/clients/' + clientId, (route) =>
+    route.fulfill({
+      json: {
+        ...record,
+        firstName: 'Éloïse',
+        street: '1 rue Fictive',
+        postcode: '00000',
+        licenceNumber: 'TEST-LIC-301',
+        idDocNumber: 'TEST-ID-301',
+        missingDepartFields: [],
+      },
+    }),
+  );
+  await detail.getByRole('button', { name: 'Actualiser' }).click();
+  await expect(detail.getByText('TEST-LIC-301', { exact: true })).toBeVisible();
+  await expect(missing).toHaveCount(0);
+  await expect(detail.getByText('À compléter avant un départ')).toHaveCount(0);
+});
+
 test('network loss preserves the draft until a mutation 401 disposes the session', async ({
   page,
   context,
