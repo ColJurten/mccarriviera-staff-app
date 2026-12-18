@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import type { ClientDuplicateWarning } from '@mccarriviera/shared';
 import { Action, Label, Panel, Title } from '../components/ui';
-import { t } from '../i18n';
+import { t, type TranslationKey } from '../i18n';
 import { theme } from '../theme/tokens';
 import { ClientSummary } from './ClientList';
 export function ClientDuplicates({
   warning,
+  error,
   busy,
   online,
   close,
@@ -14,6 +15,7 @@ export function ClientDuplicates({
   open,
 }: {
   warning: ClientDuplicateWarning;
+  error: TranslationKey | null;
   busy: boolean;
   online: boolean;
   close: () => void;
@@ -61,6 +63,11 @@ export function ClientDuplicates({
               }
             />
             {!online && <Label text="vehicle.offline" />}
+            {error && (
+              <View accessibilityRole="alert">
+                <Label text={error} />
+              </View>
+            )}
             {candidate ? (
               <>
                 <Label text="client.discardHelp" />

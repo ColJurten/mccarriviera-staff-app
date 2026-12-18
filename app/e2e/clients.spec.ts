@@ -181,7 +181,10 @@ test('US-030–032: real client search, records, creation, duplicates and edits'
           ? 'email'
           : 'text';
     await expect(input).toHaveAttribute('inputmode', mode);
-    await input.fill(value);
+    if (mode === 'numeric') {
+      await input.pressSequentially(value.replaceAll('/', ''));
+      await expect(input).toHaveValue(value);
+    } else await input.fill(value);
   }
   await save();
   await expect(detail.getByText(full, { exact: true })).toBeVisible();
@@ -221,6 +224,23 @@ test('US-030–032: real client search, records, creation, duplicates and edits'
     ).toBeVisible();
   }
   await expect(missing).toHaveCount(0);
+  await click('Modifier');
+  const birthDate = field(page, 'Date de naissance');
+  await expect(birthDate).toHaveValue('01/01/1990');
+  await birthDate.fill('');
+  await birthDate.pressSequentially('02021991');
+  await expect(birthDate).toHaveValue('02/02/1991');
+  await save();
+  await expect(detail.getByText(/^02\/02\/1991/)).toBeVisible();
+  expect(writes.at(-1)).toEqual({ birthDate: '1991-02-02' });
+  await click('Modifier');
+  await expect(birthDate).toHaveValue('02/02/1991');
+  await birthDate.fill('');
+  await save();
+  await expect(
+    missing.getByText('Date de naissance', { exact: true }),
+  ).toBeVisible();
+  expect(writes.at(-1)).toEqual({ birthDate: null });
   await click('Nouveau client');
   await fill('Nom', minimal);
   await fill('Numéro de permis', 'test lic 301');
@@ -233,6 +253,13 @@ test('US-030–032: real client search, records, creation, duplicates and edits'
   await save();
   await click('Ouvrir cette fiche');
   await click('Conserver la saisie');
+  await expect(modal.getByText('AÉROLUNE Éloïse')).toBeVisible();
+  await expect(modal.getByText('01/01/1990 · Lunaville')).toBeVisible();
+  await click('Revenir au formulaire');
+  await expect(modal).toHaveCount(0);
+  await expect(field(page, 'Nom')).toHaveValue(minimal);
+  await expect(field(page, 'Numéro de permis')).toHaveValue('test lic 301');
+  await save();
   await click('Ouvrir cette fiche');
   await click('Abandonner et ouvrir la fiche');
   await expect(page).toHaveURL(new RegExp('/clients/' + clientId + '$'));

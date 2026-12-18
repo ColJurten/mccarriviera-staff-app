@@ -19,6 +19,7 @@ import {
   fieldLabels,
   groups,
   initialFields,
+  maskDate,
   titleChoices,
   validateClientForm,
   type ClientField,
@@ -63,7 +64,10 @@ export function ClientForm({ client }: { client?: Client }) {
     setWarning(null);
   });
   function update(key: ClientField, value: string) {
-    setFields((current) => ({ ...current, [key]: value }));
+    setFields((current) => ({
+      ...current,
+      [key]: dateFields.includes(key) ? maskDate(value) : value,
+    }));
     setErrors((current) => ({ ...current, [key]: undefined }));
   }
   async function submit(confirmDuplicates = false) {
@@ -186,7 +190,7 @@ export function ClientForm({ client }: { client?: Client }) {
           {t('client.snapshotNote')}
         </Text>
       )}
-      {task.error && (
+      {task.error && !warning && (
         <View accessibilityRole="alert">
           <Label text={task.error} />
         </View>
@@ -209,6 +213,7 @@ export function ClientForm({ client }: { client?: Client }) {
       {warning && (
         <ClientDuplicates
           warning={warning}
+          error={task.error}
           busy={task.busy}
           online={task.online}
           close={() => setWarning(null)}

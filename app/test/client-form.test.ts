@@ -3,6 +3,7 @@ import {
   age,
   formatDate,
   initialFields,
+  maskDate,
   parseDate,
   validateClientForm,
 } from '../src/clients/form';
@@ -92,12 +93,16 @@ test.each([
   expect(validateClientForm(fields).errors).toEqual({});
   expect(
     validateClientForm({ ...fields, [key]: 'a'.repeat(over) }).errors[key],
-  ).toBe('client.invalidField');
+  ).toBe(
+    key === 'phone' || key === 'localPhone'
+      ? 'client.maxPhone'
+      : 'client.maxText',
+  );
 });
 test('validates e-mail, choices, and sends only changed values including explicit null clears', () => {
   const baseline = initialFields(client);
   expect(validateClientForm({ ...baseline, email: 'bad' }).errors.email).toBe(
-    'client.invalidField',
+    'client.invalidEmail',
   );
   expect(
     validateClientForm({ ...baseline, title: 'invalid' }).errors.title,
@@ -127,4 +132,55 @@ test('validates e-mail, choices, and sends only changed values including explici
       city: 'Nouvelle ville',
     },
   });
+});
+
+test('numeric date entry adds separators, accepts pasted dates, deletes and caps at eight digits', () => {
+  for (const [value, expected] of [
+    ['', ''],
+    ['0', '0'],
+    ['01', '01'],
+    ['010', '01/0'],
+    ['0101', '01/01'],
+    ['01011', '01/01/1'],
+    ['01011990', '01/01/1990'],
+    ['01/01/1990', '01/01/1990'],
+    ['010119901234', '01/01/1990'],
+    ['01/01/199', '01/01/199'],
+    ['01/01/', '01/01'],
+    ['01/0', '01/0'],
+    ['01/', '01'],
+  ])
+    expect(maskDate(value!)).toBe(expected);
+  let value = '';
+  for (const digit of '01011990') value = maskDate(value + digit);
+  expect(parseDate(value)).toBe('1990-01-01');
+  while (value) {
+    const shorter = maskDate(value.slice(0, -1));
+    expect(shorter.length).toBeLessThan(value.length);
+    value = shorter;
+  }
+  expect(value).toBe('');
+});
+test('uses specific validation messages and normalizes e-mail before comparing or sending', () => {
+  expect(validateClientForm(initialFields()).errors.lastName).toBe(
+    'client.nameRequired',
+  );
+  expect(
+    validateClientForm({ ...initialFields(), lastName: '  ' }).errors.lastName,
+  ).toBe('client.nameRequired');
+  const baseline = initialFields(client);
+  expect(
+    validateClientForm({ ...baseline, email: '  new@example.test  ' }).input
+      .email,
+  ).toBe('new@example.test');
+  expect(
+    validateClientForm({ ...baseline, email: ` ${baseline.email} ` }, baseline)
+      .unchanged,
+  ).toBe(true);
+  expect(
+    validateClientForm({
+      ...baseline,
+      email: 'a'.repeat(243) + '@example.test',
+    }).errors.email,
+  ).toBe('client.maxEmail');
 });

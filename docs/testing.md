@@ -597,21 +597,26 @@ Run `pnpm check` for the workspace checks and
 `timeout --signal=TERM --kill-after=60 900 pnpm --filter @mccarriviera/deploy test:stack`
 for the disposable browser stack. The expanded serial suite has a 600-second
 browser limit within the 900-second stack limit, including image builds and cleanup.
-The unit test plan covers typed API responses (including duplicate warnings),
+Unit tests cover typed API responses (including duplicate warnings),
 calendar dates, shared validation, changed fields and explicit nulls, draft
 retention, session cleanup and late replies.
 
-At 390 and 1440 px, use `app/e2e/clients.spec.ts` and
-`app/e2e/clients-acceptance.spec.ts` against the real local API and database.
-`deploy/e2e/client-fixtures.sql` supplies invented clients, including namesakes,
-incomplete records and enough rows for pagination. Use synthetic data only.
+At 390 and 1440 px, `app/e2e/clients.spec.ts` drives the real local API and
+database using `deploy/e2e/client-fixtures.sql`: invented clients, including
+namesakes, incomplete records and enough rows for pagination.
+`app/e2e/clients-acceptance.spec.ts` mocks the session and client API for
+refresh timing, offline state, session loss, modal behavior, attention colour
+and title-button geometry. Both use synthetic data only.
 
 - Search names in either order and without accents, spaced phone numbers,
   licence and ID numbers. Distinguish namesakes by birth date and city.
   Check paging, responsive record selection and « Nouveau client » with no matches.
 - Start from Home’s + menu and Clients. Save with only Nom and with every field.
+  Type date digits sequentially to check automatic JJ/MM/AAAA separators and
+  ISO request values; prefilled dates remain editable and can be cleared.
   Reject a future birth date. Exercise all three duplicate choices, including
-  cancelling and confirming draft loss before opening a candidate.
+  cancelling and confirming draft loss before opening a candidate, and visible
+  confirmation errors inside the duplicate window.
 - Edit and clear a field. Complete the missing Départ fields and check that
   the notice disappears. Check refresh, the offline banner and disabled writes.
   Inspect the page URL for search text and local storage, session storage and

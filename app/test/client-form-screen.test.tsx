@@ -156,3 +156,44 @@ test('session disposal clears current/baseline draft and ignores late duplicate 
   expect(navigation.replace).not.toHaveBeenCalled();
   expect(refresh).not.toHaveBeenCalled();
 });
+
+test('a rejected create-anyway confirmation shows an alert inside the window and keeps the draft', async () => {
+  api.createClient
+    .mockResolvedValueOnce({ outcome: 'duplicates', candidates: [client] })
+    .mockRejectedValueOnce(new ApiError('request'));
+  await input('Nom', 'Soleil');
+  await press('Enregistrer');
+  await press('Créer quand même');
+  const modal = document.querySelector<HTMLElement>(
+    '[data-testid="client-duplicates-scrim"]',
+  )!;
+  expect(modal.querySelector('[role="alert"]')!.textContent).toBe(
+    'Impossible de charger ou d’enregistrer le client. Réessayez.',
+  );
+  expect(navigation.replace).not.toHaveBeenCalled();
+  await press('Revenir au formulaire');
+  expect(
+    container.querySelector<HTMLInputElement>('input[aria-label="Nom"]')!.value,
+  ).toBe('Soleil');
+});
+test('numeric dates are formatted on input, prefilled dates can be replaced and cleared to null', async () => {
+  await act(async () => root.render(<ClientForm key="edit" client={client} />));
+  await input('Date de naissance', '01011990');
+  expect(
+    container.querySelector<HTMLInputElement>(
+      'input[aria-label="Date de naissance"]',
+    )!.value,
+  ).toBe('01/01/1990');
+  await input('Permis délivré le', '');
+  api.editClient.mockResolvedValue({
+    ...client,
+    birthDate: '1990-01-01',
+    licenceIssuedOn: null,
+  });
+  await press('Enregistrer');
+  expect(api.editClient).toHaveBeenCalledWith(
+    client.id,
+    { birthDate: '1990-01-01', licenceIssuedOn: null },
+    expect.any(AbortSignal),
+  );
+});

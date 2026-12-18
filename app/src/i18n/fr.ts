@@ -59,6 +59,11 @@ export const fr = {
   'client.dateHint': 'JJ/MM/AAAA',
   'client.invalidDate': 'Saisissez une date valide au format JJ/MM/AAAA.',
   'client.futureBirth': 'La date de naissance ne peut pas être dans le futur.',
+  'client.nameRequired': 'Le nom est obligatoire.',
+  'client.invalidEmail': 'Adresse e-mail invalide.',
+  'client.maxPhone': '40 caractères au maximum.',
+  'client.maxText': '80 caractères au maximum.',
+  'client.maxEmail': '254 caractères au maximum.',
   'client.invalidField':
     'Vérifiez ce champ : valeur requise, format ou longueur incorrects.',
   'client.requiredHelp':
@@ -177,7 +182,6 @@ export const fr = {
   'vehicle.addMenu': 'Ajouter',
   'vehicle.plus': '+',
   'vehicle.addTitle': 'Nouveau véhicule',
-  'vehicle.newClient': 'Nouveau client',
   'vehicle.editTitle': 'Modifier le véhicule',
   'vehicle.identity': 'Véhicule',
   'vehicle.plate': 'Immatriculation',

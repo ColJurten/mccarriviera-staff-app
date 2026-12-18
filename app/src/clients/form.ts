@@ -62,6 +62,13 @@ export const documentChoices = {
 } as const;
 export const formatDate = (value: string | null) =>
   value ? value.split('-').reverse().join('/') : '';
+// Shared by web and native numeric keypads; keep partial values editable.
+export function maskDate(value: string) {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
+    .filter(Boolean)
+    .join('/');
+}
 export function parseDate(value: string) {
   if (!/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return null;
   const iso = value.split('/').reverse().join('-');
@@ -99,8 +106,12 @@ export function validateClientForm(fields: FormFields, baseline?: FormFields) {
   const input: Record<string, string | null> = {};
   for (const group of groups)
     for (const key of group.fields) {
-      const value = fields[key];
-      if (baseline && value === baseline[key]) continue;
+      const value = key === 'email' ? fields[key].trim() : fields[key];
+      if (
+        baseline &&
+        value === (key === 'email' ? baseline[key].trim() : baseline[key])
+      )
+        continue;
       if (dateFields.includes(key) && value && !parseDate(value))
         errors[key] = 'client.invalidDate';
       const converted = dateFields.includes(key)
@@ -118,13 +129,25 @@ export function validateClientForm(fields: FormFields, baseline?: FormFields) {
   if (!parsed.success && !unchanged)
     for (const issue of parsed.error.issues) {
       const key = issue.path[0] as ClientField;
-      if (key in fields && !errors[key])
+      if (key in fields && (!errors[key] || issue.code === 'too_big')) {
+        const limits: Record<string, TranslationKey> = {
+          '40': 'client.maxPhone',
+          '80': 'client.maxText',
+          '254': 'client.maxEmail',
+        };
         errors[key] =
-          key === 'birthDate' &&
-          input[key] &&
-          input[key] > new Date().toISOString().slice(0, 10)
-            ? 'client.futureBirth'
-            : 'client.invalidField';
+          key === 'lastName' && !fields.lastName.trim()
+            ? 'client.nameRequired'
+            : issue.code === 'too_big'
+              ? (limits[String(issue.maximum)] ?? 'client.invalidField')
+              : key === 'email'
+                ? 'client.invalidEmail'
+                : key === 'birthDate' &&
+                    input[key] &&
+                    input[key] > new Date().toISOString().slice(0, 10)
+                  ? 'client.futureBirth'
+                  : 'client.invalidField';
+      }
     }
   return { errors, input: input as EditClient, unchanged };
 }

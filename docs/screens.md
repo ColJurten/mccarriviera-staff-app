@@ -179,9 +179,13 @@ empty states only (US-033/034). Départ selection and deletion or anonymisation
 (US-094) remain separate work.
 
 Add and edit use the same form and shared schemas. Only Nom is required.
-Country labels stay neutral (R-03 Q3). A duplicate warning keeps the draft open
+Country labels stay neutral (R-03 Q3). Numeric date input inserts JJ/MM/AAAA
+separators as staff type; pasted dates work too. E-mail is trimmed before
+validation; required-name, invalid-e-mail and length errors have specific
+French messages. A duplicate warning keeps the draft open
 while staff return to it, confirm a separate creation or confirm discarding
-the draft to open a candidate. Edits send only changed fields. Clearing an
+the draft to open a candidate. A failed confirmation shows its error inside
+the window. Edits send only changed fields. Clearing an
 optional value sends `null`. Signed contracts keep their snapshots (ADR-0007).
 Saving opens the resulting record.
 

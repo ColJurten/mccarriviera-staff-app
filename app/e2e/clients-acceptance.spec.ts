@@ -247,3 +247,50 @@ test('duplicate window retains the page, traps focus, supports Escape and disabl
   await expect(button(page, 'Enregistrer')).toBeEnabled();
   expect(await storageState(page)).toEqual(emptyStorage);
 });
+
+test('failed create-anyway confirmation shows its error inside the duplicate window and can retry', async ({
+  page,
+}) => {
+  let submissions = 0;
+  await page.route('**/api/clients', (route) => {
+    submissions++;
+    if (submissions === 2)
+      return route.fulfill({
+        status: 500,
+        json: { error: 'clients_unavailable' },
+      });
+    return route.fulfill({
+      json: {
+        outcome: 'duplicates',
+        candidates: [
+          {
+            id: clientId,
+            firstName: record.firstName,
+            lastName: record.lastName,
+            city: record.city,
+            birthDate: record.birthDate,
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/clients/new');
+  await field(page, 'Nom').fill('RetrySynthetic65');
+  await button(page, 'Enregistrer').click();
+  const modal = page.getByRole('dialog', {
+    name: 'Clients similaires',
+    exact: true,
+  });
+  await expect(modal).toBeVisible();
+  await button(page, 'Créer quand même').click();
+  await expect(modal.getByRole('alert')).toHaveText(
+    'Impossible de charger ou d’enregistrer le client. Réessayez.',
+  );
+  await expect(button(page, 'Créer quand même')).toBeEnabled();
+  await button(page, 'Créer quand même').click();
+  await expect.poll(() => submissions).toBe(3);
+  await expect(modal.getByRole('alert')).toHaveCount(0);
+  await button(page, 'Revenir au formulaire').click();
+  await expect(field(page, 'Nom')).toHaveValue('RetrySynthetic65');
+  expect(await storageState(page)).toEqual(emptyStorage);
+});
