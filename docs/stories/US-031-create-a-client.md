@@ -41,6 +41,10 @@ UTC today is refused. A matching normalized name plus supplied birth date, or
 matching supplied nonblank licence/ID number, returns a successful duplicate
 warning with candidate summaries and no write. Resubmitting with explicit
 `confirmDuplicates: true` saves a separate record without merging.
+Ticket #64 applies the number-search comparison to licence/ID duplicates:
+spaces, hyphens, dots and slashes are removed, ignoring case and accents.
+Numbers empty after removing separators supply no duplicate criterion.
+Name/date matching and stored values stay unchanged.
 
 The shared `missingDepartClientFields` helper and detail response report the
 R-03 missing input identifiers: first/last name, street, postcode, city, licence

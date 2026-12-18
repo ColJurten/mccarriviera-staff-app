@@ -579,3 +579,14 @@ synthetic client values. Run the focused client integration file with
 `TZ=Pacific/Auckland` as well to check calendar-date round trips independently
 of the server timezone. This API slice introduces no screens; browser/device
 acceptance belongs to the web ticket.
+
+Ticket #64 adds every name-order example for Jean Dupont, partial words,
+extra whitespace, absent words, null first names and mixed/decomposed accents.
+Both phone fields exercise all combinations of spaced, dotted, compact,
+hyphenated and slashed storage/search, plus partial matches and exclusions.
+Licence/ID search and duplicate comparisons cover both formatting directions,
+case and all four separators, including numbers empty after separator removal.
+Tests keep `%`, `_`, quotes and SQL-looking text literal in names and number
+fields. Duplicate warnings leave row/audit counts unchanged; explicit
+confirmation creates a distinct attributed record. Detail and database reads
+verify the exact entered strings, and captured logs exclude the new values.
