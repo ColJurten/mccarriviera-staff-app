@@ -2,6 +2,7 @@
 export const theme = {
   colors: {
     background: '#0C0B0A',
+    scrim: 'rgba(12, 11, 10, 0.75)',
     surfaceLow: '#0F0E0C',
     surface: '#121110',
     card: '#151412',

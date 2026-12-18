@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import type { VehicleListQuery } from '@mccarriviera/shared';
@@ -19,36 +20,26 @@ import { FleetPagination, VehicleList } from './VehicleList';
 import { VehicleDetail } from './VehicleDetail';
 import { statusLabels } from './VehicleStatusBadge';
 
-export function NewVehicleMenu() {
-  const [open, setOpen] = useState(false);
+function NewVehicleMenu({ close }: { close: () => void }) {
   const { online } = useFleet();
   const router = useRouter();
   return (
-    <View style={{ gap: theme.space.sm }}>
+    <Panel>
       <Action
-        text="vehicle.plus"
-        label="vehicle.addMenu"
-        secondary
-        onPress={() => setOpen(!open)}
+        text="vehicle.addTitle"
+        disabled={!online}
+        onPress={() => {
+          close();
+          router.push('/vehicles/new');
+        }}
       />
-      {open && (
-        <Panel>
-          <Action
-            text="vehicle.addTitle"
-            disabled={!online}
-            onPress={() => {
-              setOpen(false);
-              router.push('/vehicles/new');
-            }}
-          />
-          <Action text="vehicle.newClient" secondary disabled />
-        </Panel>
-      )}
-    </View>
+      <Action text="vehicle.newClient" secondary disabled />
+    </Panel>
   );
 }
 export function HomeFleet() {
   const [page, setPage] = useState(1);
+  const [menuOpen, setMenuOpen] = useState(false);
   const query = useVehicles({ ...defaultVehicleQuery, page });
   const lastPage =
     query.data && !query.isPlaceholderData
@@ -60,16 +51,44 @@ export function HomeFleet() {
   const { refresh, refreshing } = useFleet();
   return (
     <View style={styles.stack}>
-      <Title text="vehicle.fleet" />
-      <NewVehicleMenu />
-      <Action
-        text={refreshing ? 'vehicle.refreshing' : 'vehicle.refresh'}
-        secondary
-        disabled={refreshing}
-        onPress={() => {
-          void refresh();
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.space.sm,
         }}
-      />
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Title text="vehicle.fleet" />
+        </View>
+        <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
+          <Action
+            text="vehicle.addMenu"
+            label="vehicle.addMenu"
+            icon={
+              <Ionicons
+                name="add"
+                size={theme.size.icon}
+                color={theme.colors.accentLight}
+              />
+            }
+            compact
+            secondary
+            expanded={menuOpen}
+            onPress={() => setMenuOpen(!menuOpen)}
+          />
+          <Action
+            text={refreshing ? 'vehicle.refreshing' : 'vehicle.refresh'}
+            compact
+            secondary
+            disabled={refreshing}
+            onPress={() => {
+              void refresh();
+            }}
+          />
+        </View>
+      </View>
+      {menuOpen && <NewVehicleMenu close={() => setMenuOpen(false)} />}
       {(query.isPending || query.isPlaceholderData) && (
         <Label text="loading.label" />
       )}
@@ -101,6 +120,19 @@ export function VehiclesScreen({ id }: { id?: string }) {
   const wide = useWide();
   const router = useRouter();
   const { listQuery, setListQuery, refresh, refreshing, online } = useFleet();
+  const [search, setSearch] = useState(listQuery.search);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeChoices =
+    Number(listQuery.status !== defaultVehicleQuery.status) +
+    Number(listQuery.sort !== defaultVehicleQuery.sort) +
+    Number(listQuery.direction !== defaultVehicleQuery.direction);
+  useEffect(() => {
+    if (search === listQuery.search) return;
+    const timer = setTimeout(() => {
+      setListQuery((current) => ({ ...current, search, page: 1 }));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, listQuery.search, setListQuery]);
   const query = useVehicles(listQuery, wide || !id);
   const lastPage =
     query.data && !query.isPlaceholderData
@@ -111,7 +143,7 @@ export function VehiclesScreen({ id }: { id?: string }) {
       setListQuery({ ...listQuery, page: lastPage });
   }, [listQuery, lastPage, setListQuery]);
   function criteria(update: Partial<VehicleListQuery>) {
-    setListQuery({ ...listQuery, ...update, page: 1 });
+    setListQuery((current) => ({ ...current, ...update, page: 1 }));
   }
   return (
     <View style={styles.stack}>
@@ -139,85 +171,106 @@ export function VehiclesScreen({ id }: { id?: string }) {
           >
             <Field
               label="vehicle.search"
-              value={listQuery.search}
+              value={search}
+              placeholder={t('vehicle.searchHint')}
               maxLength={80}
-              onChangeText={(search) => criteria({ search })}
+              onChangeText={setSearch}
               inputMode="search"
               autoCorrect={false}
             />
-            <View
-              accessibilityLabel={t('vehicle.filters')}
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: theme.space.sm,
-              }}
-            >
-              {(
-                [
-                  'all',
-                  'available',
-                  'rented',
-                  'maintenance',
-                  'archived',
-                ] as const
-              ).map((status) => (
-                <Action
-                  key={status}
-                  text={status === 'all' ? 'vehicle.all' : statusLabels[status]}
-                  selected={listQuery.status === status}
-                  secondary={listQuery.status !== status}
-                  onPress={() => criteria({ status })}
-                />
-              ))}
-            </View>
-            <Label text="vehicle.sort" kind="overline" />
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: theme.space.sm,
-              }}
-            >
-              {(
-                [
-                  'default',
-                  'plate',
-                  'model',
-                  'status',
-                  'plannedReturn',
-                ] as const
-              ).map((sort) => (
-                <Action
-                  key={sort}
-                  text={sortLabels[sort]}
-                  selected={listQuery.sort === sort}
-                  secondary={listQuery.sort !== sort}
-                  onPress={() => criteria({ sort })}
-                />
-              ))}
+            {!wide && (
               <Action
-                text={
-                  listQuery.direction === 'asc'
-                    ? 'vehicle.ascending'
-                    : 'vehicle.descending'
-                }
+                text="vehicle.filtersAndSort"
+                count={activeChoices}
+                expanded={filtersOpen}
+                compact
                 secondary
-                onPress={() =>
-                  criteria({
-                    direction: listQuery.direction === 'asc' ? 'desc' : 'asc',
-                  })
-                }
+                onPress={() => setFiltersOpen(!filtersOpen)}
+              />
+            )}
+            {(wide || filtersOpen) && (
+              <View style={{ gap: theme.space.md }}>
+                <View
+                  accessibilityLabel={t('vehicle.filters')}
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    gap: theme.space.sm,
+                  }}
+                >
+                  {(
+                    [
+                      'all',
+                      'available',
+                      'rented',
+                      'maintenance',
+                      'archived',
+                    ] as const
+                  ).map((status) => (
+                    <Action
+                      key={status}
+                      text={
+                        status === 'all' ? 'vehicle.all' : statusLabels[status]
+                      }
+                      selected={listQuery.status === status}
+                      secondary={listQuery.status !== status}
+                      onPress={() => criteria({ status })}
+                    />
+                  ))}
+                </View>
+                <Label text="vehicle.sort" kind="overline" />
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    gap: theme.space.sm,
+                  }}
+                >
+                  {(
+                    [
+                      'default',
+                      'plate',
+                      'model',
+                      'status',
+                      'plannedReturn',
+                    ] as const
+                  ).map((sort) => (
+                    <Action
+                      key={sort}
+                      text={sortLabels[sort]}
+                      selected={listQuery.sort === sort}
+                      secondary={listQuery.sort !== sort}
+                      onPress={() => criteria({ sort })}
+                    />
+                  ))}
+                  <Action
+                    text={
+                      listQuery.direction === 'asc'
+                        ? 'vehicle.ascending'
+                        : 'vehicle.descending'
+                    }
+                    secondary
+                    onPress={() =>
+                      criteria({
+                        direction:
+                          listQuery.direction === 'asc' ? 'desc' : 'asc',
+                      })
+                    }
+                  />
+                </View>
+              </View>
+            )}
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+              <Action
+                text={refreshing ? 'vehicle.refreshing' : 'vehicle.refresh'}
+                compact
+                secondary
+                disabled={refreshing}
+                onPress={() => {
+                  void refresh();
+                }}
               />
             </View>
-            <Action
-              text={refreshing ? 'vehicle.refreshing' : 'vehicle.refresh'}
-              secondary
-              disabled={refreshing}
-              onPress={() => {
-                void refresh();
-              }}
-            />
             {(query.isPending || query.isPlaceholderData) && (
               <Label text="loading.label" />
             )}

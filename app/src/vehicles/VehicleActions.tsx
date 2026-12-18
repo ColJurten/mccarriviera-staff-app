@@ -68,15 +68,17 @@ export function VehicleActions({ vehicle }: { vehicle: Vehicle }) {
         }}
       >
         <View
+          testID="vehicle-confirmation-scrim"
           style={{
             flex: 1,
-            backgroundColor: theme.colors.background,
+            backgroundColor: theme.colors.scrim,
             justifyContent: 'center',
             padding: theme.space.lg,
           }}
           accessibilityViewIsModal
         >
           <View
+            testID="vehicle-confirmation-panel"
             style={{
               width: '100%',
               maxWidth: theme.size.content / 2,
@@ -106,7 +108,13 @@ export function VehicleActions({ vehicle }: { vehicle: Vehicle }) {
                 onPress={() => setConfirm(false)}
               />
               <Action
-                text={task.busy ? 'vehicle.saving' : 'vehicle.confirm'}
+                text={
+                  task.busy
+                    ? 'vehicle.saving'
+                    : archived
+                      ? 'vehicle.restore'
+                      : 'vehicle.archive'
+                }
                 disabled={!task.online || task.busy}
                 onPress={() => {
                   void submit();

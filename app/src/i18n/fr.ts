@@ -122,7 +122,9 @@ export const fr = {
   'vehicle.renter': 'Locataire',
   'vehicle.departure': 'Départ prévu',
   'vehicle.search': 'Rechercher par immatriculation ou modèle',
+  'vehicle.searchHint': 'Ex. AB-123-CD ou modèle',
   'vehicle.filters': 'Filtrer par statut',
+  'vehicle.filtersAndSort': 'Filtres et tri',
   'vehicle.sort': 'Trier par',
   'vehicle.defaultSort': 'En cours en premier',
   'vehicle.sortPlate': 'Immatriculation',
@@ -133,6 +135,8 @@ export const fr = {
   'vehicle.descending': 'Ordre décroissant',
   'vehicle.page': 'Page ',
   'vehicle.pageOf': ' sur ',
+  'vehicle.previousPage': 'Page précédente',
+  'vehicle.nextPage': 'Page suivante',
   'vehicle.empty': 'Aucun véhicule ne correspond à cette recherche.',
   'vehicle.select': 'Sélectionnez un véhicule pour ouvrir sa fiche.',
   'vehicle.thumbnail': 'Illustration de véhicule',
@@ -162,7 +166,8 @@ export const fr = {
     'Immatriculation, marque et modèle, kilométrage et niveau de carburant sont obligatoires.',
   'vehicle.invalidField':
     'Vérifiez ce champ : il est obligatoire ou dépasse la longueur autorisée.',
-  'vehicle.invalidKm': 'Saisissez un nombre entier entre 0 et 2 147 483 647.',
+  'vehicle.invalidKm':
+    'Saisissez un kilométrage en nombre entier, sans espace ni décimale.',
   'vehicle.invalidFuel': 'Saisissez un nombre entier entre 0 et 8.',
   'vehicle.duplicate': 'Cette immatriculation existe déjà.',
   'vehicle.rentedReadOnly':
