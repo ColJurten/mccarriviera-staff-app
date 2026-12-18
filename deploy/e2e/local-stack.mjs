@@ -165,10 +165,16 @@ try {
       '-q',
     ],
     {
-      input: await readFile(
-        path.join(root, 'deploy/e2e/vehicle-fixtures.sql'),
-        'utf8',
-      ),
+      input: (
+        await Promise.all(
+          ['vehicle', 'client'].map((kind) =>
+            readFile(
+              path.join(root, 'deploy/e2e/' + kind + '-fixtures.sql'),
+              'utf8',
+            ),
+          ),
+        )
+      ).join('\n'),
     },
   );
   const password = randomBytes(24).toString('hex');
@@ -194,6 +200,8 @@ try {
     'expiry-laptop',
     'fleet-phone',
     'fleet-laptop',
+    'clients-phone',
+    'clients-laptop',
   ]) {
     await run('pnpm', [
       '--filter',
