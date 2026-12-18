@@ -9,8 +9,8 @@
 #
 #   | Step           | Skill         | Model           | Effort |
 #   |----------------|---------------|-----------------|--------|
-#   | plan           | goal-planner  | gpt-6.1-sol     | high   |
-#   | implement, fix | goal-coder    | gpt-6.1-sol     | xhigh  |
+#   | plan           | goal-planner  | gpt-6.2-sol     | high   |
+#   | implement, fix | goal-coder    | gpt-6.2-sol     | xhigh  |
 #   | test           | goal-tester   | claude-opus-5-5 | high   |
 #   | review         | goal-reviewer | claude-opus-5-5 | xhigh  |
 #
@@ -34,7 +34,7 @@ nodes:
   - id: plan
     type: agent
     runner: codex
-    model: gpt-6.1-sol
+    model: gpt-6.2-sol
     skill: goal-planner
     verdicts: [ready, blocked]
     prompt: "{{task}}"
@@ -45,7 +45,7 @@ nodes:
   - id: implement
     type: agent
     runner: codex
-    model: gpt-6.1-sol
+    model: gpt-6.2-sol
     skill: goal-coder
     prompt: "{{task}}\n\nImplement the plan in .ai/run/plan.md."
   - { id: cp_implement, type: check, command: "node .ai/cezar/bin/checkpoint.mjs implement" }
@@ -77,7 +77,7 @@ nodes:
   - id: fix
     type: agent
     runner: codex
-    model: gpt-6.1-sol
+    model: gpt-6.2-sol
     skill: goal-coder
     session: { continue: implement }
     prompt: "Rework {{nodes.rework.iteration}}/{{nodes.rework.max}}. Read .ai/run/test-report.md and .ai/run/review.md, fix every finding without widening the scope, and keep .ai/run/plan.md up to date. Output of the last checks: {{nodes.checks.output}}"
