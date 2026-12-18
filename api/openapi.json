@@ -59,6 +59,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -172,6 +173,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -209,6 +211,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -246,6 +249,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -283,6 +287,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -320,6 +325,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -410,6 +416,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -447,6 +454,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -484,6 +492,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -521,6 +530,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -558,6 +568,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -677,6 +688,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -714,6 +726,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -751,6 +764,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -788,6 +802,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -825,6 +840,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -912,6 +928,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -949,6 +966,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -986,6 +1004,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1023,6 +1042,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1060,6 +1080,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1146,6 +1167,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1183,6 +1205,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1220,6 +1243,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1257,6 +1281,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1294,6 +1319,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1394,6 +1420,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1431,6 +1458,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1468,6 +1496,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1505,6 +1534,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1542,6 +1572,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1619,6 +1650,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1656,6 +1688,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1693,6 +1726,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1730,6 +1764,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1767,6 +1802,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1841,6 +1877,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1878,6 +1915,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1915,6 +1953,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1952,6 +1991,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -1989,6 +2029,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2182,6 +2223,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2219,6 +2261,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2256,6 +2299,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2293,6 +2337,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2330,6 +2375,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2367,6 +2413,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2456,6 +2503,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2493,6 +2541,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2530,6 +2579,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2567,6 +2617,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2604,6 +2655,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2641,6 +2693,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2721,6 +2774,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2758,6 +2812,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2795,6 +2850,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2832,6 +2888,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2869,6 +2926,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2906,6 +2964,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -2986,6 +3045,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3023,6 +3083,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3060,6 +3121,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3097,6 +3159,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3134,6 +3197,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3171,6 +3235,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3359,6 +3424,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3396,6 +3462,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3433,6 +3500,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3470,6 +3538,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3507,6 +3576,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3544,6 +3614,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3742,6 +3813,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3779,6 +3851,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3816,6 +3889,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3853,6 +3927,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3890,6 +3965,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -3927,6 +4003,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4450,6 +4527,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4487,6 +4565,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4524,6 +4603,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4561,6 +4641,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4598,6 +4679,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4635,6 +4717,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4831,6 +4914,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4868,6 +4952,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4905,6 +4990,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4942,6 +5028,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -4979,6 +5066,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5016,6 +5104,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5159,6 +5248,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5196,6 +5286,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5233,6 +5324,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5270,6 +5362,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5307,6 +5400,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5344,6 +5438,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5487,6 +5582,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5524,6 +5620,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5561,6 +5658,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5598,6 +5696,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5635,6 +5734,7 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"
@@ -5672,6 +5772,1924 @@
                         "upload_not_committed",
                         "invalid_file_key",
                         "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clients": {
+      "get": {
+        "operationId": "listClients",
+        "parameters": [
+          {
+            "schema": {
+              "default": "",
+              "type": "string",
+              "maxLength": 161
+            },
+            "in": "query",
+            "name": "search",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "firstName": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "lastName": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "birthDate": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "city": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 80
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "firstName",
+                          "lastName",
+                          "birthDate",
+                          "city"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991
+                    },
+                    "pageSize": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 100
+                    }
+                  },
+                  "required": ["items", "total", "page", "pageSize"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createClient",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": ["m", "mme"]
+                  },
+                  "firstName": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "lastName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "email": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "phone": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "street": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "line2": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "postcode": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "city": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "stateRegion": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "country": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "localAddress": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "localPhone": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "birthDate": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "birthPlaceOrCountry": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "licenceNumber": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "licenceIssuedOn": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "licenceExpiresOn": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "idDocType": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": ["passport", "id_card"]
+                  },
+                  "idDocNumber": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "idDocCountry": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "idDocIssuedOn": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "idDocExpiresOn": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "confirmDuplicates": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": ["lastName"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "outcome": {
+                      "type": "string",
+                      "enum": ["duplicates"]
+                    },
+                    "candidates": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "firstName": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "lastName": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "birthDate": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "city": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 80
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "firstName",
+                          "lastName",
+                          "birthDate",
+                          "city"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["outcome", "candidates"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": ["m", "mme"]
+                    },
+                    "firstName": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "lastName": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 254,
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "street": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "line2": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "postcode": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "city": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "stateRegion": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "country": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "localAddress": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "localPhone": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "birthDate": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "birthPlaceOrCountry": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "licenceNumber": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "licenceIssuedOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "licenceExpiresOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "idDocType": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": ["passport", "id_card"]
+                    },
+                    "idDocNumber": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "idDocCountry": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "idDocIssuedOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "idDocExpiresOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "phone",
+                    "street",
+                    "line2",
+                    "postcode",
+                    "city",
+                    "stateRegion",
+                    "country",
+                    "localAddress",
+                    "localPhone",
+                    "birthDate",
+                    "birthPlaceOrCountry",
+                    "licenceNumber",
+                    "licenceIssuedOn",
+                    "licenceExpiresOn",
+                    "idDocType",
+                    "idDocNumber",
+                    "idDocCountry",
+                    "idDocIssuedOn",
+                    "idDocExpiresOn",
+                    "id",
+                    "createdAt",
+                    "createdBy"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clients/{id}": {
+      "get": {
+        "operationId": "getClient",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": ["m", "mme"]
+                    },
+                    "firstName": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "lastName": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 254,
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "street": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "line2": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "postcode": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "city": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "stateRegion": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "country": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "localAddress": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "localPhone": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "birthDate": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "birthPlaceOrCountry": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "licenceNumber": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "licenceIssuedOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "licenceExpiresOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "idDocType": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": ["passport", "id_card"]
+                    },
+                    "idDocNumber": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "idDocCountry": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "idDocIssuedOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "idDocExpiresOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "missingDepartFields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "firstName",
+                          "lastName",
+                          "street",
+                          "postcode",
+                          "city",
+                          "licenceNumber",
+                          "birthDate",
+                          "idDocNumber"
+                        ]
+                      }
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": ["licence", "id_card", "passport", "other"]
+                          },
+                          "label": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "sizeBytes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10485760
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "label",
+                          "createdAt",
+                          "sizeBytes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "rentalHistory": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "number": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "vehicle": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "plate": {
+                                "type": "string"
+                              },
+                              "makeModel": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "plate", "makeModel"],
+                            "additionalProperties": false
+                          },
+                          "departureAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "plannedReturn": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "returnedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "awaiting_signature",
+                              "active",
+                              "closed",
+                              "void"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "vehicle",
+                          "departureAt",
+                          "plannedReturn",
+                          "returnedAt",
+                          "status"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "phone",
+                    "street",
+                    "line2",
+                    "postcode",
+                    "city",
+                    "stateRegion",
+                    "country",
+                    "localAddress",
+                    "localPhone",
+                    "birthDate",
+                    "birthPlaceOrCountry",
+                    "licenceNumber",
+                    "licenceIssuedOn",
+                    "licenceExpiresOn",
+                    "idDocType",
+                    "idDocNumber",
+                    "idDocCountry",
+                    "idDocIssuedOn",
+                    "idDocExpiresOn",
+                    "id",
+                    "createdAt",
+                    "createdBy",
+                    "missingDepartFields",
+                    "documents",
+                    "rentalHistory"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "editClient",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": ["m", "mme"]
+                  },
+                  "firstName": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "lastName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "email": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "phone": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "street": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "line2": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "postcode": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "city": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "stateRegion": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "country": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "localAddress": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "localPhone": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "birthDate": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "birthPlaceOrCountry": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "licenceNumber": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "licenceIssuedOn": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "licenceExpiresOn": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "idDocType": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": ["passport", "id_card"]
+                  },
+                  "idDocNumber": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "idDocCountry": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "idDocIssuedOn": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "idDocExpiresOn": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": ["m", "mme"]
+                    },
+                    "firstName": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "lastName": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 254,
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "street": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "line2": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "postcode": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "city": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "stateRegion": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "country": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "localAddress": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "localPhone": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "birthDate": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "birthPlaceOrCountry": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "licenceNumber": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "licenceIssuedOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "licenceExpiresOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "idDocType": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": ["passport", "id_card"]
+                    },
+                    "idDocNumber": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "idDocCountry": {
+                      "nullable": true,
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "idDocIssuedOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "idDocExpiresOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "phone",
+                    "street",
+                    "line2",
+                    "postcode",
+                    "city",
+                    "stateRegion",
+                    "country",
+                    "localAddress",
+                    "localPhone",
+                    "birthDate",
+                    "birthPlaceOrCountry",
+                    "licenceNumber",
+                    "licenceIssuedOn",
+                    "licenceExpiresOn",
+                    "idDocType",
+                    "idDocNumber",
+                    "idDocCountry",
+                    "idDocIssuedOn",
+                    "idDocExpiresOn",
+                    "id",
+                    "createdAt",
+                    "createdBy"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
+                        "vehicle_plate_exists",
+                        "vehicle_rented",
+                        "vehicle_status_conflict"
+                      ]
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "unauthorized",
+                        "not_found",
+                        "internal_error",
+                        "invalid_credentials",
+                        "invalid_factor",
+                        "rate_limited",
+                        "files_unavailable",
+                        "upload_unavailable",
+                        "upload_missing",
+                        "upload_rejected",
+                        "upload_changed",
+                        "upload_not_committed",
+                        "invalid_file_key",
+                        "vehicles_unavailable",
+                        "clients_unavailable",
                         "vehicle_plate_exists",
                         "vehicle_rented",
                         "vehicle_status_conflict"

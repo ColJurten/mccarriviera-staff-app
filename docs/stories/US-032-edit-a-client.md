@@ -17,3 +17,14 @@ As a staff member, I want to update a client's details, so that future contracts
 - [ ] Every client field can be edited.
 - [ ] Contracts already signed keep the client values printed at signature (snapshot).
 - [ ] Edits are recorded in the audit trail, with values before and after.
+
+## API implementation (ticket #35)
+
+`PATCH /api/clients/:id` accepts a nonempty partial update of any client field.
+Omitted fields stay unchanged; null clears optional values. Validation matches
+creation, including the future-birth-date rule. Last write wins, and #9 triggers
+record the current staff actor with complete before/after values. Only the
+client row changes: integration tests compare an existing signed revision before
+and after edits. See [the API contract](../../api/README.md#clients-ticket-35-us-030032)
+and [test coverage](../testing.md#client-api-ticket-35-us-030032).
+The web editor remains separate work; acceptance boxes stay pending for review.

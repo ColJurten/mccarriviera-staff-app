@@ -194,6 +194,8 @@ describe('health contract', () => {
         '/api/vehicles/{id}',
         '/api/vehicles/{id}/archive',
         '/api/vehicles/{id}/restore',
+        '/api/clients',
+        '/api/clients/{id}',
       ]);
       expect(spec.paths?.['/api/health']?.get?.responses).toHaveProperty('503');
       expect(spec).toEqual(

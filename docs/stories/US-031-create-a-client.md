@@ -32,3 +32,23 @@ As a staff member, I want to create a client with the information the contract n
 ## Notes
 
 - What the country written after the date of birth and after the ID number means is still open (R-03 Q3). The field labels stay neutral until it's answered.
+
+## API implementation (ticket #35)
+
+`POST /api/clients` validates all fields at the US-006 limits; only a nonblank
+last name is required. Dates are real ISO calendar dates, and a birth date after
+UTC today is refused. A matching normalized name plus supplied birth date, or
+matching supplied nonblank licence/ID number, returns a successful duplicate
+warning with candidate summaries and no write. Resubmitting with explicit
+`confirmDuplicates: true` saves a separate record without merging.
+
+The shared `missingDepartClientFields` helper and detail response report the
+R-03 missing input identifiers: first/last name, street, postcode, city, licence
+number, birth date and ID number. The original address inventory defines those
+three required address parts; model additions (including country) remain
+optional. Null/empty/whitespace text is missing. This does not block saving and
+introduces no age or licence-age rule (R-04). Attributed creation uses #9 audit
+triggers. See [the API contract](../../api/README.md#clients-ticket-35-us-030032)
+and [test coverage](../testing.md#client-api-ticket-35-us-030032).
+Web form/age display and signature enforcement remain their own work; acceptance
+boxes stay pending for review.
