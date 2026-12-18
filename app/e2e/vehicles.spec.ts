@@ -110,7 +110,7 @@ test('real fleet API: home, search, every filter/sort, paging, add, duplicate, e
   await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Nouveau client', exact: true }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await page
     .getByRole('button', { name: 'Nouveau véhicule', exact: true })
     .click();

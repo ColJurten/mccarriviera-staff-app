@@ -236,7 +236,7 @@ test('Home fleet actions are compact, aligned with the title and still open the 
   await expect(add).toHaveAttribute('aria-expanded', 'true');
   await expect(
     page.getByRole('button', { name: 'Nouveau client', exact: true }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await page
     .getByRole('button', { name: 'Nouveau véhicule', exact: true })
     .click();
