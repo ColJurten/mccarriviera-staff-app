@@ -3,14 +3,20 @@ import process from 'node:process';
 import type { Page } from '@playwright/test';
 import { expect } from './test';
 import { fillSecret, pace, totp } from './auth-fixtures';
-export async function clientSignIn(page: Page, layout: string) {
+export async function clientSignIn(
+  page: Page,
+  layout: string,
+  repeatEachIndex = 0,
+) {
   if (!['phone', 'laptop'].includes(layout))
     throw new Error('Unknown test layout');
   await page.goto('/sign-in');
   await pace(page);
   await page
     .getByLabel('E-mail', { exact: true })
-    .fill(`stack-clients-${layout}@example.invalid`);
+    .fill(
+      `stack-clients-${layout}${repeatEachIndex ? '-r' + repeatEachIndex : ''}@example.invalid`,
+    );
   await fillSecret(
     page,
     'Mot de passe',

@@ -116,6 +116,8 @@ test('real fleet API: home, search, every filter/sort, paging, add, duplicate, e
     .click();
   await expect(page).toHaveURL(/vehicles\/new$/);
   await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(page).toHaveURL(/\/vehicles$/);
+  await expect(page.getByTestId('fleet-list')).toBeVisible();
   for (const spelling of ['AB-123-CD', 'ab 123 cd', 'ÉVASION', 'evasion']) {
     const result = await criteria(
       page,
@@ -184,6 +186,8 @@ test('real fleet API: home, search, every filter/sort, paging, add, duplicate, e
     .getByTestId('vehicle-detail')
     .getByRole('link', { name: 'Revenir à la liste', exact: true })
     .click();
+  await expect(page).toHaveURL(/\/vehicles$/);
+  await expect(page.getByTestId('fleet-list')).toBeVisible();
   await expandCriteria(page);
   for (const [label, sort] of [
     ['Immatriculation', 'plate'],
@@ -250,10 +254,13 @@ test('real fleet API: home, search, every filter/sort, paging, add, duplicate, e
   await pane
     .getByRole('link', { name: 'Revenir à la liste', exact: true })
     .click();
+  await expect(page).toHaveURL(/\/vehicles$/);
+  await expect(page.getByTestId('fleet-list')).toBeVisible();
   await expect(page.getByLabel(searchLabel)).toHaveValue('ab 123 cd');
   await page
     .getByRole('button', { name: 'Nouveau véhicule', exact: true })
     .click();
+  await expect(page).toHaveURL(/\/vehicles\/new$/);
   await fillVehicle(page, 'ab 123 cd');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(

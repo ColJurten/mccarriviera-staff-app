@@ -206,7 +206,7 @@ physical finger/trackpad and supported-browser usability belong to #32.
 pnpm --filter @mccarriviera/app build:ios
 pnpm --filter @mccarriviera/app exec playwright install --with-deps chromium
 sudo apt-get install libnss3-tools
-timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:stack
+timeout --signal=TERM --kill-after=60 900 pnpm --filter @mccarriviera/deploy test:stack
 ```
 
 The harness builds the production web image and starts a disposable HTTPS
@@ -503,7 +503,7 @@ Run `pnpm check`, `pnpm --filter @mccarriviera/app build:ios` and the existing
 disposable-stack suite:
 
 ```sh
-timeout --signal=TERM --kill-after=60 600 pnpm --filter @mccarriviera/deploy test:stack
+timeout --signal=TERM --kill-after=60 900 pnpm --filter @mccarriviera/deploy test:stack
 ```
 
 CI runs this same browser suite. `deploy/e2e/vehicle-fixtures.sql` is loaded only
@@ -607,6 +607,21 @@ namesakes, incomplete records and enough rows for pagination.
 `app/e2e/clients-acceptance.spec.ts` mocks the session and client API for
 refresh timing, offline state, session loss, modal behavior, attention colour
 and title-button geometry. Both use synthetic data only.
+
+To check the real client journey for navigation races, run:
+
+```sh
+timeout --signal=TERM --kill-after=60 900 pnpm --filter @mccarriviera/deploy test:stack clients.spec.ts --project=laptop --repeat-each=5
+```
+
+The harness forwards Playwright arguments and provisions a separate first-time
+enrollment account for each client repeat and layout. Newly created clients use
+repeat-specific names and document numbers, keeping the fixed search fixtures
+and intended duplicate warnings stable. Other real-auth journeys still use
+single-run accounts; repeating the vehicle or auth suites needs separate isolation.
+After returning from a record, the client and vehicle tests wait for the list
+route and its content before typing or changing list criteria: the outgoing
+wide record also contains those controls.
 
 - Search names in either order and without accents, spaced phone numbers,
   licence and ID numbers. Distinguish namesakes by birth date and city.

@@ -7,6 +7,7 @@ test('US-030–032: real client search, records, creation, duplicates and edits'
 }, info) => {
   test.setTimeout(150_000);
   const layout = info.project.name;
+  const fixture = `${layout}-${info.repeatEachIndex}`;
   const click = (name: string) => button(page, name).click();
   const fill = (name: string, value: string) => field(page, name).fill(value);
   const detail = page.getByTestId('client-detail').filter({ visible: true });
@@ -30,11 +31,11 @@ test('US-030–032: real client search, records, creation, duplicates and edits'
     )
       writes.push(request.postDataJSON());
   });
-  await clientSignIn(page, layout);
+  await clientSignIn(page, layout, info.repeatEachIndex);
   await click('Ajouter');
   await click('Nouveau client');
   await expect(page).toHaveURL(/\/clients\/new$/);
-  const minimal = 'Fictidraft ' + layout;
+  const minimal = 'Fictidraft ' + fixture;
   await fill('Nom', minimal);
   await fill('Date de naissance', '01/01/2999');
   await save();
@@ -67,9 +68,9 @@ test('US-030–032: real client search, records, creation, duplicates and edits'
     Rue: '1 rue Fictive',
     'Code postal': '00000',
     Ville: 'Lunaville',
-    'Numéro de permis': 'NEW-' + layout,
+    'Numéro de permis': 'NEW-' + fixture,
     'Date de naissance': '01/01/1990',
-    'Numéro de pièce d’identité': 'DOC-' + layout,
+    'Numéro de pièce d’identité': 'DOC-' + fixture,
   };
   for (const [label, value] of Object.entries(required))
     await fill(label, value);
@@ -81,9 +82,9 @@ test('US-030–032: real client search, records, creation, duplicates and edits'
     street: '1 rue Fictive',
     postcode: '00000',
     city: 'Lunaville',
-    licenceNumber: 'NEW-' + layout,
+    licenceNumber: 'NEW-' + fixture,
     birthDate: '1990-01-01',
-    idDocNumber: 'DOC-' + layout,
+    idDocNumber: 'DOC-' + fixture,
   });
   await click('Modifier');
   await fill('Rue', '');
@@ -150,27 +151,30 @@ test('US-030–032: real client search, records, creation, duplicates and edits'
       (await detail.boundingBox())!.x,
     );
   await page.getByRole('link', { name: 'Revenir à la liste' }).click();
+  // The wide record also has a search field; wait for its replacement before typing.
+  await expect(page).toHaveURL(/\/clients$/);
+  await expect(list).toBeVisible();
   await search('AbsentSynthetic65', 0);
   await expect(
     list.getByText('Aucun client ne correspond à votre recherche.'),
   ).toBeVisible();
   await list.getByRole('link', { name: 'Nouveau client' }).click();
-  const full = 'Cosmofictif ' + layout;
+  const full = 'Cosmofictif ' + fixture;
   const fields = {
     ...required,
     Nom: full,
     'Lieu ou pays de naissance': 'Lune',
-    'E-mail': layout + '@example.test',
+    'E-mail': fixture + '@example.test',
     Téléphone: '0600000077',
     Complément: 'Bloc Z',
     Région: 'Orbite',
     Pays: 'Astérie',
     'Adresse locale': '2 rue Exemple',
     'Téléphone local': '0600000078',
-    'Numéro de permis': 'FULL-' + layout,
+    'Numéro de permis': 'FULL-' + fixture,
     'Permis délivré le': '02/03/2010',
     'Permis expire le': '04/05/2040',
-    'Numéro de pièce d’identité': 'FULLDOC-' + layout,
+    'Numéro de pièce d’identité': 'FULLDOC-' + fixture,
     'Pays de la pièce d’identité': 'Galaxie',
     'Pièce d’identité délivrée le': '06/07/2020',
     'Pièce d’identité expire le': '08/09/2030',
@@ -272,16 +276,16 @@ test('US-030–032: real client search, records, creation, duplicates and edits'
   await expect(page).toHaveURL(new RegExp('/clients/' + clientId + '$'));
   await expect(detail.getByText('TEST-LIC-301')).toBeVisible();
   await click('Nouveau client');
-  await fill('Nom', 'Copie ' + layout);
-  await fill('Numéro de permis', 'FULL-' + layout);
+  await fill('Nom', 'Copie ' + fixture);
+  await fill('Numéro de permis', 'FULL-' + fixture);
   await save();
   await click('Créer quand même');
   await expect(
-    detail.getByText('Copie ' + layout, { exact: true }),
+    detail.getByText('Copie ' + fixture, { exact: true }),
   ).toBeVisible();
   expect(writes.at(-1)).toEqual({
-    lastName: 'Copie ' + layout,
-    licenceNumber: 'FULL-' + layout,
+    lastName: 'Copie ' + fixture,
+    licenceNumber: 'FULL-' + fixture,
     confirmDuplicates: true,
   });
   expect(leaks).toEqual([]);

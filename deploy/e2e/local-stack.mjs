@@ -10,8 +10,11 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
+import { repeatEach } from './playwright-args.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
+const browserArgs = process.argv.slice(2);
+const repeats = repeatEach(browserArgs);
 const directory = await mkdtemp(path.join(tmpdir(), 'mcr-stack-'));
 const project = `mcr-stack-${randomBytes(4).toString('hex')}`;
 const envFile = path.join(directory, 'local.env');
@@ -193,6 +196,12 @@ try {
     '--password-file',
     passwordFile,
   ]);
+  // Every client repeat performs first-time enrollment on its own disposable account.
+  const clientLayouts = Array.from({ length: repeats }, (_, index) =>
+    ['phone', 'laptop'].map(
+      (layout) => `clients-${layout}${index ? '-r' + index : ''}`,
+    ),
+  ).flat();
   for (const layout of [
     'phone',
     'laptop',
@@ -200,8 +209,7 @@ try {
     'expiry-laptop',
     'fleet-phone',
     'fleet-laptop',
-    'clients-phone',
-    'clients-laptop',
+    ...clientLayouts,
   ]) {
     await run('pnpm', [
       '--filter',
@@ -369,7 +377,7 @@ try {
   // Optional Playwright arguments support focused local verification; CI runs every spec.
   await run(
     'pnpm',
-    ['--filter', '@mccarriviera/app', 'test:browser', ...process.argv.slice(2)],
+    ['--filter', '@mccarriviera/app', 'test:browser', ...browserArgs],
     {},
     600,
   );

@@ -1,10 +1,56 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { describe, expect, test } from 'vitest';
 
 const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const compose = read('deploy/compose.local.yml');
 const workflow = read('.github/workflows/ci.yml');
+
+describe('disposable client repeat accounts', () => {
+  const parse = (args: string[]) =>
+    spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import { repeatEach } from './deploy/e2e/playwright-args.mjs';
+         console.log(repeatEach(JSON.parse(process.argv[1])));`,
+        JSON.stringify(args),
+      ],
+      {
+        cwd: new URL('../', import.meta.url),
+        encoding: 'utf8',
+        timeout: 10_000,
+      },
+    );
+
+  test.each([
+    [[], 1],
+    [['clients', 'vehicles', '--project=laptop'], 1],
+    [['clients.spec.ts', '--project=laptop', '--repeat-each=5'], 5],
+    [['--repeat-each', '3', '--project', 'phone', 'clients.spec.ts'], 3],
+  ])('reads the repeat count from %j', (args, count) => {
+    const result = parse(args as string[]);
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe(String(count));
+  });
+
+  test.each(['0', '-1', '1.5', 'many', '9007199254740992'])(
+    'refuses invalid repeat count %s before starting the stack',
+    (value) => {
+      const result = parse(['--repeat-each=' + value]);
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain(
+        '--repeat-each must be a positive safe integer',
+      );
+    },
+  );
+
+  test('refuses a missing repeat count', () => {
+    expect(parse(['--repeat-each']).status).not.toBe(0);
+  });
+});
 
 /** The text of one top-level Compose service, up to the next service. */
 function service(name: string) {
