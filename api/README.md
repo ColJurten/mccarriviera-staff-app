@@ -348,3 +348,64 @@ Offline schema generation does not open a database; an authenticated request
 without an injected service gets 503 `vehicles_unavailable`. Unexpected failures
 return sanitized 500 `internal_error`; session storage outages retain the
 existing 503 behavior.
+
+## Clients (ticket #35, US-030–032)
+
+Under ADR-0007/0011/0013/0019, all client routes require an active staff session
+and send `Cache-Control: no-store`, including errors, warnings and generated
+HEADs. They use shared zod schemas and appear in the generated OpenAPI artifact.
+
+| Method/path              | Input                                               | Result                                                               |
+| ------------------------ | --------------------------------------------------- | -------------------------------------------------------------------- |
+| GET `/api/clients`       | `search`, `page`, `pageSize`                        | 200 `{ items, total, page, pageSize }`                               |
+| POST `/api/clients`      | Client fields, optional `confirmDuplicates` boolean | 201 client record, or 200 `{ outcome: "duplicates", candidates }`    |
+| GET `/api/clients/:id`   | Client UUID                                         | 200 full record, `missingDepartFields`, `documents`, `rentalHistory` |
+| PATCH `/api/clients/:id` | Nonempty partial client fields                      | 200 updated client record                                            |
+
+Search uses literal substrings (including `%` and `_`) across first/last/full
+name, home/local phone, licence and ID number, ignoring case and combining
+accents. It uses PostgreSQL 17 NFD normalization without an extension. Empty
+search lists all clients. Results contain only UUID, first/last name, birth date
+and city, ordered by last name, first name and UUID. Defaults are page 1 and
+page size 25; size is 1–100, page is 1–1,000,000, and search is at most 161
+characters (a full name at its field limits). Count and page share a repeatable
+read transaction.
+
+Creation accepts all US-031 fields at the existing database limits: 80 characters
+for names/address/document/licence text, 40 for phones, 254 for a valid email;
+title is `m | mme`, ID type is `passport | id_card`. Only a nonblank last name
+is required. Other fields may be omitted or null; patches preserve omissions
+and null clears an optional value. Dates use `YYYY-MM-DD` (years 0001–9999), with calendar
+validation and no future birth date (UTC today). Stored calendar dates are
+returned unchanged across server timezones. Staff-entered text is preserved.
+Unknown fields/queries, invalid UUIDs and invalid input return 400
+`invalid_request`; missing valid UUIDs return 404 `not_found`.
+
+Before insertion, the API checks the same first/last name plus a supplied birth
+date, or a supplied matching licence/ID number. Comparisons ignore surrounding
+spaces, case and accents. Missing dates and blank numbers never match each
+other. Candidate summaries have the same shape as search results, with one
+entry per client even if several rules match. The warning inserts nothing and
+creates no audit event. To save anyway, resubmit the fields with
+`confirmDuplicates: true`; this creates a distinct client and merges nothing.
+Edits use last write wins and do not perform duplicate checks.
+
+`missingDepartFields` contains stable field identifiers for first/last name,
+street, postcode, city, licence number, birth date and ID number (R-03).
+Null/empty/whitespace values are missing. Country, second address line and other
+model additions remain optional; the helper imposes no age/licence-age rule
+(R-04). Completeness does not block creation or editing. Signature enforcement
+belongs to the Départ workflow.
+
+`documents` and `rentalHistory` are empty until US-033/034. Their reserved item
+schemas describe document UUID/type/nullable label/creation date/byte size, and
+contract UUID/nullable number/vehicle identity/departure/planned-return/actual-
+return dates/status. There are no storage paths or presigned URLs here;
+documents are accessed by their own IDs through the existing download policy.
+
+Client writes run through `withActor` with the resolved staff UUID; #9 triggers
+store exact before/after values and server time. Editing touches only the client
+record; signed revisions keep their snapshots. Errors use fixed codes and logs
+exclude personal values and raw dependency errors. Offline OpenAPI builds can
+register routes without a database service; an authenticated call then returns
+503 `clients_unavailable`.

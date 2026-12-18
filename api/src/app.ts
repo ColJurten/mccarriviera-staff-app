@@ -14,12 +14,15 @@ import { registerFiles, type Files } from './routes/files.js';
 import { FileFailure } from './uploads.js';
 import { VehicleFailure, type Vehicles } from './vehicles.js';
 import { registerVehicles } from './routes/vehicles.js';
+import { ClientFailure, type Clients } from './clients.js';
+import { registerClients } from './routes/clients.js';
 
 export async function buildApp(
   options: HealthOptions & {
     auth?: Authentication;
     files?: Files;
     vehicles?: Vehicles;
+    clients?: Clients;
     trustedProxyIp?: string | undefined;
   },
   logStream?: { write: (text: string) => void },
@@ -54,7 +57,8 @@ export async function buildApp(
     if (
       error instanceof AuthFailure ||
       error instanceof FileFailure ||
-      error instanceof VehicleFailure
+      error instanceof VehicleFailure ||
+      error instanceof ClientFailure
     )
       return reply.code(error.status).send({ error: error.code });
     const validation = (error as { validation?: unknown }).validation;
@@ -83,5 +87,6 @@ export async function buildApp(
   registerAuth(app, options.auth);
   registerFiles(app, options.files);
   registerVehicles(app, options.vehicles);
+  registerClients(app, options.clients);
   return { app, routes };
 }

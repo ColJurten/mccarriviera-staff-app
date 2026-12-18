@@ -531,3 +531,30 @@ A person must still check `https://localhost` and staging
 widths, and real touch pull-to-refresh in iOS Safari and Android Chrome. Confirm
 keyboard/modal focus, French labels, control targets, wrapping and no horizontal
 overflow. These checks do not require or authorize a production deployment.
+
+## Client API (ticket #35, US-030–032)
+
+Shared tests exercise every field limit, strict/nonempty patches, optional/null
+values, real calendar dates, server-time future-birth rejection (including today
+with a fixed clock), query bounds, UUIDs and concrete future collection items.
+The pure completeness tests remove each R-03 field and check null/blank handling
+and optional model fields. Injected routes cover the six methods including
+HEADs, actual session hooks, validation/actor forwarding, duplicate confirmation,
+maximum Unicode bodies, no-store responses and privacy across warnings/errors.
+The OpenAPI test compares the committed artifact with offline generation.
+
+Run `pnpm check` and, on the migrated disposable PostgreSQL 17/Garage stack,
+`pnpm --filter @mccarriviera/api test:integration`. Database suites must finish
+before API integration, since they temporarily reverse migrations. The client
+integration cases use real restricted-role HTTP writes and native/web staff
+sessions to check each search key (case, accents and decomposed accents), literal
+wildcards, empty-query ordering, ties/pagination, minimal/all-field creation,
+each duplicate rule and explicit confirmed insertion, no audit on warnings,
+full/nullable reads, every editable field, last-write-wins audits, failed-write
+rollback and unchanged signed client snapshots. They compare full stored rows
+with audit before/after values, and exercise anonymous/pending-factor/expired/
+revoked/inactive sessions plus browser Origin protection. Captured logs exclude
+synthetic client values. Run the focused client integration file with
+`TZ=Pacific/Auckland` as well to check calendar-date round trips independently
+of the server timezone. This API slice introduces no screens; browser/device
+acceptance belongs to the web ticket.

@@ -10,6 +10,24 @@ const ok = async () => {};
 const options = { database: ok, storage: ok, timeoutMs: 50 };
 
 describe('route inventory', () => {
+  it('protects the complete client route inventory including generated HEADs', async () => {
+    const { app, routes } = await buildApp(options);
+    try {
+      await app.ready();
+      const clients = routes.filter((r) => r.url.startsWith('/api/clients'));
+      expect(clients.map((r) => `${r.method} ${r.url}`).sort()).toEqual([
+        'GET /api/clients',
+        'GET /api/clients/:id',
+        'HEAD /api/clients',
+        'HEAD /api/clients/:id',
+        'PATCH /api/clients/:id',
+        'POST /api/clients',
+      ]);
+      expect(clients.every((r) => r.sessionCheck)).toBe(true);
+    } finally {
+      await app.close();
+    }
+  });
   it('protects the complete vehicle route inventory including generated HEADs', async () => {
     const { app, routes } = await buildApp(options);
     try {

@@ -23,6 +23,7 @@ export const errorResponseSchema = z.strictObject({
     'upload_not_committed',
     'invalid_file_key',
     'vehicles_unavailable',
+    'clients_unavailable',
     'vehicle_plate_exists',
     'vehicle_rented',
     'vehicle_status_conflict',

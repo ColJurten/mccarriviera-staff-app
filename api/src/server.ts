@@ -6,6 +6,7 @@ import { createAuthentication } from './auth.js';
 import { createUploads } from './uploads.js';
 import { createFileDownloads } from './file-downloads.js';
 import { createVehicles } from './vehicles.js';
+import { createClients } from './clients.js';
 
 try {
   const config = readConfig();
@@ -21,6 +22,7 @@ try {
     trustedProxyIp: config.TRUSTED_PROXY_IP,
     auth: createAuthentication(database.db, config),
     vehicles: createVehicles(database.db),
+    clients: createClients(database.db),
     files: {
       uploads: createUploads(database.db, storage),
       downloads: createFileDownloads(database.db, storage),
