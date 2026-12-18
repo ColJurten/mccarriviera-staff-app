@@ -112,6 +112,8 @@ const folded = (value: ReturnType<typeof sql>) =>
   sql<string>`lower(regexp_replace(normalize(${value}, NFD), '[' || chr(768) || '-' || chr(879) || ']', '', 'g'))`;
 const comparable = (value: ReturnType<typeof sql>) =>
   folded(sql`btrim(coalesce(${value}, ''))`);
+const comparableNumber = (value: ReturnType<typeof sql>) =>
+  sql<string>`translate(${comparable(value)}, ' -./', '')`;
 const summaryColumns = [
   'id',
   'first_name',
@@ -130,21 +132,34 @@ export function createClients(db: Kysely<DB>) {
         .execute(async (trx) => {
           let rows = trx.selectFrom('clients');
           if (query.search) {
-            const needle = folded(sql`${query.search}::text`);
+            const numberNeedle = comparableNumber(sql`${query.search}::text`);
             rows = rows.where((eb) =>
               eb.or([
-                ...[
-                  'first_name',
-                  'last_name',
-                  'phone',
-                  'local_phone',
-                  'licence_number',
-                  'id_doc_number',
-                ].map(
-                  (column) =>
-                    sql<boolean>`strpos(${folded(sql`coalesce(${sql.ref(column)}, '')`)}, ${needle}) > 0`,
+                eb.and(
+                  query.search.split(/\s+/).map((word) => {
+                    const needle = folded(sql`${word}::text`);
+                    return eb.or(
+                      ['first_name', 'last_name'].map(
+                        (column) =>
+                          sql<boolean>`strpos(${folded(sql`coalesce(${sql.ref(column)}, '')`)}, ${needle}) > 0`,
+                      ),
+                    );
+                  }),
                 ),
-                sql<boolean>`strpos(${folded(sql`concat_ws(' ', first_name, last_name)`)}, ${needle}) > 0`,
+                eb.and([
+                  sql<boolean>`${numberNeedle} <> ''`,
+                  eb.or(
+                    [
+                      'phone',
+                      'local_phone',
+                      'licence_number',
+                      'id_doc_number',
+                    ].map(
+                      (column) =>
+                        sql<boolean>`strpos(${comparableNumber(sql`${sql.ref(column)}`)}, ${numberNeedle}) > 0`,
+                    ),
+                  ),
+                ]),
               ]),
             );
           }
@@ -180,10 +195,12 @@ export function createClients(db: Kysely<DB>) {
             ['licence_number', input.licenceNumber],
             ['id_doc_number', input.idDocNumber],
           ] as const) {
-            if (value?.trim())
+            if (value?.trim()) {
+              const needle = comparableNumber(sql`${value}::text`);
               matches.push(
-                sql<boolean>`${comparable(sql`${sql.ref(column)}`)} = ${comparable(sql`${value}::text`)}`,
+                sql<boolean>`${needle} <> '' and ${comparableNumber(sql`${sql.ref(column)}`)} = ${needle}`,
               );
+            }
           }
           if (matches.length) {
             const candidates = await trx

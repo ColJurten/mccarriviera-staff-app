@@ -362,10 +362,18 @@ HEADs. They use shared zod schemas and appear in the generated OpenAPI artifact.
 | GET `/api/clients/:id`   | Client UUID                                         | 200 full record, `missingDepartFields`, `documents`, `rentalHistory` |
 | PATCH `/api/clients/:id` | Nonempty partial client fields                      | 200 updated client record                                            |
 
-Search uses literal substrings (including `%` and `_`) across first/last/full
-name, home/local phone, licence and ID number, ignoring case and combining
-accents. It uses PostgreSQL 17 NFD normalization without an extension. Empty
-search lists all clients. Results contain only UUID, first/last name, birth date
+Search uses literal substrings (including `%` and `_`), ignoring case and
+combining accents with PostgreSQL 17 NFD normalization without an extension.
+Names match when every whitespace-separated search word occurs in either the
+first or last name, in any order: `Dupont Jean`, `jean dupont`, `DUPONT` and
+`dup je` all find Jean Dupont. A word absent from both names excludes that name
+match. Alternatively, home/local phone, licence and ID numbers match after
+removing spaces, hyphens, dots and slashes from both the search and stored
+value. For example, `06 12 34 56 78`, `06.12.34.56.78` and `0612345678` match
+each other. Separator-only searches cannot match through number fields; name
+punctuation remains literal. There is no country-prefix conversion. These rules
+(ticket #64, US-030/031) affect comparisons only; stored values stay as typed.
+Empty search lists all clients. Results contain only UUID, first/last name, birth date
 and city, ordered by last name, first name and UUID. Defaults are page 1 and
 page size 25; size is 1–100, page is 1–1,000,000, and search is at most 161
 characters (a full name at its field limits). Count and page share a repeatable
@@ -382,9 +390,11 @@ Unknown fields/queries, invalid UUIDs and invalid input return 400
 `invalid_request`; missing valid UUIDs return 404 `not_found`.
 
 Before insertion, the API checks the same first/last name plus a supplied birth
-date, or a supplied matching licence/ID number. Comparisons ignore surrounding
-spaces, case and accents. Missing dates and blank numbers never match each
-other. Candidate summaries have the same shape as search results, with one
+date, or a supplied matching licence/ID number. Name comparisons ignore surrounding
+spaces, case and accents. Licence/ID equality uses the same separator removal,
+case and accent folding as number search. Missing dates and numbers that are
+blank or empty after separator removal never supply a duplicate criterion.
+Candidate summaries have the same shape as search results, with one
 entry per client even if several rules match. The warning inserts nothing and
 creates no audit event. To save anyway, resubmit the fields with
 `confirmDuplicates: true`; this creates a distinct client and merges nothing.

@@ -22,8 +22,12 @@ As a staff member, I want to search clients by name, phone, licence or ID number
 ## API implementation (ticket #35)
 
 `GET /api/clients` provides session-protected, paginated literal search by
-first/last/full name, home/local phone, licence and ID number, ignoring case and
-accents. Empty search lists by last name, first name and UUID. Summaries contain
+name, home/local phone, licence and ID number, ignoring case and accents.
+Ticket #64 makes every whitespace-separated name word match either the first
+or last name in any order, including partial words. Number comparisons remove
+spaces, hyphens, dots and slashes on both sides; separator-only searches do not
+match through number fields. Entered values stay unchanged. Empty search lists
+by last name, first name and UUID. Summaries contain
 UUID, first/last name, birth date and city; `GET /api/clients/:id` returns the full
 record and typed empty document/history collections for US-033/034. All responses
 use no-store. See [the API contract](../../api/README.md#clients-ticket-35-us-030032)
