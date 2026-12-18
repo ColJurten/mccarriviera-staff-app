@@ -83,6 +83,6 @@ export function ClientProvider({ children }: { children: ReactNode }) {
 }
 export function useClients() {
   const value = useContext(ClientsContext);
-  if (!value) throw new Error('Missing fleet provider');
+  if (!value) throw new Error('Missing client provider');
   return value;
 }

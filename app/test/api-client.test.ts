@@ -348,3 +348,89 @@ test.each(['list', 'create'] as const)(
     await expect(pending).rejects.toMatchObject({ kind: 'cancelled' });
   },
 );
+
+test('client list/detail and both create outcomes validate shared schemas, edit sends only the patch', async () => {
+  const { client } = await import('./client-fixture');
+  const list = {
+    items: [
+      {
+        id: client.id,
+        firstName: client.firstName,
+        lastName: client.lastName,
+        city: client.city,
+        birthDate: client.birthDate,
+      },
+    ],
+    page: 1,
+    pageSize: 25,
+    total: 1,
+  };
+  const detail = {
+    ...client,
+    missingDepartFields: [],
+    documents: [],
+    rentalHistory: [],
+  };
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(list))
+    .mockResolvedValueOnce(Response.json(detail))
+    .mockResolvedValueOnce(
+      Response.json({ outcome: 'duplicates', candidates: list.items }),
+    )
+    .mockResolvedValueOnce(Response.json(client, { status: 201 }))
+    .mockResolvedValueOnce(Response.json({ ...client, email: null }));
+  const api = createApiClient(vi.fn(), fetcher);
+  await expect(
+    api.listClients({ search: 'Étoile Camille &+', page: 1 }),
+  ).resolves.toEqual(list);
+  expect(
+    Object.fromEntries(
+      new URL(fetcher.mock.calls[0]![0], 'https://example.test').searchParams,
+    ),
+  ).toEqual({ search: 'Étoile Camille &+', page: '1', pageSize: '25' });
+  await expect(api.getClient(client.id)).resolves.toEqual(detail);
+  await expect(
+    api.createClient({ lastName: client.lastName }),
+  ).resolves.toMatchObject({ outcome: 'duplicates' });
+  await expect(
+    api.createClient({ lastName: client.lastName, confirmDuplicates: true }),
+  ).resolves.toEqual(client);
+  expect(JSON.parse(fetcher.mock.calls[3]![1].body)).toEqual({
+    lastName: client.lastName,
+    confirmDuplicates: true,
+  });
+  await api.editClient(client.id, { email: null });
+  expect(JSON.parse(fetcher.mock.calls[4]![1].body)).toEqual({ email: null });
+  for (const [, init] of fetcher.mock.calls)
+    expect(init).toMatchObject({ cache: 'no-store', credentials: 'include' });
+  expect(() => api.getClient('bad')).toThrow(ApiError);
+  await expect(
+    api.listClients({ search: 'a'.repeat(162) }),
+  ).rejects.toMatchObject({ kind: 'request' });
+  await expect(api.editClient(client.id, {})).rejects.toMatchObject({
+    kind: 'request',
+  });
+  await expect(api.createClient({ lastName: '' })).rejects.toMatchObject({
+    kind: 'request',
+  });
+  expect(fetcher).toHaveBeenCalledTimes(5);
+});
+test('client success bodies and duplicate summaries are checked without retaining invalid response values', async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValue(
+      Response.json({ outcome: 'duplicates', candidates: [] }),
+    );
+  const api = createApiClient(vi.fn(), fetcher);
+  await expect(
+    api.createClient({ lastName: 'Synthétique' }),
+  ).rejects.toMatchObject({
+    kind: 'invalid-response',
+    message: 'API request failed',
+  });
+  fetcher.mockResolvedValue(Response.json({ privateValue: 'PRIVATE' }));
+  await expect(
+    api.getClient('00000000-0000-4000-9000-000000000650'),
+  ).rejects.toMatchObject({ kind: 'invalid-response' });
+});
