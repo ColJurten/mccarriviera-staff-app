@@ -113,3 +113,76 @@ test('sign-out discards an in-flight creation and its late duplicate warning', a
   await expect(page.getByTestId('client-duplicates-scrim')).toHaveCount(0);
   expect(await storageState(page)).toEqual(emptyStorage);
 });
+
+test('client draft and its input nodes survive layout changes; fields declare input modes', async ({
+  page,
+}) => {
+  await page.goto('/clients/new');
+  await field(page, 'Nom').fill('ResizeSynthetic65');
+  await field(page, 'E-mail').fill('resize@example.test');
+  const name = await field(page, 'Nom').elementHandle();
+  for (const width of [390, 900, 799, 800]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect(field(page, 'Nom')).toHaveValue('ResizeSynthetic65');
+    expect(
+      await name!.evaluate(
+        (node) => node === document.querySelector('input[aria-label="Nom"]'),
+      ),
+    ).toBe(true);
+    await expect(field(page, 'E-mail')).toHaveValue('resize@example.test');
+  }
+  await expect(field(page, 'Téléphone')).toHaveAttribute('inputmode', 'tel');
+  await expect(field(page, 'Date de naissance')).toHaveAttribute(
+    'inputmode',
+    'numeric',
+  );
+  expect(await storageState(page)).toEqual(emptyStorage);
+});
+
+test('duplicate window retains the page, traps focus, supports Escape and disables confirmation offline', async ({
+  page,
+  context,
+}) => {
+  await page.route('**/api/clients', (route) =>
+    route.fulfill({
+      json: {
+        outcome: 'duplicates',
+        candidates: [
+          {
+            id: clientId,
+            firstName: record.firstName,
+            lastName: record.lastName,
+            city: record.city,
+            birthDate: record.birthDate,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/clients/new');
+  await field(page, 'Nom').fill('ModalSynthetic65');
+  await button(page, 'Enregistrer').click();
+  const modal = page.getByRole('dialog', {
+    name: 'Clients similaires',
+    exact: true,
+  });
+  await expect(modal).toBeVisible();
+  expect(
+    await page
+      .getByTestId('client-duplicates-scrim')
+      .evaluate((node) => getComputedStyle(node).backgroundColor),
+  ).toMatch(/^rgba\(/);
+  await button(page, 'Revenir au formulaire').focus();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Créer quand même')).toBeFocused();
+  await context.setOffline(true);
+  await expect(modal.getByText(/Une connexion est nécessaire/)).toBeVisible();
+  await expect(button(page, 'Créer quand même')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(modal).toHaveCount(0);
+  await expect(field(page, 'Nom')).toHaveValue('ModalSynthetic65');
+  await expect(button(page, 'Enregistrer')).toBeDisabled();
+  await context.setOffline(false);
+  await expect(button(page, 'Enregistrer')).toBeEnabled();
+  expect(await storageState(page)).toEqual(emptyStorage);
+});
