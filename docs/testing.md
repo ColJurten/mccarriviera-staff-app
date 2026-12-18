@@ -594,7 +594,9 @@ verify the exact entered strings, and captured logs exclude the new values.
 ## Client web (ticket #65, US-030–032)
 
 Run `pnpm check` for the workspace checks and
-`pnpm --filter @mccarriviera/deploy test:stack` for the disposable browser stack.
+`timeout --signal=TERM --kill-after=60 900 pnpm --filter @mccarriviera/deploy test:stack`
+for the disposable browser stack. The expanded serial suite has a 600-second
+browser limit within the 900-second stack limit, including image builds and cleanup.
 The unit test plan covers typed API responses (including duplicate warnings),
 calendar dates, shared validation, changed fields and explicit nulls, draft
 retention, session cleanup and late replies.

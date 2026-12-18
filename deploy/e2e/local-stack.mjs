@@ -371,7 +371,7 @@ try {
     'pnpm',
     ['--filter', '@mccarriviera/app', 'test:browser', ...process.argv.slice(2)],
     {},
-    420,
+    600,
   );
   await compose('stop', 'api');
   const unavailable = await get('/api/health');
