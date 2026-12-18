@@ -590,3 +590,36 @@ Tests keep `%`, `_`, quotes and SQL-looking text literal in names and number
 fields. Duplicate warnings leave row/audit counts unchanged; explicit
 confirmation creates a distinct attributed record. Detail and database reads
 verify the exact entered strings, and captured logs exclude the new values.
+
+## Client web (ticket #65, US-030–032)
+
+Run `pnpm check` for the workspace checks and
+`pnpm --filter @mccarriviera/deploy test:stack` for the disposable browser stack.
+The unit test plan covers typed API responses (including duplicate warnings),
+calendar dates, shared validation, changed fields and explicit nulls, draft
+retention, session cleanup and late replies.
+
+At 390 and 1440 px, use `app/e2e/clients.spec.ts` and
+`app/e2e/clients-acceptance.spec.ts` against the real local API and database.
+`deploy/e2e/client-fixtures.sql` supplies invented clients, including namesakes,
+incomplete records and enough rows for pagination. Use synthetic data only.
+
+- Search names in either order and without accents, spaced phone numbers,
+  licence and ID numbers. Distinguish namesakes by birth date and city.
+  Check paging, responsive record selection and « Nouveau client » with no matches.
+- Start from Home’s + menu and Clients. Save with only Nom and with every field.
+  Reject a future birth date. Exercise all three duplicate choices, including
+  cancelling and confirming draft loss before opening a candidate.
+- Edit and clear a field. Complete the missing Départ fields and check that
+  the notice disappears. Check refresh, the offline banner and disabled writes.
+  Inspect the page URL for search text and local storage, session storage and
+  IndexedDB for client data after the journey and session loss.
+- Check compact client and vehicle add buttons on the title row at both widths
+  and compact back and refresh controls on wide vehicle records. Keep the
+  full-width checks for Départ, Retour and « Enregistrer » in the vehicle suite.
+
+Manual verification remains pending on `https://localhost` and
+`https://stg.renotech.work` in a laptop browser and a real phone browser.
+Repeat the journeys with synthetic records, checking keyboard types, autofill,
+draft preservation on resize, foreground refresh and sign-out. The installed
+iPhone check follows in the native phase (ADR-0025).

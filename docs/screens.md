@@ -2,7 +2,8 @@
 
 Expo Router owns navigation. The route groups `(shell)` and `(flows)` do not
 appear in URLs. The shell and flows require an API-confirmed session at startup. Home and the vehicle screens use the authenticated vehicle API (ticket #59,
-US-020–025). Clients, contracts and handover flows remain French placeholders
+US-020–025). Clients uses the authenticated client API (#65, US-030–032).
+Contracts and handover flows remain French placeholders
 with synthetic `/demo` links. Sign-in and Settings are implemented for the web
 (US-010/US-015, ticket #41).
 Loss of an accepted session, sign-out or local session expiry clears memory, cancels requests and unmounts
@@ -20,6 +21,8 @@ errors never expose API bodies or account status.
 | `/vehicles/:id/edit` | `(shell)/vehicles/[id]/edit.tsx` | Modifier le véhicule |
 | `/vehicles/:id` | `(shell)/vehicles/[id].tsx` | Fiche véhicule |
 | `/clients` | `(shell)/clients/index.tsx` | Clients |
+| `/clients/new` | `(shell)/clients/new.tsx` | Nouveau client |
+| `/clients/:id/edit` | `(shell)/clients/[id]/edit.tsx` | Modifier le client |
 | `/clients/:id` | `(shell)/clients/[id].tsx` | Fiche client |
 | `/contracts` | `(shell)/contracts/index.tsx` | Contrats |
 | `/contracts/:id` | `(shell)/contracts/[id].tsx` | Détail du contrat |
@@ -65,6 +68,10 @@ flowchart TD
   Vehicles --> NewVehicle["/vehicles/new · Nouveau véhicule"]
   Vehicle --> EditVehicle["/vehicles/:id/edit · Modifier le véhicule"]
   Vehicles <--> Vehicle["/vehicles/:id · Fiche véhicule"]
+  Home --> NewClient["/clients/new · Nouveau client"]
+  Clients --> NewClient
+  NewClient --> Client
+  Client <--> EditClient["/clients/:id/edit · Modifier le client"]
   Clients <--> Client["/clients/:id · Fiche client"]
   Contracts <--> Contract["/contracts/:id · Détail du contrat"]
   Settings --> SignIn["/sign-in · Connexion"]
@@ -99,7 +106,12 @@ generic catalogue feedback inside the sign-in card.
 Home shows the active fleet below Départ/Retour, as cards below 800 px and a
 five-column table above. Compact 44 px Ajouter (plus icon) and Actualiser buttons
 sit to the right of Votre flotte at both widths. The add menu offers Nouveau
-véhicule and a disabled Nouveau client. Véhicules supports server search, five filters, four explicit
+véhicule and Nouveau client. Ticket #65 places compact « Nouveau véhicule »
+at the right of the Véhicules title at both widths. On wide records,
+« Revenir à la liste » and « Actualiser » are compact too. Départ, Retour and
+« Enregistrer » stay full width.
+
+Véhicules supports server search, five filters, four explicit
 sorts plus the API default, directions and 25-row pagination. The list remains
 beside a selected detail on wide screens; narrow details have their own route.
 Search/filter/page selection stays in memory across these routes. Overdue
@@ -148,3 +160,34 @@ requests keep the previous rows in memory with a loading notice until the next
 response; pagination waits for that response. Filter, sort and fuel buttons
 expose their pressed state to assistive technology; the add menu and phone
 criteria toggle expose their expanded state.
+
+## Clients on the web (ticket #65, US-030–032)
+
+« Nouveau client » sits at the right of the Clients title as a compact button
+at both widths, even with no matches. Home’s + menu opens the same form.
+After 300 ms without typing, the typed API client searches names in either
+order, phone, licence or ID number. An empty search lists clients by surname,
+25 per page. Rows show NOM Prénom, birth date and city. At 800 px and above
+the record opens beside the list. Below 800 px it opens on its own.
+
+The record groups Identité, Coordonnées, Adresse, Adresse locale, Permis and
+Pièce d’identité. Empty values show « — ». Age appears beside the birth date
+without warnings or restrictions (R-04). When `missingDepartFields` has entries,
+« À compléter avant un départ » lists their French labels in the attention
+colour. Staff can still save. Documents and Historique des locations have
+empty states only (US-033/034). Départ selection and deletion or anonymisation
+(US-094) remain separate work.
+
+Add and edit use the same form and shared schemas. Only Nom is required.
+Country labels stay neutral (R-03 Q3). A duplicate warning keeps the draft open
+while staff return to it, confirm a separate creation or confirm discarding
+the draft to open a candidate. Edits send only changed fields. Clearing an
+optional value sends `null`. Signed contracts keep their snapshots (ADR-0007).
+Saving opens the resulting record.
+
+Client queries refresh on request, foreground, reconnect and successful writes.
+Offline, the banner appears and writes are disabled (ADR-0005). Search and page
+stay in memory across client routes. Search text stays out of page URLs.
+Client fields disable autofill. Personal values stay out of logs and browser
+storage. Sign-out or a 401 clears records, drafts and duplicate candidates
+(ADR-0013/0021). Labels and errors use the French catalogue (ADR-0011).
