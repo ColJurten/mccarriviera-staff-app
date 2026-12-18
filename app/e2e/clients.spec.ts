@@ -93,9 +93,16 @@ test('US-030–032: real client search, records, creation, duplicates and edits'
   await expect(detail.getByText('Solbourg', { exact: true })).toBeVisible();
   expect(writes.at(-1)).toEqual({ street: null, city: 'Solbourg' });
   await page.getByRole('link', { name: 'Revenir à la liste' }).click();
-  const title = page.getByRole('heading', { name: 'Clients', exact: true });
-  const add = button(page, 'Nouveau client');
+  // Measure only once the list screen has replaced the record screen: on a
+  // phone the outgoing record screen briefly keeps its own title row.
+  await expect(page).toHaveURL(/\/clients$/);
+  await expect(list).toBeVisible();
+  const title = page
+    .getByRole('heading', { name: 'Clients', exact: true })
+    .filter({ visible: true });
+  const add = button(page, 'Nouveau client').filter({ visible: true });
   await expect(add).toBeVisible();
+  await expect(title).toBeVisible();
   const a = (await add.boundingBox())!,
     t = (await title.boundingBox())!;
   expect(a.width).toBeLessThan(230);
