@@ -67,6 +67,10 @@ export function Action({
   disabled = false,
   selected,
   label,
+  compact = false,
+  icon,
+  count,
+  expanded,
 }: {
   text: TranslationKey;
   href?: Href;
@@ -75,9 +79,14 @@ export function Action({
   disabled?: boolean;
   selected?: boolean;
   label?: TranslationKey;
+  compact?: boolean;
+  icon?: ReactNode;
+  count?: number;
+  expanded?: boolean;
 }) {
   const buttonStyle = StyleSheet.flatten([
     styles.button,
+    compact && styles.compactButton,
     secondary && styles.secondaryButton,
     disabled && styles.pressed,
   ]);
@@ -86,10 +95,12 @@ export function Action({
       disabled={disabled}
       accessibilityLabel={label ? t(label) : undefined}
       aria-pressed={href ? undefined : selected}
+      aria-expanded={expanded}
       onPress={onPress}
       accessibilityState={{
         disabled,
         ...(selected === undefined ? {} : { selected }),
+        ...(expanded === undefined ? {} : { expanded }),
       }}
       accessibilityRole={href ? 'link' : 'button'}
       style={
@@ -99,10 +110,20 @@ export function Action({
               StyleSheet.flatten([buttonStyle, pressed && styles.pressed])
       }
     >
+      {icon && (
+        <View
+          aria-hidden
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {icon}
+        </View>
+      )}
       <Text
         style={[styles.buttonText, secondary && styles.secondaryButtonText]}
       >
         {t(text)}
+        {!!count && `${t('vehicle.separator')}${count}`}
       </Text>
     </Pressable>
   );
@@ -177,6 +198,14 @@ export const styles = StyleSheet.create({
   secondaryButton: {
     backgroundColor: theme.colors.card,
     borderColor: theme.colors.borderGold,
+  },
+  compactButton: {
+    height: theme.size.target,
+    minWidth: theme.size.target,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    gap: theme.space.sm,
+    paddingVertical: 0,
   },
   buttonText: {
     color: theme.colors.onAccent,

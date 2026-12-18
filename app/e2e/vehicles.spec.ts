@@ -9,6 +9,7 @@ import {
   watchStorage,
 } from './auth-fixtures';
 import {
+  expandCriteria,
   archivedId,
   detail,
   fleet,
@@ -26,27 +27,31 @@ async function criteria(
   work: () => Promise<unknown>,
   params: Record<string, string>,
 ) {
-  const result = page.waitForResponse((response) => {
-    const url = new URL(response.url());
-    return (
-      url.pathname === '/api/vehicles' &&
-      Object.entries(params).every(
-        ([key, value]) => url.searchParams.get(key) === value,
-      )
+  return test.step(`List criteria ${JSON.stringify(params)}`, async () => {
+    const result = page.waitForResponse(
+      (response) => {
+        const url = new URL(response.url());
+        return (
+          url.pathname === '/api/vehicles' &&
+          Object.entries(params).every(
+            ([key, value]) => url.searchParams.get(key) === value,
+          )
+        );
+      },
+      { timeout: 10_000 },
     );
+    const [response] = await Promise.all([result, work()]);
+    expect(response.status()).toBe(200);
+    const data = await response.json();
+    if (data.items.length)
+      await expect(
+        page
+          .getByTestId('fleet-list')
+          .locator('[data-testid^="vehicle-row-"]')
+          .first(),
+      ).toHaveAttribute('data-testid', `vehicle-row-${data.items[0].id}`);
+    return data;
   });
-  await work();
-  const response = await result;
-  expect(response.status()).toBe(200);
-  const data = await response.json();
-  if (data.items.length)
-    await expect(
-      page
-        .getByTestId('fleet-list')
-        .locator('[data-testid^="vehicle-row-"]')
-        .first(),
-    ).toHaveAttribute('data-testid', `vehicle-row-${data.items[0].id}`);
-  return data;
 }
 async function fillVehicle(page: Page, plate: string) {
   await page.getByLabel('Immatriculation', { exact: true }).fill(plate);
@@ -125,6 +130,7 @@ test('real fleet API: home, search, every filter/sort, paging, add, duplicate, e
   await criteria(page, () => page.getByLabel(searchLabel).fill(''), {
     search: '',
   });
+  await expandCriteria(page);
   for (const [label, status, expected] of [
     ['Disponible', 'available', vehicleId],
     ['En cours', 'rented', rentedId],
@@ -178,6 +184,7 @@ test('real fleet API: home, search, every filter/sort, paging, add, duplicate, e
     .getByTestId('vehicle-detail')
     .getByRole('link', { name: 'Revenir à la liste', exact: true })
     .click();
+  await expandCriteria(page);
   for (const [label, sort] of [
     ['Immatriculation', 'plate'],
     ['Modèle', 'model'],
@@ -216,7 +223,8 @@ test('real fleet API: home, search, every filter/sort, paging, add, duplicate, e
   );
   await criteria(
     page,
-    () => page.getByRole('button', { name: 'Continuer', exact: true }).click(),
+    () =>
+      page.getByRole('button', { name: 'Page suivante', exact: true }).click(),
     { page: '2' },
   );
   await expect(page.getByText('Page 2 sur 2', { exact: true })).toBeVisible();
@@ -320,7 +328,10 @@ test('real fleet API: home, search, every filter/sort, paging, add, duplicate, e
       pane.getByRole('button', { name: action, exact: true }),
     ).toBeVisible();
     await pane.getByRole('button', { name: action, exact: true }).click();
-    await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: action, exact: true })
+      .click();
     await expect(
       pane.getByText(action === 'Archiver' ? 'Archivé' : 'Disponible', {
         exact: true,
@@ -423,10 +434,15 @@ test('rented edit omits read-only values, transition conflict refreshes and offl
       ),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Confirmer', exact: true }),
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Archiver', exact: true }),
   ).toBeDisabled();
   await context.setOffline(false);
-  await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Archiver', exact: true })
+    .click();
   await expect(pane.getByText(/Le statut du véhicule a changé/)).toBeVisible();
   await expect(pane.getByText('En cours', { exact: true })).toBeVisible();
   expect(reads).toBeGreaterThan(before);
@@ -653,15 +669,24 @@ test('archiving the final row of a page returns the list to a valid page', async
     return route.fulfill({ json: { ...vehicle, status: 'archived' } });
   });
   await page.goto('/vehicles');
-  await page.getByRole('button', { name: 'Continuer', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Page suivante', exact: true })
+    .click();
   await expect(page.getByText('Page 2 sur 2', { exact: true })).toBeVisible();
   await page.getByTestId(`vehicle-row-${vehicleId}`).click();
   const pane = page.getByTestId('vehicle-detail');
   await pane.getByRole('button', { name: 'Archiver', exact: true }).click();
-  await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Archiver', exact: true })
+    .click();
   await expect(pane.getByText('Archivé', { exact: true })).toBeVisible();
   await pane
     .getByRole('link', { name: 'Revenir à la liste', exact: true })
     .click();
-  await expect(page.getByText('Page 1 sur 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Page 1 sur 1', { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Page suivante', exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByTestId(`vehicle-row-${vehicleId}`)).toBeVisible();
 });

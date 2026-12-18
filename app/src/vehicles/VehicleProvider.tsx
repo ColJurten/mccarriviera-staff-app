@@ -5,6 +5,8 @@ import {
   useEffect,
   useState,
   type ReactNode,
+  type Dispatch,
+  type SetStateAction,
 } from 'react';
 import type { VehicleListQuery } from '@mccarriviera/shared';
 import { ApiError } from '../api/client';
@@ -18,7 +20,7 @@ const FleetContext = createContext<{
   refresh: () => Promise<void>;
   refreshing: boolean;
   listQuery: VehicleListQuery;
-  setListQuery: (query: VehicleListQuery) => void;
+  setListQuery: Dispatch<SetStateAction<VehicleListQuery>>;
 } | null>(null);
 export function VehicleProvider({ children }: { children: ReactNode }) {
   const { environment } = useApiEnvironment();

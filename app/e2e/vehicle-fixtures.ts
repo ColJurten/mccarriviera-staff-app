@@ -101,3 +101,20 @@ export async function fleetSignIn(page: Page, layout: string) {
     page.getByRole('heading', { name: 'Bienvenue à bord' }),
   ).toBeVisible();
 }
+
+export async function expandCriteria(page: Page) {
+  await expect(
+    page.getByLabel('Rechercher par immatriculation ou modèle', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  const toggle = page.getByRole('button', { name: /^Filtres et tri/ });
+  if (
+    (await toggle.count()) &&
+    (await toggle.getAttribute('aria-expanded')) === 'false'
+  )
+    await toggle.click();
+  await expect(
+    page.getByRole('button', { name: 'Tous', exact: true }),
+  ).toBeVisible();
+}

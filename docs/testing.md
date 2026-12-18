@@ -453,6 +453,12 @@ They assert no automatic schema reversal or volume removal, retained successful
 migration state, restored previous image/configuration and sanitized output.
 The real stack complements these isolated transaction tests.
 
+The first-start failure/retry case runs the deployment CLI three times, including
+all failed health probes. It uses a bounded 10-second test deadline, like the
+other longer process cases, to allow subprocess startup alongside the app's DOM
+tests in `pnpm check`. Each CLI invocation retains its own 10-second timeout;
+deployment health/retry behaviour and assertions are unchanged.
+
 A person must complete #44 and follow the [staging deployment guide](../deploy/README.md#staging-pull-deployment-us-004-part-2b-ticket-43)
 for real private GHCR access, Cloudflare's edge header handling and HTTPS,
 Scaleway policy enforcement, first start, merge/redeploy and compatible rollback.
@@ -525,6 +531,21 @@ damages survive resizing. Delayed responses verify that search/filter/sort/page
 requests keep the previous rows visible, show loading feedback and wait before
 paging again. Browser assertions cover pressed filter/sort/fuel states and the
 catalogue name Ajouter for the + menu; new vehicles require explicit fuel entry.
+
+Ticket #62 extends the same specs at phone (390 × 844) and laptop (1440 × 1000)
+widths. Geometry assertions check the compact 44 px Home actions beside Votre
+flotte, the unchanged full-width card/form actions, and the first default phone
+row inside the unobscured scroll viewport with scrollTop zero. Tests cover folded
+criteria, the non-default status/sort/direction count, resizing and retained
+selections. A browser clock verifies that rapid AB-123 typing sends one request
+after 300 ms, keeps previous rows while loading, preserves immediate filter/sort
+changes and cancels typing on unmount. Mocked totals 0/1/25 hide paging; 26 rows
+exercise Page suivante and Page précédente. Form checks assert the revised
+mileage message and reject spaces, decimals and the integer overflow before any
+POST. Archive/restore checks cover the visible page beneath the translucent
+scrim, opaque panel, named confirmation, modal focus, Escape/cancel, offline
+feedback and storage instrumentation. Existing real-API/conflict journeys use
+the new labels and expand phone criteria before choosing them.
 
 A person must still check `https://localhost` and staging
 (`https://stg.renotech.work`) in current Chrome, Edge, Firefox and Safari at both

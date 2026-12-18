@@ -145,9 +145,12 @@ test('Add: fuel type defaults to unleaded 95 and required fields and limits bloc
     'Vérifiez ce champ : il est obligatoire ou dépasse la longueur autorisée.';
   await expect(page.getByText(required, { exact: true })).toHaveCount(2);
   await expect(
-    page.getByText('Saisissez un nombre entier entre 0 et 2 147 483 647.', {
-      exact: true,
-    }),
+    page.getByText(
+      'Saisissez un kilométrage en nombre entier, sans espace ni décimale.',
+      {
+        exact: true,
+      },
+    ),
   ).toBeVisible();
   await expect(
     page.getByText('Saisissez un nombre entier entre 0 et 8.', { exact: true }),
@@ -184,6 +187,19 @@ test('Add: fuel type defaults to unleaded 95 and required fields and limits bloc
   await page
     .getByLabel('Niveau de carburant (0 à 8)', { exact: true })
     .fill('8');
+  for (const invalid of ['12 345', '12.5', '2147483648']) {
+    await page.getByLabel('Kilométrage actuel', { exact: true }).fill(invalid);
+    await save.click();
+    await expect(
+      page.getByText(
+        'Saisissez un kilométrage en nombre entier, sans espace ni décimale.',
+        { exact: true },
+      ),
+    ).toBeVisible();
+    expect(posts).toEqual([]);
+  }
+
+  await page.getByLabel('Kilométrage actuel', { exact: true }).fill('0');
   await save.click();
   await expect.poll(() => posts.length).toBe(1);
   expect(posts[0]).toMatchObject({
@@ -224,7 +240,10 @@ test('Restore: confirmation first, a refused restore shows the reason and refres
   ).toBeVisible();
   expect(restores).toBe(0);
   const before = reads;
-  await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Restaurer', exact: true })
+    .click();
   await expect(pane.getByText(/Le statut du véhicule a changé/)).toBeVisible();
   expect(restores).toBe(1);
   expect(reads).toBeGreaterThan(before);

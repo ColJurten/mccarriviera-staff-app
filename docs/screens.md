@@ -97,13 +97,24 @@ generic catalogue feedback inside the sign-in card.
 ## Fleet web slice (ticket #59)
 
 Home shows the active fleet below Départ/Retour, as cards below 800 px and a
-five-column table above. The + menu offers Nouveau véhicule and a disabled
-Nouveau client. Véhicules supports server search, five filters, four explicit
+five-column table above. Compact 44 px Ajouter (plus icon) and Actualiser buttons
+sit to the right of Votre flotte at both widths. The add menu offers Nouveau
+véhicule and a disabled Nouveau client. Véhicules supports server search, five filters, four explicit
 sorts plus the API default, directions and 25-row pagination. The list remains
 beside a selected detail on wide screens; narrow details have their own route.
 Search/filter/page selection stays in memory across these routes. Overdue
 highlighting waits for the contracts ticket and an API signal distinguishing a
 return date from an explicitly entered return time; this slice does not infer it.
+
+Ticket #62 (US-020/021/022/025, ADR-0021/0025) keeps search visible with
+« Ex. AB-123-CD ou modèle » as its hint. Below 800 px, filters, sorts and direction
+start folded behind the compact « Filtres et tri » toggle. Its count includes each
+non-default status, sort and direction once, excluding search and page. Opening,
+closing or resizing preserves the criteria; wide screens always show them.
+The first default row fits at 390 × 844 without scrolling. Search applies after
+300 ms without typing; filter/sort changes apply immediately. Previous results
+remain while a request is pending. Actualiser is compact above the list. The
+pager uses « Page précédente »/« Page suivante » and is hidden for a single page.
 
 Every row reserves the same 72 × 52 px themed vehicle placeholder, including
 vehicles with a reference set. The developer approved this deferral to #36 and
@@ -117,7 +128,12 @@ Add/edit share schema validation and localized field errors. New vehicles
 require an explicit fuel level; only the fuel type defaults to Sans plomb 95.
 The plate is sent as typed; the API stores capitals. Rented km/fuel are read-only and omitted from
 PATCH. Archived detail offers only Restaurer. Archive/restore use a themed
-confirmation window and refresh server state after success or a conflict.
+confirmation window over the visible page, darkened by a translucent theme scrim,
+with an opaque panel and an Archiver or Restaurer confirmation button. Modal
+focus, Escape/cancel dismissal and offline feedback remain available. Actions
+refresh server state after success or a conflict. Mileage errors explain the
+required whole-number format without exposing the technical ceiling, which
+remains checked before sending.
 Deferred handover, photo, document and maintenance actions are absent.
 
 Fleet queries refresh on foreground, reconnect, explicit refresh and phone
@@ -130,4 +146,5 @@ Crossing the 800 px breakpoint preserves the mounted scroll content, including
 unsaved add/edit values and open detail sections. Search, filter, sort and page
 requests keep the previous rows in memory with a loading notice until the next
 response; pagination waits for that response. Filter, sort and fuel buttons
-expose their pressed state to assistive technology; the + menu is named Ajouter.
+expose their pressed state to assistive technology; the add menu and phone
+criteria toggle expose their expanded state.
