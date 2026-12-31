@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Action, Label, Panel, Title, styles } from '../components/ui';
+import { Action, Label, Panel, Title, styles, useWide } from '../components/ui';
 import { t, type TranslationKey } from '../i18n';
 import { theme } from '../theme/tokens';
 import { isVehicleId, useVehicle } from './queries';
@@ -22,6 +22,7 @@ function Value({ label, value }: { label: TranslationKey; value: string }) {
   );
 }
 export function VehicleDetail({ id }: { id: string }) {
+  const wide = useWide();
   const query = useVehicle(id);
   const [repairedOpen, setRepairedOpen] = useState(false);
   const { refresh, refreshing } = useFleet();
@@ -29,9 +30,10 @@ export function VehicleDetail({ id }: { id: string }) {
   return (
     <View testID="vehicle-detail" style={styles.stack}>
       <Title text="detail.vehicle" />
-      <Action text="nav.back" href="/vehicles" secondary />
+      <Action text="nav.back" href="/vehicles" compact={wide} secondary />
       <Action
         text={refreshing ? 'vehicle.refreshing' : 'vehicle.refresh'}
+        compact={wide}
         secondary
         onPress={() => {
           void refresh();

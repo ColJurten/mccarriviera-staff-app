@@ -1,4 +1,6 @@
-import { CollectionScreen } from '../../../components/CollectionScreen';
-export default function Screen() {
-  return <CollectionScreen collection="clients" detail={true} />;
+import { useLocalSearchParams } from 'expo-router';
+import { ClientsScreen } from '../../../clients/ClientsScreen';
+export default function ClientRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <ClientsScreen id={id} />;
 }

@@ -1,5 +1,13 @@
 import { z } from 'zod';
 import {
+  clientIdSchema,
+  clientListQuerySchema,
+  clientListSchema,
+  clientDetailSchema,
+  clientSchema,
+  clientDuplicateWarningSchema,
+  createClientSchema,
+  editClientSchema,
   emptyAuthSchema,
   staffSessionSchema,
   signInSchema,
@@ -128,7 +136,64 @@ export function createApiClient(
       throw new ApiError('request');
     return `/api/vehicles/${id}`;
   }
+  function clientPath(id: string): `/api/clients/${string}` {
+    if (!clientIdSchema.safeParse({ id }).success)
+      throw new ApiError('request');
+    return `/api/clients/${id}`;
+  }
   return {
+    listClients: (
+      input: z.input<typeof clientListQuerySchema> = {},
+      signal?: AbortSignal,
+    ) => {
+      const query = clientListQuerySchema.safeParse(input);
+      if (!query.success) return Promise.reject(new ApiError('request'));
+      const params = new URLSearchParams(
+        Object.entries(query.data).map(([key, value]) => [key, String(value)]),
+      );
+      return request(
+        `/api/clients?${params}`,
+        {},
+        emptyAuthSchema,
+        clientListSchema,
+        'GET',
+        signal,
+      );
+    },
+    getClient: (id: string, signal?: AbortSignal) =>
+      request(
+        clientPath(id),
+        {},
+        emptyAuthSchema,
+        clientDetailSchema,
+        'GET',
+        signal,
+      ),
+    createClient: (
+      input: z.input<typeof createClientSchema>,
+      signal?: AbortSignal,
+    ) =>
+      request(
+        '/api/clients',
+        input,
+        createClientSchema,
+        z.union([clientSchema, clientDuplicateWarningSchema]),
+        'POST',
+        signal,
+      ),
+    editClient: (
+      id: string,
+      input: z.input<typeof editClientSchema>,
+      signal?: AbortSignal,
+    ) =>
+      request(
+        clientPath(id),
+        input,
+        editClientSchema,
+        clientSchema,
+        'PATCH',
+        signal,
+      ),
     listVehicles: (
       input: z.input<typeof vehicleListQuerySchema> = {},
       signal?: AbortSignal,

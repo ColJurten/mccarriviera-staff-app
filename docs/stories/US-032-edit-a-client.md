@@ -27,4 +27,11 @@ record the current staff actor with complete before/after values. Only the
 client row changes: integration tests compare an existing signed revision before
 and after edits. See [the API contract](../../api/README.md#clients-ticket-35-us-030032)
 and [test coverage](../testing.md#client-api-ticket-35-us-030032).
-The web editor remains separate work; acceptance boxes stay pending for review.
+
+## Web implementation (ticket #65)
+
+« Modifier » opens the creation form prefilled with the record. The typed
+client sends only changed fields and uses `null` to clear optional values.
+An unchanged form sends no PATCH. A note explains that signed contracts keep
+the values printed at signature (ADR-0007). Saving refreshes the list and
+opens the updated record. Deletion and anonymisation belong to US-094.

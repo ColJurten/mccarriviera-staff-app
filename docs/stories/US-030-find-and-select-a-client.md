@@ -32,5 +32,12 @@ UUID, first/last name, birth date and city; `GET /api/clients/:id` returns the f
 record and typed empty document/history collections for US-033/034. All responses
 use no-store. See [the API contract](../../api/README.md#clients-ticket-35-us-030032)
 and [test coverage](../testing.md#client-api-ticket-35-us-030032).
-The web screens and Départ selection remain separate work; acceptance boxes
-stay pending for review.
+
+## Web implementation (ticket #65)
+
+The typed list and record use the search rules above. Staff can page through
+25 results at a time and compare names, birth dates and cities. The record
+opens beside the list from 800 px up and separately below that width.
+« Nouveau client » remains available with no matches. Documents and history
+show empty states only (US-033/034). Selecting a client inside a Départ belongs
+to the handover tickets.
